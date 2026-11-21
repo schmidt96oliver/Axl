@@ -156,19 +156,16 @@ public sealed class BaseLibrary(Compilation compilation)
         get
         {
             if (_hasRangeInfo) return field;
+            _hasRangeInfo = true;
             
             if (Range is ErrorTypeSymbol)
-                return null;
-
-            var fields = Range.Members.OfType<FieldSymbol>().ToImmutableArray();
-            if (fields.Length != 2)
             {
-                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.Range, [Range]));
+                field = null;
                 return null;
             }
 
-            var startField = fields.FirstOrDefault(f => f.Name is "Start");
-            var endField = fields.FirstOrDefault(f => f.Name is "End");
+            var startField = Range.Members.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "Start");
+            var endField = Range.Members.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "End");
             if (startField?.Type != I32 || endField?.Type != I32)
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.Range, [Range]));
@@ -176,7 +173,6 @@ public sealed class BaseLibrary(Compilation compilation)
             }
 
             field = new RangeTypeInfo(Range, startField, endField);
-            _hasRangeInfo = true;
             return field;
         }
     }

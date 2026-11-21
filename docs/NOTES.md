@@ -7,7 +7,7 @@
 
 **Ergonomics**
 * `Require` base lib fun
-* `Range` type and special-cased `for` iteration
+* allow single-line stmt in `for` and `while`
 
 * How to test BaseLib. Test `MutList`
 
