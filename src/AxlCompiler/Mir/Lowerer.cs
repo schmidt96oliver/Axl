@@ -190,13 +190,17 @@ public class Lowerer
     {
         // --- Header
         var iterator = LowerPlace(@for.Iterator);
-        var start = new Operand.Copy(new Place.Field(iterator, @for.StartField));
-        var end = new Operand.Copy(new Place.Field(iterator, @for.EndField));
 
         var iterationVar = _mirFun.AddLocal(@for.IterationVariable.Type, LocalKind.Variable, @for.Syntax);
         _locals[@for.IterationVariable] = iterationVar;
+        
+        var start = new Operand.Copy(new Place.Field(iterator, @for.StartField));
         Emit(new Instruction.Assign(iterationVar, start));
 
+        // Copy the end into a temp, because it might change during the body.
+        var endTemp = _mirFun.AddLocal(@for.EndField.Type, LocalKind.Temp);
+        Emit(new Instruction.Assign(endTemp, new Operand.Copy(new Place.Field(iterator, @for.EndField))));
+        
         var conditionBlock = _mirFun.AddBasicBlock("for condition");
         var iteratorBlock = _mirFun.AddBasicBlock("for iterator");
         var bodyBlock = _mirFun.AddBasicBlock("for body");
@@ -213,7 +217,8 @@ public class Lowerer
         // --- Condition
         Enter(conditionBlock);
         var cmp = _mirFun.AddLocal(Bool, LocalKind.Temp);
-        Emit(new Instruction.Operator(OperatorKind.LessThanI32, Target: cmp, [new Operand.Copy(iterationVar), end]));
+        Emit(new Instruction.Operator(OperatorKind.LessThanI32, Target: cmp, 
+            [new Operand.Copy(iterationVar), new Operand.Copy(endTemp)]));
         Terminate(new Terminator.Branch(new Operand.Copy(cmp), True: bodyBlock, False: joinBlock));
         
         // --- Body
