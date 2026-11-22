@@ -18,8 +18,13 @@ let deployOutput;
 
 const mirScheme = 'axl-mir';
 
+/** Fired with an axl-mir: URI; VSCode then calls provideTextDocumentContent for it again. */
+const mirChanged = new vscode.EventEmitter();
+
 /** Turns an axl-mir: URI back into a request for the server. */
 const mirProvider = {
+    onDidChange: mirChanged.event,
+
     /** @param {vscode.Uri} uri */
     async provideTextDocumentContent(uri) {
         const query = new URLSearchParams(uri.query);
@@ -46,6 +51,10 @@ async function showMir(sourceUri, line, character) {
         return;
     }
 
+    // The server spells it file:///c:/…, VSCode file:///c%3A/…. Using VSCode's spelling everywhere means
+    // the same spot opened via code action or palette is the same MIR document, not two tabs.
+    sourceUri = vscode.Uri.parse(sourceUri).toString();
+
     const fileName = sourceUri.split('/').pop();
     const query = new URLSearchParams({
         source: sourceUri, line: String(line), character: String(character),
@@ -56,6 +65,35 @@ async function showMir(sourceUri, line, character) {
     await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preview: true });
 }
 
+/** Makes VSCode re-fetch every open MIR document. Closed ones are skipped, so they cost nothing. */
+function refreshOpenMir() {
+    for (const doc of vscode.workspace.textDocuments) {
+        if (doc.uri.scheme === mirScheme) {
+            mirChanged.fire(doc.uri);
+        }
+    }
+}
+
+/** @type {NodeJS.Timeout | undefined} */
+let mirRefreshTimer;
+
+/**
+ * Refreshes all open MIR documents after an edit to any Axl document, not just their own source:
+ * changing a struct or fun in one file can change the MIR of another.
+ * @param {vscode.TextDocumentChangeEvent} e
+ */
+function onDocumentChanged(e) {
+    // Only Axl sources: MIR documents and output channels fire this too, and refreshing on those would loop.
+    // No content changes means only the dirty flag flipped, e.g. on save.
+    const isAxl = e.document.languageId === 'axl' || e.document.languageId === 'taxl';
+    if (!isAxl || e.contentChanges.length === 0) {
+        return;
+    }
+
+    // Debounced, so typing a word asks the server once instead of once per letter.
+    clearTimeout(mirRefreshTimer);
+    mirRefreshTimer = setTimeout(refreshOpenMir, 150);
+}
 
 /**
  * Called once, the first time an .axl/.taxl file is opened or the reload command is run.
@@ -75,8 +113,10 @@ async function activate(context) {
         deployOutput,
         client,
         vscode.commands.registerCommand('axl.reloadLanguageServer', reloadLanguageServer),
+        mirChanged,
         vscode.workspace.registerTextDocumentContentProvider(mirScheme, mirProvider),
         vscode.commands.registerCommand('axl.showMir', showMir),
+        vscode.workspace.onDidChangeTextDocument(onDocumentChanged),
     );
 
     await client.start();
@@ -95,6 +135,9 @@ async function reloadLanguageServer() {
 
             // Start again either way: if the build failed, the script never copied, so the old server is still intact.
             await client.start();
+
+            // Open MIR tabs still show what the previous server produced.
+            refreshOpenMir();
 
             if (exitCode !== 0) {
                 const choice = await vscode.window.showErrorMessage(
