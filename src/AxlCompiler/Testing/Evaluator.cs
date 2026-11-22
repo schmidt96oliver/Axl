@@ -62,7 +62,7 @@ public sealed class Evaluator
         return testFile.Kind switch
         {
             TestKind.Check => EvaluateCheck(testFile, compilation),
-            TestKind.Compile => EvaluateCompile(testFile, compilation),
+            TestKind.Build => EvaluateCompile(testFile, compilation),
             TestKind.Run => EvaluateRun(testFile, compilation),
             
             _ => throw new UnreachableException($"Unknown {nameof(TestKind)}.{testFile.Kind}.")
@@ -79,10 +79,10 @@ public sealed class Evaluator
     private static Evaluation EvaluateCompile(TestFile testFile, Compilation compilation)
     {
         if (compilation.Scripts is not [var script])
-            return Evaluation.Failed("//@compile test must provide exactly one script.");
+            return Evaluation.Failed("//@build test must provide exactly one script.");
         
         var evaluator = new Evaluator(testFile);
-        var compilationResult = compilation.Compile(script);
+        var compilationResult = compilation.Build(script);
         evaluator.CheckDiagnostics(compilationResult.Diagnostics);
         return evaluator.Finish();
     }
@@ -93,7 +93,7 @@ public sealed class Evaluator
             return Evaluation.Failed("//@run test must provide exactly one script.");
 
         var evaluator = new Evaluator(testFile);
-        var compilationResult = compilation.Compile(script);
+        var compilationResult = compilation.Build(script);
         evaluator.CheckDiagnostics(compilationResult.Diagnostics);
         
         if (!compilationResult.IsSuccessful)

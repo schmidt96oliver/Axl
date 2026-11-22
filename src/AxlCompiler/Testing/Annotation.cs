@@ -5,7 +5,7 @@ namespace AxlCompiler.Testing;
 public enum AnnotationKind
 {
     CheckDirective,
-    CompileDirective,
+    BuildDirective,
     RunDirective,
     IgnoreGlobalDiagnosticsDirective,
     

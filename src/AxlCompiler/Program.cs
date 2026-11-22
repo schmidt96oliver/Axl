@@ -24,7 +24,7 @@ if (compilation.Scripts.Length != 1)
     return;
 }
 
-var result = compilation.Compile(compilation.Scripts[0]);
+var result = compilation.Build(compilation.Scripts[0]);
 
 foreach (var diagnostic in result.Diagnostics)
 {

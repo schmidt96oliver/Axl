@@ -21,11 +21,11 @@ public enum TestKind
     Check,
     
     /// <summary>
-    /// Run the entire compilation and checks all diagnostics. In contract to
+    /// Run the entire compilation and checks all diagnostics. In contrast to
     /// <see cref="Check"/>, this includes diagnostics which are not visible
-    /// inside the editor and only come up on compilation.
+    /// inside the editor and only come up during building.
     /// </summary>
-    Compile,
+    Build,
     
     /// <summary>
     /// Runs the entire test file and checks against expected output as well
@@ -74,10 +74,10 @@ public sealed class TestFile
         var fragments = ParseFragments(sourceText);
 
         var kind = annotations.FirstOrDefault(a =>
-                a.Kind is AnnotationKind.CheckDirective or AnnotationKind.RunDirective or AnnotationKind.CompileDirective) switch
+                a.Kind is AnnotationKind.CheckDirective or AnnotationKind.RunDirective or AnnotationKind.BuildDirective) switch
             {
                 { Kind: AnnotationKind.CheckDirective } => TestKind.Check,
-                { Kind: AnnotationKind.CompileDirective } => TestKind.Compile,
+                { Kind: AnnotationKind.BuildDirective } => TestKind.Build,
                 { Kind: AnnotationKind.RunDirective } => TestKind.Run,
                 _ => TestKind.Error
             };
@@ -157,7 +157,7 @@ public sealed class TestFile
         if (Annotations.Count(a =>
                 a.Kind is AnnotationKind.CheckDirective or
                     AnnotationKind.RunDirective or
-                    AnnotationKind.CompileDirective) > 1)
+                    AnnotationKind.BuildDirective) > 1)
         {
             errorMessage = "Multiple test directives.";
             return false;
@@ -254,9 +254,9 @@ public sealed class TestFile
                 Text: SourceLocation.EmptyAfter(location));
         }
         
-        if (isSingleLine && text.TrimEnd() is "//@compile")
+        if (isSingleLine && text.TrimEnd() is "//@build")
         {
-            return new Annotation(AnnotationKind.CompileDirective,
+            return new Annotation(AnnotationKind.BuildDirective,
                 Prefix: location,
                 Text: SourceLocation.EmptyAfter(location));
         }

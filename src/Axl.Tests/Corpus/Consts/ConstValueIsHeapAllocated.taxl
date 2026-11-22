@@ -1,4 +1,4 @@
-﻿//@compile
+﻿//@build
 
 struct Box[T] { pub Value: T; }
 class Ref { pub Field: I32; }

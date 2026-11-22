@@ -10,7 +10,7 @@ public sealed class MonomorphizerTests
     private string Signatures(string input)
     {
         var compilation = Compilation.From(SourceText.From(input)).WithBaseLibrary();
-        var program = compilation.Compile(compilation.Scripts[0]);
+        var program = compilation.Build(compilation.Scripts[0]);
         if (!program.IsSuccessful)
             Assert.Fail("Compilation unsuccessful.");
         var mirFuns = program.Program!.MirFunctions.OrderBy(f => f.DisplayName, StringComparer.InvariantCulture);

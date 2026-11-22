@@ -215,7 +215,7 @@ public class Compilation
         return loweredBody;
     }
 
-    public CompilationResult Compile(ScriptSymbol entryScript)
+    public BuildResult Build(ScriptSymbol entryScript)
     {
         if (entryScript.Compilation != this || !Scripts.Contains(entryScript))
             throw new ArgumentException("The given script is not part of this compilation.", nameof(entryScript));
@@ -227,7 +227,7 @@ public class Compilation
         Complete(globalSideEffects);
 
         if (globalSideEffects.DiagnosticBag.HasError)
-            return new CompilationResult(null, globalSideEffects.DiagnosticBag.Drain());
+            return new BuildResult(null, globalSideEffects.DiagnosticBag.Drain());
         
         var program = Monomorphizer.TryMonomorphize(entryScript.Fun,
             funDefinition => GetLoweredFunBody(funDefinition).MirFunction,
@@ -240,7 +240,7 @@ public class Compilation
 
         var diagnostics = globalSideEffects.DiagnosticBag.Drain();
         
-        return new CompilationResult(diagnostics.HasError ? null : program, diagnostics);
+        return new BuildResult(diagnostics.HasError ? null : program, diagnostics);
     }
     
 
