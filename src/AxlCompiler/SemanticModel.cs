@@ -14,6 +14,22 @@ public sealed class SemanticModel(Compilation compilation)
 {
     private BinderSideEffects? _compilationSideEffects;
     private readonly Dictionary<(SyntaxTree, int), BinderSideEffects?> _probes = [];
+
+
+    public Symbol EnclosingSymbolAt(SourceLocation location)
+    {
+        var symbol = compilation.Scripts.Concat(compilation.RootNamespace.Members)
+            .First(s => s.DeclarationContains(location));
+
+        while (true)
+        {
+            var next = symbol.Members.FirstOrDefault(member => member.DeclarationContains(location));
+            if (next is null)
+                return symbol;
+
+            symbol = next;
+        }
+    }
     
     
     public BoundNode BoundNodeFor(ExprSyntax syntax) 
@@ -318,32 +334,12 @@ public sealed class SemanticModel(Compilation compilation)
         var compilationWithProbe = compilation
             .Replace(tree, with: treeWithProbe)
             .WithProbe(probeToken);
-        CompleteEnclosingSymbol(probeToken.Location, compilationWithProbe, probe);
+        compilationWithProbe.SemanticModel.EnclosingSymbolAt(probeToken.Location).Complete(probe);
 
         _probes[(tree, position)] = probe;
         return probe;
     }
-    
-    private static void CompleteEnclosingSymbol(SourceLocation location, Compilation compilation, BinderSideEffects sideEffects)
-    {
-        var symbol = compilation.Scripts.Concat(compilation.RootNamespace.Members)
-            .FirstOrDefault(s => s.DeclarationContains(location));
 
-        while (symbol is not null)
-        {
-            var next = symbol.Members.FirstOrDefault(member => member.DeclarationContains(location));
-            if (next is null)
-            {
-                symbol.Complete(sideEffects);
-                return;
-            }
-
-            symbol = next;
-        }
-        
-        compilation.Complete(sideEffects);
-    }
-    
     private static Token? TryFindProbeToken(SyntaxNode node, int position, string probeText)
     {
         // The probe will start somewhere to the right of the given

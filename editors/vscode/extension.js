@@ -16,6 +16,47 @@ let client;
 /** @type {vscode.OutputChannel} */
 let deployOutput;
 
+const mirScheme = 'axl-mir';
+
+/** Turns an axl-mir: URI back into a request for the server. */
+const mirProvider = {
+    /** @param {vscode.Uri} uri */
+    async provideTextDocumentContent(uri) {
+        const query = new URLSearchParams(uri.query);
+        const mir = await client.sendRequest('axl/mir', {
+            textDocument: { uri: query.get('source') },
+            position: { line: Number(query.get('line')), character: Number(query.get('character')) },
+        });
+        return mir ?? '// No MIR here.';
+    },
+};
+
+/**
+ * Called by the code action with (uri, line, character), or from the palette with no arguments.
+ * @param {string} [sourceUri]
+ * @param {number} [line]
+ * @param {number} [character]
+ */
+async function showMir(sourceUri, line, character) {
+    const editor = vscode.window.activeTextEditor;
+    sourceUri ??= editor?.document.uri.toString();
+    line ??= editor?.selection.active.line;
+    character ??= editor?.selection.active.character;
+    if (sourceUri === undefined || line === undefined || character === undefined) {
+        return;
+    }
+
+    const fileName = sourceUri.split('/').pop();
+    const query = new URLSearchParams({
+        source: sourceUri, line: String(line), character: String(character),
+    });
+    const mirUri = vscode.Uri.from({ scheme: mirScheme, path: `/${fileName}.mir`, query: query.toString() });
+
+    const doc = await vscode.workspace.openTextDocument(mirUri);
+    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preview: true });
+}
+
+
 /**
  * Called once, the first time an .axl/.taxl file is opened or the reload command is run.
  * @param {vscode.ExtensionContext} context
@@ -34,6 +75,8 @@ async function activate(context) {
         deployOutput,
         client,
         vscode.commands.registerCommand('axl.reloadLanguageServer', reloadLanguageServer),
+        vscode.workspace.registerTextDocumentContentProvider(mirScheme, mirProvider),
+        vscode.commands.registerCommand('axl.showMir', showMir),
     );
 
     await client.start();
