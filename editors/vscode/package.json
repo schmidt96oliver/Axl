@@ -30,7 +30,8 @@
           ".taxl"
         ],
         "configuration": "./language-configuration.json"
-      }
+      },
+      { "id": "mir", "aliases": ["Axl Mir"], "extensions": [".mir"] }
     ],
     "commands": [
       {
@@ -38,6 +39,9 @@
         "category": "Axl",
         "title": "Reload Language Server"
       }
+    ],
+    "grammars": [
+      { "language": "mir", "scopeName": "source.mir", "path": "./mir.tmLanguage.json" }
     ]
   },
   "dependencies": {
