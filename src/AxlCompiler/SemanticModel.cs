@@ -16,12 +16,12 @@ public sealed class SemanticModel(Compilation compilation)
     private readonly Dictionary<(SyntaxTree, int), BinderSideEffects?> _probes = [];
 
 
-    public Symbol EnclosingSymbolAt(SourceLocation location)
+    public Symbol? EnclosingSymbolAt(SourceLocation location)
     {
         var symbol = compilation.Scripts.Concat(compilation.RootNamespace.Members)
-            .First(s => s.DeclarationContains(location));
+            .FirstOrDefault(s => s.DeclarationContains(location));
 
-        while (true)
+        while (symbol is not null)
         {
             var next = symbol.Members.FirstOrDefault(member => member.DeclarationContains(location));
             if (next is null)
@@ -29,6 +29,8 @@ public sealed class SemanticModel(Compilation compilation)
 
             symbol = next;
         }
+
+        return null;
     }
     
     
@@ -334,7 +336,11 @@ public sealed class SemanticModel(Compilation compilation)
         var compilationWithProbe = compilation
             .Replace(tree, with: treeWithProbe)
             .WithProbe(probeToken);
-        compilationWithProbe.SemanticModel.EnclosingSymbolAt(probeToken.Location).Complete(probe);
+        
+        if (compilationWithProbe.SemanticModel.EnclosingSymbolAt(probeToken.Location) is {} enclosingSymbol)
+            enclosingSymbol.Complete(probe);
+        else
+            compilationWithProbe.Complete(probe);
 
         _probes[(tree, position)] = probe;
         return probe;
