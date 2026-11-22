@@ -5,12 +5,8 @@ let buffer = UnsafeMutBuffer[I32].NewUninitialized(10);
 
 // Fill
 for (i in 0..buffer.Length())
-{
     buffer.AtUnchecked(i) = i;
-}
 
 // Print
 for (i in 0..buffer.Length())
-{
     Print(buffer.AtUnchecked(i));
-}

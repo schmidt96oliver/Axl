@@ -7,5 +7,5 @@ public sealed class WhileStmtSyntax(ImmutableArray<SyntaxElement> children)
 {
     public ExprSyntax Condition => Children.FirstOfType<ConditionClauseSyntax>().Expr;
 
-    public ExprSyntax Body => Children.FirstOfType<ExprSyntax>();
+    public StmtSyntax Body => Children.FirstOfType<StmtSyntax>();
 }

@@ -9,5 +9,5 @@ public sealed class ForStmtSyntax(ImmutableArray<SyntaxElement> children)
     
     public ExprSyntax IterableExpr => Children.FirstOfType<ExprSyntax>();
 
-    public ExprSyntax Body => Children.SecondOfType<ExprSyntax>();
+    public StmtSyntax Body => Children.FirstOfType<StmtSyntax>();
 }

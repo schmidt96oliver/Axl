@@ -848,7 +848,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundStmt BindWhile(WhileStmtSyntax syntax)
     {
         var condition = BindCondition(syntax.Condition);
-        var body = WithAdditionalFlags(BindingFlags.InsideLoop).BindValue(syntax.Body, ValueUsage.None);
+        var body = WithAdditionalFlags(BindingFlags.InsideLoop).BindStmt(syntax.Body);
         
         return new BoundWhile(condition, body, syntax);
     }
@@ -868,7 +868,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var loopBinder = WithAdditionalFlags(BindingFlags.InsideLoop);
         var body = loopBinder
             .WithScope(new BlockScope(loopBinder.Scope).WithLocal(iterationVariable))
-            .BindValue(syntax.Body, ValueUsage.None);
+            .BindStmt(syntax.Body);
 
         if (Scope.Compilation.BaseLibrary.RangeInfo is not { } rangeInfo)
             return new BoundError(ErrorType, syntax);

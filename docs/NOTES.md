@@ -6,8 +6,8 @@
 # Questions / Little ones
 
 **Ergonomics**
-* `Require` base lib fun
-* allow single-line stmt in `for` and `while`
+  * `Require` base lib fun
+  * allow single-line stmt in `for` and `while`
 
 * How to test BaseLib. Test `MutList`
 
@@ -23,10 +23,9 @@
 
 * Separate IfStmt and IfExpr in syntax (-> SemanticModel.BoundNodeFor tests)
 
-# Milestones
+* `const A: Unit = { let a = 1; }` crash
 
-**Classes, ByRef types**: Class, `===` operator
-5. `===`: reference types only, rejected on `T`
+# Milestones
 
 # Loose Ends
 * Overload resolution specificity

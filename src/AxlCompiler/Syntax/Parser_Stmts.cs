@@ -7,26 +7,27 @@ namespace AxlCompiler.Syntax;
 
 public partial class Parser
 {
-    private MarkClose EatStmt(Anchor anchor)
+    private MarkClose EnsureStmt(Anchor anchor)
     {
-        Debug.Assert(_scanner.IsAt(FirstSet.Stmt));
-
-        if (_scanner.IsAt(FirstSet.Expr))
-            return EatExprStmt(anchor);
-
         if (_scanner.IsAt(FirstSet.Var))
             return EatVarDecl(anchor);
-        
+
         if (_scanner.IsAt(TokenKind.WhileKw))
             return EatWhile(anchor);
 
         if (_scanner.IsAt(TokenKind.ForKw))
             return EatFor(anchor);
-
-        throw new UnreachableException($"{nameof(FirstSet.Stmt)} too large.");
+        
+        return EnsureExprStmt(anchor);
+    }
+    
+    private MarkClose EatStmt(Anchor anchor)
+    {
+        Debug.Assert(_scanner.IsAt(FirstSet.Stmt));
+        return EnsureStmt(anchor);
     }
 
-    private MarkClose EatExprStmt(Anchor anchor)
+    private MarkClose EnsureExprStmt(Anchor anchor)
     {
         var stmt = _scanner.Open();
 
@@ -84,7 +85,7 @@ public partial class Parser
 
         EnsureParenthesizedExpr(anchor, SyntaxKind.ConditionClause);
 
-        EnsureBlock(anchor, ExpectedSyntax.Block);
+        EnsureStmt(anchor);
         return _scanner.Close(whileStmt, SyntaxKind.WhileStmt);
     }
     private MarkClose EatFor(Anchor anchor)
@@ -99,8 +100,8 @@ public partial class Parser
         EnsureToken(TokenKind.InKw);
         EnsureExpr(anchor | TokenKind.CloseParen | TokenKind.OpenBrace);
         EnsureToken(TokenKind.CloseParen);
-        
-        EnsureBlock(anchor, ExpectedSyntax.Block);
+
+        EnsureStmt(anchor);
         return _scanner.Close(forStmt, SyntaxKind.ForStmt);
     }
 }

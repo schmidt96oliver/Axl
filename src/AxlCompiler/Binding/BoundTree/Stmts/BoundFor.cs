@@ -8,14 +8,14 @@ public sealed class BoundFor(
     BoundValue iterator,
     FieldSymbol startField,
     FieldSymbol endField,
-    BoundValue body,
+    BoundStmt body,
     ForStmtSyntax syntax) : BoundStmt(syntax)
 {
     public IterationVariableSymbol IterationVariable { get; } = iterationVariable;
     public BoundValue Iterator { get; } = iterator;
     public FieldSymbol StartField { get; } = startField;
     public FieldSymbol EndField { get; } = endField;
-    public BoundValue Body { get; } = body;
+    public BoundStmt Body { get; } = body;
 
     /// <inheritdoc />
     public override IEnumerable<BoundStmt> GetChildren()

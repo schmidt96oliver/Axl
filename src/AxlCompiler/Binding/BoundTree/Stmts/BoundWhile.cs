@@ -2,11 +2,11 @@
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundWhile(BoundValue condition, BoundValue body, SyntaxNode? syntax = null)
+public sealed class BoundWhile(BoundValue condition, BoundStmt body, SyntaxNode? syntax = null)
     : BoundStmt(syntax)
 {
     public BoundValue Condition { get; } = condition;
-    public BoundValue Body { get; } = body;
+    public BoundStmt Body { get; } = body;
 
     public override IEnumerable<BoundStmt> GetChildren()
         => [Condition, Body];
