@@ -136,6 +136,7 @@ public sealed partial class SemanticModelTests
                 PrintLine (fun Base.PrintLine(bool: Base.Bool))
                 Range (struct Base.Range)
                 String (struct Base.String)
+                U8 (struct Base.U8)
                 Unit (struct Base.Unit)
                 UnsafeMutBuffer (class Base.UnsafeMutBuffer[T])
                 """);

@@ -4,6 +4,9 @@ public enum Intrinsic
 {
     // !! When adding intrinsics, also adjust OperatorKind and VmCallKind in Lowering !!
     
+    WidenU8ToI32,
+    TruncateI32ToU8,
+    
     AddWrappedI32,
     SubWrappedI32,
     DivUncheckedI32,

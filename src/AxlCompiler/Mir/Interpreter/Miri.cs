@@ -116,9 +116,9 @@ public sealed class Miri
     private object ToMiriValue(ConstValue constValue) => constValue switch
     {
         ConstStructValue constStructValue => ToMiriValue(constStructValue),
-        bool or double or float or int or long or string => constValue.Value,
+        bool or double or float or byte or int or long or string => constValue.Value,
     };
-
+ 
     private StructValue ToMiriValue(ConstStructValue constStruct)
     {
         var value = new StructValue(constStruct.Struct);
@@ -131,6 +131,7 @@ public sealed class Miri
     {
         StructValue structValue => ToConstValue(structValue),
         bool b => b,
+        byte b => b,
         double d => d,
         float f => f,
         int i => i,
@@ -388,6 +389,9 @@ public sealed class Miri
 
     private static object EvaluateOperator(OperatorKind opKind, ImmutableArray<object> args)=> opKind switch
     {
+        OperatorKind.WidenU8ToI32 => (int)(byte)args[0],
+        OperatorKind.TruncateI32ToU8 => (byte)((int)args[0] & 0xFF),
+        
         OperatorKind.AddWrappedI32 => (int)args[0] + (int)args[1],
         OperatorKind.SubWrappedI32 => (int)args[0] - (int)args[1],
         OperatorKind.DivUncheckedI32 => (int)args[0] / (int)args[1],
@@ -395,7 +399,6 @@ public sealed class Miri
         OperatorKind.EqualsI32 => (int)args[0] == (int)args[1],
         OperatorKind.LessThanI32 => (int)args[0] < (int)args[1],
 
-        OperatorKind.NegateI64 => -(long)args[0],
         OperatorKind.AddWrappedI64 => (long)args[0] + (long)args[1],
         OperatorKind.SubWrappedI64 => (long)args[0] - (long)args[1],
         OperatorKind.DivUncheckedI64 => (long)args[0] / (long)args[1],

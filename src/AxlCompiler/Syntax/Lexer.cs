@@ -325,15 +325,8 @@ public sealed class Lexer
             scanner.AdvanceWhile(c => char.IsAsciiLetterOrDigit(c) || c is '_');
             
             // Parse it as a suffix
-            var suffix = scanner.CurrentText[suffixStart..] switch
-            {
-                "i32" => NumberLiteralSuffix.I32,
-                "i64" => NumberLiteralSuffix.I64,
-                "f32" => NumberLiteralSuffix.F32,
-                "f64" => NumberLiteralSuffix.F64,
-                _ => NumberLiteralSuffix.None
-            };
-
+            var suffix = SyntaxFacts.NumberLiteralSuffixes
+                .GetValueOrDefault(scanner.CurrentText[suffixStart..].ToString(), NumberLiteralSuffix.None);
             var suffixRange = SourceRange.FromBounds(scanner.StartIndex + suffixStart, scanner.NextIndex);
             
             // Invalid?

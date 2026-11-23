@@ -9,6 +9,7 @@ public enum NumberLiteralSuffix
     I64,
     F32,
     F64,
+    U8,
 }
 
 public sealed class NumberLiteralToken(SourceRange range, string body, NumberLiteralSuffix suffix, SourceRange suffixRange) 

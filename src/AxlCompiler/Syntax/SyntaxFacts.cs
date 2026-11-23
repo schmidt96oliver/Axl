@@ -1,9 +1,19 @@
-﻿using System.Diagnostics;
-
+﻿using System.Collections.Frozen;
+using System.Diagnostics;
 namespace AxlCompiler.Syntax;
 
 public static class SyntaxFacts
 {
+    public static readonly FrozenDictionary<string, NumberLiteralSuffix> NumberLiteralSuffixes =
+        new Dictionary<string, NumberLiteralSuffix>()
+        {
+            ["u8"] = NumberLiteralSuffix.U8,
+            ["i32"] = NumberLiteralSuffix.I32,
+            ["i64"] = NumberLiteralSuffix.I64,
+            ["f32"] = NumberLiteralSuffix.F32,
+            ["f64"] = NumberLiteralSuffix.F64,
+        }.ToFrozenDictionary();
+    
     public static string? GetText(TokenKind kind) => kind switch
     {
         // --- Keywords

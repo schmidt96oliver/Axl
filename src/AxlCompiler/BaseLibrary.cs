@@ -8,6 +8,7 @@ namespace AxlCompiler;
 
 public enum KnownName
 {
+    U8,
     I32,
     I64,
     F32,
@@ -32,6 +33,7 @@ public sealed class BaseLibrary(Compilation compilation)
     {
         [KnownName.Bool] = "Bool",
         [KnownName.String] = "String",
+        [KnownName.U8] = "U8",
         [KnownName.I32] = "I32",
         [KnownName.I64] = "I64",
         [KnownName.F32] = "F32",
@@ -46,6 +48,7 @@ public sealed class BaseLibrary(Compilation compilation)
     [
         "Base.Bool",
         "Base.String",
+        "Base.U8",
         "Base.I32",
         "Base.I64",
         "Base.F32",
@@ -66,6 +69,10 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.Bool.!"] = Intrinsic.NotBool,
         ["Base.Bool.=="] = Intrinsic.EqualsBool,
         ["Base.Bool.ToString"] = Intrinsic.ToStringBool,
+        
+        ["Base.U8.ToI32"] = Intrinsic.WidenU8ToI32,
+        ["Base.U8.TruncateFromI32"] = Intrinsic.TruncateI32ToU8,
+        
         
         ["Base.I32.AddWrapped"] = Intrinsic.AddWrappedI32,
         ["Base.I32.SubWrapped"] = Intrinsic.SubWrappedI32,
@@ -139,6 +146,7 @@ public sealed class BaseLibrary(Compilation compilation)
         }
     }
 
+    public TypeSymbol U8 => Get(KnownName.U8);
     public TypeSymbol I32 => Get(KnownName.I32);
     public TypeSymbol I64 => Get(KnownName.I64);
     public TypeSymbol F32 => Get(KnownName.F32);
@@ -179,7 +187,7 @@ public sealed class BaseLibrary(Compilation compilation)
 
     public TypeSymbol DefaultIntType => I32;
     public TypeSymbol DefaultFloatType => F64;
-    
+
     private TypeSymbol Get(KnownName kind)
     {
         if (_baseTypes.TryGetValue(kind, out var symbol))

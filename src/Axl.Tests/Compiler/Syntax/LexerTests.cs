@@ -190,7 +190,7 @@ public sealed class LexerTests
 
     [Fact]
     public void Numbers_Integral()
-        => InlineSnapshot.Validate(NoWhitespace("1234 1_2_3_4 12_ 12_i32 1i64 1_2_f32 1f64"), """
+        => InlineSnapshot.Validate(NoWhitespace("1234 1_2_3_4 12_ 12_i32 1i64 1_2_f32 1f64 1u8"), """
             - NumberLiteral: "1234" block="1234" suffix=None
             - NumberLiteral: "1_2_3_4" block="1234" suffix=None
             - NumberLiteral: "12_" block="12" suffix=None
@@ -198,6 +198,7 @@ public sealed class LexerTests
             - NumberLiteral: "1i64" block="1" suffix=I64
             - NumberLiteral: "1_2_f32" block="12" suffix=F32
             - NumberLiteral: "1f64" block="1" suffix=F64
+            - NumberLiteral: "1u8" block="1" suffix=U8
             - Eof
             """);
 
@@ -226,8 +227,8 @@ public sealed class LexerTests
     [Fact]
     public void Numbers_RejectedBinaryForms()
         => InlineSnapshot.Validate(NoWhitespace("0b1100f32 0b0123 0b 0b_1"), """
-            ERROR UnknownNumberSuffix@[18, 19): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'b'.
-            ERROR UnknownNumberSuffix@[21, 24): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'b_1'.
+            ERROR UnknownNumberSuffix@[18, 19): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b'.
+            ERROR UnknownNumberSuffix@[21, 24): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b_1'.
 
             - NumberLiteral: "0b1100" block="0b1100" suffix=None
             - Identifier: "f32"
@@ -252,12 +253,12 @@ public sealed class LexerTests
     [Fact]
     public void Numbers_RejectedHexForms()
         => InlineSnapshot.Validate(NoWhitespace("0x0Fi32 0xG 0xh 0xXYZ 0xg 0x 0x_1"), """
-            ERROR UnknownNumberSuffix@[9, 11): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'xG'.
-            ERROR UnknownNumberSuffix@[13, 15): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'xh'.
-            ERROR UnknownNumberSuffix@[17, 21): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'xXYZ'.
-            ERROR UnknownNumberSuffix@[23, 25): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'xg'.
-            ERROR UnknownNumberSuffix@[27, 28): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'x'.
-            ERROR UnknownNumberSuffix@[30, 33): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'x_1'.
+            ERROR UnknownNumberSuffix@[9, 11): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xG'.
+            ERROR UnknownNumberSuffix@[13, 15): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xh'.
+            ERROR UnknownNumberSuffix@[17, 21): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xXYZ'.
+            ERROR UnknownNumberSuffix@[23, 25): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xg'.
+            ERROR UnknownNumberSuffix@[27, 28): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'x'.
+            ERROR UnknownNumberSuffix@[30, 33): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'x_1'.
 
             - NumberLiteral: "0x0F" block="0x0F" suffix=None
             - Identifier: "i32"
@@ -291,11 +292,11 @@ public sealed class LexerTests
     [Fact]
     public void Numbers_InvalidSuffixes()
         => InlineSnapshot.Validate(NoWhitespace("1f3245 4ghr 1g_445df_12 1f64a 1f644"), """
-            ERROR UnknownNumberSuffix@[1, 6): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'f3245'.
-            ERROR UnknownNumberSuffix@[8, 11): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'ghr'.
-            ERROR UnknownNumberSuffix@[13, 23): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'g_445df_12'.
-            ERROR UnknownNumberSuffix@[25, 29): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'f64a'.
-            ERROR UnknownNumberSuffix@[31, 35): Only 'i32', 'i64', 'f32' or 'f64' are valid number suffixes. Got 'f644'.
+            ERROR UnknownNumberSuffix@[1, 6): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'f3245'.
+            ERROR UnknownNumberSuffix@[8, 11): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'ghr'.
+            ERROR UnknownNumberSuffix@[13, 23): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'g_445df_12'.
+            ERROR UnknownNumberSuffix@[25, 29): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'f64a'.
+            ERROR UnknownNumberSuffix@[31, 35): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'f644'.
 
             - NumberLiteral: "1f3245" block="1" suffix=None
             - NumberLiteral: "4ghr" block="4" suffix=None

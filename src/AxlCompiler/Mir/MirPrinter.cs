@@ -73,6 +73,7 @@ public static class MirPrinter
         ConstStructValue structValue =>
             $"struct {structValue.Struct.FullName}({string.Join(", ", structValue.FieldValues.Select(f => $"{f.Key.Name} = {PrintConstValue(f.Value)}"))})",
         bool b => b ? "true" : "false",
+        byte b => b.ToString(),
         double d => d.ToString(CultureInfo.InvariantCulture),
         float f => f.ToString(CultureInfo.InvariantCulture),
         int i => i.ToString(),

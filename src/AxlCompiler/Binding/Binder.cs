@@ -1073,8 +1073,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             NumberLiteralSuffix.I64 => Scope.Compilation.BaseLibrary.I64,
             NumberLiteralSuffix.F32 => Scope.Compilation.BaseLibrary.F32,
             NumberLiteralSuffix.F64 => Scope.Compilation.BaseLibrary.F64,
+            NumberLiteralSuffix.U8 => Scope.Compilation.BaseLibrary.U8,
 
-            _ => hasDecimalPoint ? Scope.Compilation.BaseLibrary.DefaultFloatType : Scope.Compilation.BaseLibrary.DefaultIntType
+            NumberLiteralSuffix.None => hasDecimalPoint 
+                ? Scope.Compilation.BaseLibrary.DefaultFloatType 
+                : Scope.Compilation.BaseLibrary.DefaultIntType
         };
 
         // Literals like "1.1i32" need to be rejected.
@@ -1084,6 +1087,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return BindError(syntax, new Diagnostic.SuffixInvalidForDecimalNumber(syntax));
         }
 
+        if (type == Scope.Compilation.BaseLibrary.U8)
+        {
+            if (!byte.TryParse(text, out var value))
+                return BindError(syntax, new Diagnostic.NumberTooBig(type, syntax));
+            return new BoundConstLiteral(value, type, syntax);
+        }
+        
         if (type == Scope.Compilation.BaseLibrary.I32)
         {
             if (!int.TryParse(text, out var value))

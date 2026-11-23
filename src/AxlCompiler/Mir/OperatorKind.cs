@@ -4,6 +4,9 @@ namespace AxlCompiler.Mir;
 
 public enum OperatorKind
 {
+    WidenU8ToI32,
+    TruncateI32ToU8,
+    
     AddWrappedI32,
     SubWrappedI32,
     DivUncheckedI32,
@@ -11,7 +14,6 @@ public enum OperatorKind
     EqualsI32,
     LessThanI32,
 
-    NegateI64,
     AddWrappedI64,
     SubWrappedI64,
     DivUncheckedI64,
@@ -43,6 +45,9 @@ public static class OperatorKindExtensions
     {
         public static OperatorKind? TryFrom(Intrinsic intrinsic) => intrinsic switch
         {
+            Intrinsic.WidenU8ToI32 => OperatorKind.WidenU8ToI32,
+            Intrinsic.TruncateI32ToU8 => OperatorKind.TruncateI32ToU8,
+            
             Intrinsic.AddWrappedI32 => OperatorKind.AddWrappedI32,
             Intrinsic.SubWrappedI32 => OperatorKind.SubWrappedI32,
             Intrinsic.DivUncheckedI32 => OperatorKind.DivUncheckedI32,

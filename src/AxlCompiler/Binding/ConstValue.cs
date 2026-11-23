@@ -3,7 +3,7 @@ using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Binding;
 
-public union ConstValue(int, long, float, double, bool, string, ConstStructValue);
+public union ConstValue(byte, int, long, float, double, bool, string, ConstStructValue);
 
 public class ConstStructValue(TypeSymbol @struct, FrozenDictionary<FieldSymbol, ConstValue> fieldValues)
 {

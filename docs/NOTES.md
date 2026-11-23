@@ -3,6 +3,9 @@
 
 # Now
 
+* MiriValue as union: MiriStackValue, MiriHeapValue
+* `0xFF` fix
+
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`

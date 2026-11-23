@@ -1,0 +1,55 @@
+namespace Base;
+
+@Primitive
+pub struct U8
+{
+    pub const Min: U8 = 0_u8;
+    pub const Max: U8 = 255_u8;
+
+    @Intrinsic
+    pub static fun TruncateFromI32(i: I32): U8;
+
+    pub static fun FromI32(i: I32): U8
+    {
+        if (i < Min.ToI32() || i > Max.ToI32())
+            Panic("Integer overflow.");
+        return TruncateFromI32(i);
+    }
+
+    @Intrinsic
+    pub fun ToI32(): I32;
+
+
+    pub fun +(right: U8): U8
+        = FromI32(ToI32().AddWrapped(right.ToI32()));
+    
+    pub fun -(right: U8): U8
+        = FromI32(ToI32().SubWrapped(right.ToI32()));
+
+    pub fun *(right: U8): U8
+        = FromI32(ToI32().MulWrapped(right.ToI32()));
+
+    pub fun /(right: U8): U8
+        = TruncateFromI32(self.ToI32() / right.ToI32());
+
+    pub fun ==(right: U8): Bool
+        = self.ToI32() == right.ToI32();
+
+    pub fun !=(right: U8): Bool
+        = !(self == right);
+
+    pub fun <(right: U8): Bool
+        = self.ToI32() < right.ToI32();
+
+    pub fun <=(right: U8): Bool
+        = self.ToI32() <= right.ToI32();
+
+    pub fun >(right: U8): Bool
+        = self.ToI32() > right.ToI32();
+
+    pub fun >=(right: U8): Bool
+        = self.ToI32() >= right.ToI32();
+
+    pub fun ToString(): String
+        = ToI32().ToString();
+}
