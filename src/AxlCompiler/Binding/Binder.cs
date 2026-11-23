@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
-using System.Runtime.InteropServices.JavaScript;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Diagnostics;
@@ -1063,7 +1062,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private union ParsedNumberLiteral(BigInteger, string);
 
-    private BoundValue CompleteNumberLiteral(ParsedNumberLiteral literal, TypeSymbol target, SyntaxNode syntax)
+    private BoundValue CompleteNumberLiteral(ParsedNumberLiteral literal, TypeSymbol target, SyntaxNode syntax, bool isNegated = false)
     {
         if(target == Scope.Compilation.BaseLibrary.U8)
         {
@@ -1090,7 +1089,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             return new BoundConstLiteral(literal switch
             {
-                BigInteger bigInt => (float)bigInt,
+                BigInteger bigInt => bigInt == 0 && isNegated ? -.0f : (float)bigInt,
                 string text => float.Parse(text, CultureInfo.InvariantCulture)
             }, target, syntax);
         }
@@ -1098,7 +1097,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             return new BoundConstLiteral(literal switch
             {
-                BigInteger bigInt => (double)bigInt,
+                BigInteger bigInt => bigInt == 0 && isNegated ? -.0d : (double)bigInt,
                 string text => double.Parse(text, CultureInfo.InvariantCulture)
             }, target, syntax);
         }
@@ -1221,7 +1220,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 string text => "-" + text
             };
 
-            var boundLiteral = CompleteNumberLiteral(negated, GetNumberLiteralTargetType(numberOperand), syntax);
+            var boundLiteral = CompleteNumberLiteral(negated, GetNumberLiteralTargetType(numberOperand), syntax, isNegated: true);
             SideEffects.ResolveBoundNode(boundLiteral, numberOperand);
             return boundLiteral;
         }
