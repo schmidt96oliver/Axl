@@ -11,8 +11,11 @@ pub struct F64
     @Intrinsic
     pub fun -(right: F64): F64;
 
+    @Intrinsic
+    fun Negate(): F64;
+
     pub fun -(): F64
-        = -0.0 - self;
+        = Negate();
 
     @Intrinsic
     pub fun *(right: F64): F64;

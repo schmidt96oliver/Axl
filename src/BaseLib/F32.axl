@@ -11,8 +11,11 @@ pub struct F32
     @Intrinsic
     pub fun -(right: F32): F32;
 
+    @Intrinsic
+    fun Negate(): F32;
+
     pub fun -(): F32
-        = -0.0_f32 - self;
+        = Negate();
 
     @Intrinsic
     pub fun *(right: F32): F32;

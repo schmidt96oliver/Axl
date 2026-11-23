@@ -23,6 +23,7 @@ public enum Intrinsic
     LessThanI64,
     ToStringI64,
     
+    NegF32,
     AddF32,
     SubF32,
     DivF32,
@@ -31,6 +32,7 @@ public enum Intrinsic
     LessThanF32,
     ToStringF32,
     
+    NegF64,
     AddF64,
     SubF64,
     DivF64,

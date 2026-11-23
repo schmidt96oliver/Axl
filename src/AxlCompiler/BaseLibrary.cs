@@ -90,6 +90,7 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.I64.=="] = Intrinsic.EqualsI64,
         ["Base.I64.ToString"] = Intrinsic.ToStringI64,
         
+        ["Base.F32.Negate"] = Intrinsic.NegF32,
         ["Base.F32.+"] = Intrinsic.AddF32,
         ["Base.F32.-"] = Intrinsic.SubF32,
         ["Base.F32.*"] = Intrinsic.MulF32,
@@ -98,6 +99,7 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.F32.=="] = Intrinsic.EqualsF32,
         ["Base.F32.ToString"] = Intrinsic.ToStringF32,
         
+        ["Base.F64.Negate"] = Intrinsic.NegF64,
         ["Base.F64.+"] = Intrinsic.AddF64,
         ["Base.F64.-"] = Intrinsic.SubF64,
         ["Base.F64.*"] = Intrinsic.MulF64,

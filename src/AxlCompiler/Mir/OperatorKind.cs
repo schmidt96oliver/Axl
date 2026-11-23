@@ -21,6 +21,7 @@ public enum OperatorKind
     EqualsI64,
     LessThanI64,
 
+    NegF32,
     AddF32,
     SubtractF32,
     DivideF32,
@@ -28,6 +29,7 @@ public enum OperatorKind
     EqualsF32,
     LessThanF32,
 
+    NegF64,
     AddF64,
     SubtractF64,
     DivideF64,
@@ -37,6 +39,7 @@ public enum OperatorKind
 
     NotBool,
     EqualsBool,
+    
 }
 
 public static class OperatorKindExtensions
@@ -62,6 +65,7 @@ public static class OperatorKindExtensions
             Intrinsic.EqualsI64 => OperatorKind.EqualsI64,
             Intrinsic.LessThanI64 => OperatorKind.LessThanI64,
 
+            Intrinsic.NegF32 => OperatorKind.NegF32,
             Intrinsic.AddF32 => OperatorKind.AddF32,
             Intrinsic.SubF32 => OperatorKind.SubtractF32,
             Intrinsic.DivF32 => OperatorKind.DivideF32,
@@ -69,6 +73,7 @@ public static class OperatorKindExtensions
             Intrinsic.EqualsF32 => OperatorKind.EqualsF32,
             Intrinsic.LessThanF32 => OperatorKind.LessThanF32,
 
+            Intrinsic.NegF64 => OperatorKind.NegF64,
             Intrinsic.AddF64 => OperatorKind.AddF64,
             Intrinsic.SubF64 => OperatorKind.SubtractF64,
             Intrinsic.DivF64 => OperatorKind.DivideF64,
