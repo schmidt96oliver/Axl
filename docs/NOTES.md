@@ -3,6 +3,9 @@
 
 # Now
 
+* `5..1` should it run backwards?
+* `for (i in 1..10 where i == 2)` iterator?
+
 # Questions / Little ones
 
 **Ergonomics**

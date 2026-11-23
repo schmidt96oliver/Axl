@@ -9,6 +9,7 @@ const { LanguageClient } = require('vscode-languageclient/node');
 const repoRoot = 'C:\\Users\\schmi\\Source\\Axl';
 const serverExe = `${repoRoot}\\artifacts\\lsp\\AxlLsp.exe`;
 const deployScript = `${repoRoot}\\deploy-lsp.ps1`;
+const compilerProject = `${repoRoot}\\src\\AxlCompiler`;
 
 /** @type {LanguageClient} */
 let client;
@@ -17,6 +18,9 @@ let client;
 let deployOutput;
 
 const mirScheme = 'axl-mir';
+
+/** Marks our run tasks, so a run that is still going can be found again among all of VSCode's tasks. */
+const runTaskType = 'axl-run';
 
 /** Fired with an axl-mir: URI; VSCode then calls provideTextDocumentContent for it again. */
 const mirChanged = new vscode.EventEmitter();
@@ -124,6 +128,7 @@ async function activate(context) {
         mirChanged,
         vscode.workspace.registerTextDocumentContentProvider(mirScheme, mirProvider),
         vscode.commands.registerCommand('axl.showMir', showMir),
+        vscode.commands.registerCommand('axl.run', runFile),
         vscode.workspace.onDidChangeTextDocument(onDocumentChanged),
     );
 
@@ -179,6 +184,54 @@ function runDeployScript() {
             resolve(-1);
         });
         ps.on('close', code => resolve(code ?? -1));
+    });
+}
+
+/** Saves the active file, then builds the compiler and runs the file with it. Replaces a run that is still going. */
+async function runFile() {
+    const document = vscode.window.activeTextEditor?.document;
+    if (document?.languageId !== 'axl' && document?.languageId !== 'taxl') {
+        return;
+    }
+    if (document.isDirty && !await document.save()) {
+        return;
+    }
+
+    await stopRunningFile();
+
+    // `dotnet run` builds first, and doesn't run anything if that fails.
+    const task = new vscode.Task(
+        { type: runTaskType },
+        vscode.TaskScope.Global,
+        'Run',
+        'Axl',
+        new vscode.ProcessExecution(
+            'dotnet',
+            ['run', '--project', compilerProject, '--', 'run', document.uri.fsPath],
+            { cwd: repoRoot }, // so that global.json picks the SDK
+        ),
+    );
+    // Keeping focus in the editor lets F5 work again right away: its keybinding only applies there.
+    task.presentationOptions = { focus: false, clear: true };
+    await vscode.tasks.executeTask(task);
+}
+
+/** An endless program would otherwise keep AxlCompiler.exe locked, and the next build would fail. */
+async function stopRunningFile() {
+    const isRun = (/** @type {vscode.TaskExecution} */ e) => e.task.definition.type === runTaskType;
+    const running = vscode.tasks.taskExecutions.find(isRun);
+    if (running === undefined) {
+        return;
+    }
+
+    await new Promise(resolve => {
+        const subscription = vscode.tasks.onDidEndTask(e => {
+            if (isRun(e.execution)) {
+                subscription.dispose();
+                resolve(undefined);
+            }
+        });
+        running.terminate();
     });
 }
 

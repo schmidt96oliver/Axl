@@ -38,8 +38,22 @@
         "command": "axl.reloadLanguageServer",
         "category": "Axl",
         "title": "Reload Language Server"
+      },
+      {
+        "command": "axl.run",
+        "category": "Axl",
+        "title": "Run File",
+        "icon": "$(play)"
       }
     ],
+    "keybindings": [
+      { "command": "axl.run", "key": "f5", "when": "editorLangId == axl || editorLangId == taxl" }
+    ],
+    "menus": {
+      "editor/title/run": [
+        { "command": "axl.run", "when": "resourceLangId == axl || resourceLangId == taxl" }
+      ]
+    },
     "grammars": [
       { "language": "mir", "scopeName": "source.mir", "path": "./mir.tmLanguage.json" }
     ]

@@ -1,67 +1,51 @@
 using AxlCompiler;
 using AxlCompiler.Diagnostics;
-using AxlCompiler.Mir;
 using AxlCompiler.Mir.Interpreter;
 using AxlCompiler.Testing;
 using AxlCompiler.Text;
 
-var testDirectory = Path.Combine("..", "..", "..", "..", "src", "AxlCompiler");
-var testFilePath = Path.Combine(testDirectory, "test.taxl");
+if (args is not ["run", var path])
+{
+    Console.WriteLine("Only valid command is 'run PATH'");
+    return;
+}
 
-var sourceText = SourceText.LoadFile(testFilePath);
-var testFile = Path.GetExtension(testFilePath) is ".taxl"
-    ? TestFile.From(sourceText)
-    : null;
-var compilation = Compilation
-    .From(testFile is not null
-        ? testFile.Fragments.Select(f => f.SourceText)
-        : [sourceText])
+var extension = Path.GetExtension(path);
+if (!File.Exists(path) || extension is not (".taxl" or ".axl"))
+{
+    Console.WriteLine($"File '{path}' does not exist or is not a valid axl/taxl file.");
+    return;
+}
+
+var sourceText = SourceText.LoadFile(path);
+var testFile = extension is ".taxl" ? TestFile.From(sourceText) : null;
+
+var compilation = (testFile is not null ? Compilation.From(testFile) : Compilation.From([sourceText]))
     .WithBaseLibrary();
-
+    
 if (compilation.Scripts.Length != 1)
 {
-    Console.WriteLine($"Compilation has {compilation.SyntaxTrees.Length} scripts, but can only run 1.");
+    Console.WriteLine($"Expected 1 script, got {compilation.Scripts.Length}.");
     return;
 }
 
 var result = compilation.Build(compilation.Scripts[0]);
 
-result.Diagnostics.Print(testDirectory, testFile is not null
-    ? l => testFile.TryMapToTestFile(l) ?? l
-    : l => l);
-foreach (var diagnostic in result.Diagnostics)
+var workingDirectory = Path.GetDirectoryName(path);
+
+if (result.Diagnostics.Length > 0)
 {
-    Console.WriteLine(testFile is not null
-        ? diagnostic.Print(testDirectory,
-            l => testFile.TryMapToTestFile(l) ?? l)
-        : diagnostic.Print(testDirectory));
+    Console.WriteLine(result.Diagnostics.Print(workingDirectory, testFile is not null
+        ? l => testFile.TryMapToTestFile(l) ?? l
+        : l => l));
+    
+    if (result.IsSuccessful)
+        Console.WriteLine("------");
+    else
+        return;
 }
 
-if (!result.IsSuccessful)
-    return;
-
-Console.WriteLine("---------------");
-Console.WriteLine("--- LOWERED ---");
-Console.WriteLine("---------------");
-
-foreach (var fun in compilation.AllFuns.Select(compilation.GetLoweredFunBody))
-{
-    Console.WriteLine(fun.MirFunction.Print());
-    Console.WriteLine();
-}
-
-Console.WriteLine("---------------");
-Console.WriteLine("--- FINAL ---");
-Console.WriteLine("---------------");
-
-foreach (var fun in result.Program!.MirFunctions.Where(f => !f.DisplayName.StartsWith("Base")).OrderBy(f => f.DisplayName, StringComparer.Ordinal))
-{
-    Console.WriteLine(fun.Print());
-    Console.WriteLine();
-}
-
-Console.WriteLine("----------------");
 var context = new MiriContext(compilation.BaseLibrary.Unit, Console.Out, Console.Error, 
     Fuel: null,
-    null);
+    TryGetConstEvaluation: null);
 Miri.Run(result.Program!, context);
