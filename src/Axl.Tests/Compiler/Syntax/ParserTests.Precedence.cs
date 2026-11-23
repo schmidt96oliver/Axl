@@ -14,9 +14,7 @@ public partial class ParserTests
         
         [Fact]
         public void Range_2()
-            => InlineSnapshot.Validate(SExpr("1+2..-2-4*6;"), """
-                ((1 + (2 .. (- 2))) - (4 * 6))
-                """);
+            => InlineSnapshot.Validate(SExpr("1+2..-2-4*6;"), "((1 + 2) .. ((- 2) - (4 * 6)))");
         [Fact]
         public void Range_3()
             => InlineSnapshot.Validate(SExpr("a() .. b().c;"), """

@@ -11,11 +11,13 @@ public enum Precedence
 
     Comparison,
 
+    // Range can naturally sit below + and *, because `1+2..3+1` has no
+    // other useful interpretation.
+    Range,
     
     Sum,
     Factor,
     
-    Range,
 
     LogicNot,
     Negate,

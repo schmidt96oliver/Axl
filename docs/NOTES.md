@@ -3,8 +3,6 @@
 
 # Now
 
-* `a-1..n+2` bind `..` lower
-
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`
