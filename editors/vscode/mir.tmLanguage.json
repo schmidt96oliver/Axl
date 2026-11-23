@@ -4,60 +4,80 @@
     { "include": "#header" },
     { "include": "#blockLabel" },
     { "include": "#localDecl" },
+    { "include": "#parameter" },
     { "include": "#jumps" },
     { "include": "#calls" },
+    { "include": "#sizeOf" },
     { "include": "#keywords" },
     { "include": "#places" },
     { "include": "#literals" }
   ],
   "repository": {
     "header": {
-      "match": "^(---)\\s+(fun)\\s+([^(]+)",
+      "match": "(fun)\\s+([^(]+)",
       "captures": {
-        "1": { "name": "comment.line.mir" },
-        "2": { "name": "keyword.other.fun.mir" },
-        "3": { "name": "entity.name.function.mir" }
+        "1": { "name": "keyword.other.fun.mir" },
+        "2": { "name": "entity.name.function.mir", "patterns": [{ "include": "#error" }] }
       }
     },
     "blockLabel": {
-      "match": "^(\\d+):\\s*(.*)$",
+      "match": "^\\s*(bb\\d+):\\s*(.*)$",
       "captures": {
         "1": { "name": "entity.name.label.mir" },
         "2": { "name": "comment.line.mir" }
       }
     },
     "localDecl": {
-      "match": "^(\\d+\\[[^\\]]*\\]):\\s*(.+)$",
+      "match": "^ \\s*(_\\d+(?:\\[[^\\]]*\\])?):\\s*(.+)$",
       "captures": {
         "1": { "patterns": [{ "include": "#places" }] },
-        "2": { "name": "entity.name.type.mir", "patterns": [{ "include": "#keywords" }] }
+        "2": { "name": "entity.name.type.mir", "patterns": [{ "include": "#keywords" }, { "include": "#error" }] }
+      }
+    },
+    "parameter": {
+      "match": "(?<!\\w)(_\\d+\\[[^\\]]*\\]):\\s*((?:ref\\s+)*(?<type>(?:[^\\s,()\\[\\]]|\\[\\g<type>(?:,\\s*\\g<type>)*\\])+))",
+      "captures": {
+        "1": { "patterns": [{ "include": "#places" }] },
+        "2": { "name": "entity.name.type.mir", "patterns": [{ "include": "#keywords" }, { "include": "#error" }] }
+      }
+    },
+    "sizeOf": {
+      "match": "\\b(sizeof)\\s+(?<type>(?:[^\\s,()\\[\\]]|\\[\\g<type>(?:,\\s*\\g<type>)*\\])+)",
+      "captures": {
+        "1": { "name": "storage.modifier.mir" },
+        "2": { "name": "entity.name.type.mir", "patterns": [{ "include": "#error" }] }
       }
     },
     "jumps": {
       "patterns": [
-        { "match": "\\b(goto)\\s+(\\d+)", "captures": { "1": { "name": "keyword.control.mir" }, "2": { "name": "entity.name.label.mir" } } },
-        { "match": "\\b(True|False):\\s*(\\d+)", "captures": { "1": { "name": "keyword.control.mir" }, "2": { "name": "entity.name.label.mir" } } }
+        { "match": "\\b(goto)\\s+(bb\\d+)", "captures": { "1": { "name": "keyword.control.mir" }, "2": { "name": "entity.name.label.mir" } } },
+        { "match": "\\b(True|False):\\s*(bb\\d+)", "captures": { "1": { "name": "keyword.control.mir" }, "2": { "name": "entity.name.label.mir" } } }
       ]
     },
     "calls": {
       "patterns": [
-        { "match": "\\b(call)\\s+([^(\\s]+)", "captures": { "1": { "name": "keyword.other.mir" }, "2": { "name": "entity.name.function.mir" } } },
+        { "match": "\\b(call)\\s+(?<name>(?:[^\\s,()\\[\\]]|\\[\\g<name>(?:,\\s*\\g<name>)*\\])+)", "captures": { "1": { "name": "keyword.other.mir" }, "2": { "name": "entity.name.function.mir", "patterns": [{ "include": "#error" }] } } },
         { "match": "\\b(intrinsic|vmcall)\\s+(\\w+)", "captures": { "1": { "name": "keyword.other.mir" }, "2": { "name": "support.function.mir" } } }
       ]
     },
     "keywords": {
       "patterns": [
-        { "match": "\\bmissing\\s+(return|terminator)\\b", "name": "invalid.illegal.mir" },
-        { "match": "\\b(branch|return|unreachable)\\b", "name": "keyword.control.mir" },
+        { "match": "\\b(unreachable|missing\\s+(return|terminator))\\b", "name": "invalid.illegal.mir" },
+        { "match": "\\b(branch|return)\\b", "name": "keyword.control.mir" },
         { "match": "\\b(copy|ref|const|consteval|sizeof|deref|struct|class)\\b", "name": "storage.modifier.mir" }
       ]
     },
     "places": {
       "patterns": [
-        { "match": "\\b(\\d+)\\[(ret)\\]", "captures": { "1": { "name": "comment.line.mir" }, "2": { "name": "variable.language.mir" } } },
-        { "match": "\\b(\\d+)\\[([^\\]]*)\\]", "captures": { "1": { "name": "comment.line.mir" }, "2": { "name": "variable.other.mir" } } },
-        { "match": "\\?\\?\\?", "name": "invalid.illegal.mir" }
+        { "match": "(?<!\\w)(_\\d+)\\[(ret)\\]", "captures": { "1": { "name": "variable.other.mir" }, "2": { "name": "variable.language.mir" } } },
+        { "match": "(?<!\\w)(_\\d+)\\[([^\\]]*)\\]", "captures": { "1": { "name": "variable.other.mir" }, "2": { "name": "variable.other.mir" } } },
+        { "include": "#error" },
+        { "match": "(?<!\\w)_\\d+(?!\\w)", "name": "variable.other.mir" }
       ]
+    },
+    "error": {
+      "match": "\\?\\?\\?",
+      "name": "invalid.illegal.mir"
     },
     "literals": {
       "patterns": [

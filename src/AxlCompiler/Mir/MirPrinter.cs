@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.Immutable;
+using System.Globalization;
 using AxlCompiler.Binding;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax.Tree;
@@ -7,6 +8,8 @@ namespace AxlCompiler.Mir;
 
 public static class MirPrinter
 {
+    private const string Indent = "  ";
+    
     public static string Print(this MirProgram program) =>
         string.Join("\n\n", program.MirFunctions
             .OrderBy(f => f.DisplayName.StartsWith("Base"))
@@ -14,13 +17,20 @@ public static class MirPrinter
             .Select(f => f.Print()));
 
     public static string Print(this MutMirFunction function)
-        => $"""
-           --- fun {function.DisplayName}({ string.Join(", ", function.Locals.Where(l => l.Kind is LocalKind.Parameter).Select(PrintWithType)) })
-           { string.Join('\n', function.Locals.Where(l => l.Kind is not LocalKind.Parameter)
-               .Select(PrintWithType)) }
-           
-           { string.Join("\n\n", function.BasicBlocks.Select(Print)) }
-           """;
+    {
+        var locals = function.Locals.Where(l => l.Kind is not LocalKind.Parameter).ToImmutableArray();
+        var localPadding = locals.Select(l => l.Print()).Max(l => l.Length) + Indent.Length + 2;
+        var localLines = locals.OrderBy(l => l.Id.Value)
+            .Select(l => $"{Indent}{l.Print()}:".PadRight(localPadding) + l.Type.Print());
+        var parameters = function.Locals.Where(l => l.Kind is LocalKind.Parameter).Select(l => $"{l.Print()}: {l.Type.Print()}");
+        
+        return $"""
+                fun {function.DisplayName}({string.Join(", ", parameters)})
+                {string.Join('\n', localLines)}
+
+                {string.Join("\n\n", function.BasicBlocks.Select(Print))}
+                """;
+    }
 
     public static string Print(this Place place)
         => place switch
@@ -41,17 +51,9 @@ public static class MirPrinter
             Place.Error => "???",
         };
 
-    public static string PrintWithType(this Place place)
-        => place switch
-        {
-            Place.Local { Type: RefTypeSymbol { Inner: var inner } } => $"{place.Print()}: ref {inner.ShortDisplayText}",
-            Place.Local => $"{place.Print()}: {place.Type.ShortDisplayText}",
-            Place.Field { Receiver: var receiver, FieldSymbol: var field } =>
-                $"{receiver.Print()}.{field.Name}: {place.Type.ShortDisplayText}",
-            Place.Deref { Reference: var reference } => $"(deref {reference.Print()}): {reference.Type.ShortDisplayText}",
-            Place.Discard => "_",
-            Place.Error => "???",
-        };
+    public static string Print(this TypeSymbol type) => type is RefTypeSymbol refType
+        ? $"ref {refType.Inner.Print()}"
+        : type.FullInternalName;
 
     public static string Print(this Operand operand)
         => operand switch
@@ -112,14 +114,17 @@ public static class MirPrinter
         };
 
     public static string Print(this MutBasicBlock basicBlock)
-        => basicBlock.Instructions.Count > 0
+    {
+        var debugLabel = basicBlock.DebugLabel.Length > 0 ? $"// {basicBlock.DebugLabel}" : "";
+        return basicBlock.Instructions.Count > 0
             ? $"""
-               {basicBlock.Id}: "{basicBlock.DebugLabel}"
-               {string.Join('\n', basicBlock.Instructions.Select(i => "   " + i.Print()))}
-                  {basicBlock.Terminator?.Print() ?? "missing terminator"}
+               {Indent}{basicBlock.Id}: {debugLabel}
+               {string.Join('\n', basicBlock.Instructions.Select(i => $"{Indent}{Indent}" + i.Print()))}
+               {Indent}{Indent}{basicBlock.Terminator?.Print() ?? "missing terminator"}
                """
             : $"""
-               {basicBlock.Id}: {basicBlock.DebugLabel}
-                  {basicBlock.Terminator?.Print() ?? "missing terminator"}
+               {Indent}{basicBlock.Id}: {debugLabel}
+               {Indent}{Indent}{basicBlock.Terminator?.Print() ?? "missing terminator"}
                """;
+    }
 }
