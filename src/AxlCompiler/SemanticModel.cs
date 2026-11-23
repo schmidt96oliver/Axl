@@ -16,12 +16,11 @@ public sealed class SemanticModel(Compilation compilation)
     private readonly Dictionary<(SyntaxTree, int), BinderSideEffects?> _probes = [];
 
 
-    public Symbol? EnclosingSymbolAt(SourceLocation location)
+    public Symbol EnclosingSymbolAt(SourceLocation location)
     {
-        var symbol = compilation.Scripts.Concat(compilation.RootNamespace.Members)
-            .FirstOrDefault(s => s.DeclarationContains(location));
+        Symbol symbol = compilation.FileSymbolFor(compilation.SyntaxTreeFor(location));
 
-        while (symbol is not null)
+        while (true)
         {
             var next = symbol.Members.FirstOrDefault(member => member.DeclarationContains(location));
             if (next is null)
@@ -29,8 +28,6 @@ public sealed class SemanticModel(Compilation compilation)
 
             symbol = next;
         }
-
-        return null;
     }
     
     
@@ -166,8 +163,7 @@ public sealed class SemanticModel(Compilation compilation)
         if (token.Kind is not TokenKind.Identifier || token.Parent is NameRefSyntax)
             return null;
 
-        var symbol = compilation.Scripts.Concat(compilation.RootNamespace.Members)
-            .FirstOrDefault(s => s.DeclarationContains(token.Location));
+        Symbol? symbol = compilation.TopLevelSymbols.FirstOrDefault(s => s.DeclarationContains(token.Location));
         while (symbol is not null)
         {
             Debug.Assert(symbol.DeclarationContains(token.Location));
@@ -337,10 +333,7 @@ public sealed class SemanticModel(Compilation compilation)
             .Replace(tree, with: treeWithProbe)
             .WithProbe(probeToken);
         
-        if (compilationWithProbe.SemanticModel.EnclosingSymbolAt(probeToken.Location) is {} enclosingSymbol)
-            enclosingSymbol.Complete(probe);
-        else
-            compilationWithProbe.Complete(probe);
+        compilationWithProbe.SemanticModel.EnclosingSymbolAt(probeToken.Location).Complete(probe);
 
         _probes[(tree, position)] = probe;
         return probe;

@@ -1,4 +1,6 @@
-﻿namespace Axl.Tests;
+﻿using System.Collections.Immutable;
+
+namespace Axl.Tests;
 
 public static class CaretStringExtensions
 {
@@ -34,6 +36,20 @@ public static class CaretStringExtensions
             }
 
             return caret >= 0 ? str.Remove(caret, 1)  : str;
+        }
+
+        public string RemoveAllCarets(out ImmutableArray<int> carets)
+        {
+            var builder = ImmutableArray.CreateBuilder<int>();
+            str = str.RemoveCaret(out var caret);
+            while (caret >= 0)
+            {
+                builder.Add(caret);
+                str = str.RemoveCaret(out caret);
+            }
+
+            carets = builder.DrainToImmutable();
+            return str;
         }
     }
 }

@@ -36,6 +36,7 @@ public static class SymbolPrinter
                 RefTypeSymbol refType => $"ref {refType.Inner.KindName}",
             },
             
+            ScriptSymbol => "script",
             NamespaceSymbol => "namespace",
         };
 

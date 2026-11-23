@@ -61,6 +61,13 @@ public class Compilation
         }
     }
 
+    /// <summary>
+    /// Scripts and top-level namespaces declared in this <see cref="Compilation"/>. Every
+    /// <see cref="SyntaxTree"/> is represented in exactly one of them.
+    /// </summary>
+    public IEnumerable<NamespaceSymbol> TopLevelSymbols
+        => Scripts.Concat(RootNamespace.Members.OfType<NamespaceSymbol>());
+    
     public GlobalScope GlobalScope
     {
         get
@@ -252,4 +259,10 @@ public class Compilation
 
     public SyntaxTree SyntaxTreeFor(SourceLocation location)
         => SyntaxTreeFor(location.SourceText);
+
+    public NamespaceSymbol FileSymbolFor(SyntaxTree tree)
+    {
+        Guard.MustBe(SyntaxTrees.Contains(tree));
+        return TopLevelSymbols.Single(s => s.IsDeclaredIn(tree));
+    }
 }

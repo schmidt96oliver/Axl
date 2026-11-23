@@ -65,7 +65,15 @@ public closed class Symbol(Compilation compilation, string name, Symbol? owner)
         => [.. Members.Where(s => s.Name == name)];
 
     public bool DeclarationContains(SourceLocation location)
-        => DeclaringSyntax.Any(syntax => syntax.Location.Contains(location));
+    {
+        return location.Length == 0
+            ? DeclaringSyntax.Any(syntax => syntax.Location.SourceText == location.SourceText &&
+                                            syntax.Location.Range.Contains(location.Start))
+            : DeclaringSyntax.Any(syntax => syntax.Location.Contains(location));
+    }
+
+    public bool IsDeclaredIn(SyntaxTree syntaxTree)
+        => DeclaringSyntax.Any(syntax => syntax.Tree == syntaxTree);
     
     /// <summary>
     /// The greatest owner where this symbol is still

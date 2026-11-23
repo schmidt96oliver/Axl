@@ -112,8 +112,7 @@ public sealed class TestFile
         if (ReferenceEquals(location.SourceText, SourceText))
             return location;
 
-        var fragment = Fragments.FirstOrDefault(frag => frag.SourceText == location.SourceText &&
-                                                         frag.SourceText.Range.Contains(location.Range));
+        var fragment = Fragments.FirstOrDefault(frag => frag.SourceText == location.SourceText);
         if (fragment is null)
             return null;
         
