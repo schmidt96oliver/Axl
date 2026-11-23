@@ -19,7 +19,18 @@ public partial record Diagnostic
         public override string Message
             => $"Expected type ‘{Expected.FullName}‘ but got ‘{Value.Type.FullName}‘.";
     }
-    
+
+    public sealed record CompoundAssignTypeMismatch(TypeSymbol TargetType, FunSymbol OperatorFun, Token Operator)
+        : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations
+            => [Operator.Location];
+
+        public override string Message
+            =>
+                $"Cannot use ‘{Operator.Text}‘ on ‘{TargetType.FullName}‘, because ‘{OperatorFun.Name}‘ returns ‘{OperatorFun.ReturnType.FullName}‘.";
+    }
+
     public sealed record ArgumentTypeMismatch(BoundArgument Argument, ParameterSymbol Parameter) : Error
     {
         public override ImmutableArray<SourceLocation> Locations

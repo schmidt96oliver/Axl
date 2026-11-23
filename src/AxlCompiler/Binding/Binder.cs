@@ -1293,6 +1293,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 syntax.Operator, operatorText, [target.Type, right.Type]));
         }
 
+        if (!IsAssignableTo(opCall.Type, target.Type))
+        {
+            return BindError(syntax, new Diagnostic.CompoundAssignTypeMismatch(target.Type,
+                opCall.Fun, syntax.Operator));
+        }
+        
         return new BoundCompoundAssign(target, right, opCall.Fun, Unit, syntax);
     }
 

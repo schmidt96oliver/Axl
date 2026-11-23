@@ -1,0 +1,16 @@
+//@check
+
+struct A
+{
+    pub Value: I32;
+    pub fun +(right: A): I32 = Value + right.Value;
+    pub fun -(right: A): I32 = Value - right.Value;
+    pub fun *(right: A): I32 = Value * right.Value;
+    pub fun /(right: A): I32 = Value / right.Value;
+}
+
+var a = A(Value = 1);
+a += A(Value = 2);  //~error CompoundAssignTypeMismatch
+a -= A(Value = 2);  //~error CompoundAssignTypeMismatch
+a *= A(Value = 2);  //~error CompoundAssignTypeMismatch
+a /= A(Value = 2);  //~error CompoundAssignTypeMismatch
