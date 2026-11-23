@@ -1,0 +1,10 @@
+//@run
+//= 0 0 1 2
+
+// Before, miri accidentally reused the values it already copied.
+// Producing `0 0 0 0` before.
+
+let b = UnsafeMutBuffer[I32].NewUninitialized(4);
+for (i in 0..4) b.AtUnchecked(i) = i;
+b.CopyIntoUnchecked(b, 1, 0, 3);
+for (i in 0..4) Print("{b.AtUnchecked(i)} ");   // 0 0 0 0

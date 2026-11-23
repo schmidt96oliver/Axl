@@ -455,7 +455,11 @@ public sealed class Miri
                 var targetStart = (int)args[2];
                 var sourceStart = (int)args[3];
                 var length = (int)args[4];
+
                 Array.Copy(source, sourceStart, target, targetStart, length);
+                for (var i = targetStart; i < targetStart + length; i++)
+                    target[i] = Copy(target[i]!);
+                
                 return _unitValue;
             }
             

@@ -1,0 +1,17 @@
+//@run
+//= 1
+
+// Mutating the original buffer must not change the copy.
+// This was a bug before, where Miri would not deep copy
+// the array.
+
+let a = UnsafeMutBuffer[P].NewUninitialized(1);
+a.AtUnchecked(0) = P(X = 1);
+
+let b = UnsafeMutBuffer[P].NewUninitialized(1);
+a.CopyIntoUnchecked(b, 0, 0, 1);
+
+b.AtUnchecked(0).X = 99;
+PrintLine(a.AtUnchecked(0).X);
+
+struct P { pub X: I32; }

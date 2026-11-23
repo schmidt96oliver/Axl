@@ -3,14 +3,9 @@
 
 # Now
 
-* `5..1` should it run backwards?
-* `for (i in 1..10 where i == 2)` iterator?
+* `a-1..n+2` bind `..` lower
 
 # Questions / Little ones
-
-**Ergonomics**
-  * `Require` base lib fun
-  * allow single-line stmt in `for` and `while`
 
 * How to test BaseLib. Test `MutList`
 
