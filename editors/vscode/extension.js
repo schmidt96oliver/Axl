@@ -30,7 +30,11 @@ const mirProvider = {
         const query = new URLSearchParams(uri.query);
         const mir = await client.sendRequest('axl/mir', {
             textDocument: { uri: query.get('source') },
-            position: { line: Number(query.get('line')), character: Number(query.get('character')) },
+            position: { 
+                line: Number(query.get('line')), 
+                character: Number(query.get('character')),
+             },
+            kind: Number(query.get('kind')),
         });
         return mir ?? '// No MIR here.';
     },
@@ -41,8 +45,9 @@ const mirProvider = {
  * @param {string} [sourceUri]
  * @param {number} [line]
  * @param {number} [character]
+ * @param {number} [kind]
  */
-async function showMir(sourceUri, line, character) {
+async function showMir(sourceUri, line, character, kind) {
     const editor = vscode.window.activeTextEditor;
     sourceUri ??= editor?.document.uri.toString();
     line ??= editor?.selection.active.line;
@@ -57,7 +62,10 @@ async function showMir(sourceUri, line, character) {
 
     const fileName = sourceUri.split('/').pop();
     const query = new URLSearchParams({
-        source: sourceUri, line: String(line), character: String(character),
+        source: sourceUri, 
+        line: String(line), 
+        character: String(character),
+        kind: String(kind),
     });
     const mirUri = vscode.Uri.from({ scheme: mirScheme, path: `/${fileName}.mir`, query: query.toString() });
 

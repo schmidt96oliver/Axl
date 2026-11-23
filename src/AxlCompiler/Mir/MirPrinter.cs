@@ -7,6 +7,12 @@ namespace AxlCompiler.Mir;
 
 public static class MirPrinter
 {
+    public static string Print(this MirProgram program) =>
+        string.Join("\n\n", program.MirFunctions
+            .OrderBy(f => f.DisplayName.StartsWith("Base"))
+            .ThenBy(f => f.DisplayName, StringComparer.InvariantCulture)
+            .Select(f => f.Print()));
+
     public static string Print(this MutMirFunction function)
         => $"""
            --- fun {function.DisplayName}({ string.Join(", ", function.Locals.Where(l => l.Kind is LocalKind.Parameter).Select(PrintWithType)) })

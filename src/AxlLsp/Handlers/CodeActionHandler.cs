@@ -23,23 +23,41 @@ public class CodeActionHandler : CodeActionHandlerBase
         if (ProjectStore.TryMapToAxl(lspLocation) is not { } axlLocation)
             return Task.FromResult<CommandOrCodeActionContainer?>(null);
 
-        if (MaybeShowMirAction(lspLocation, axlLocation) is {} action)
-            return Task.FromResult<CommandOrCodeActionContainer?>(new CommandOrCodeActionContainer(action));
-            
-        return Task.FromResult<CommandOrCodeActionContainer?>(new CommandOrCodeActionContainer());
+        return Task.FromResult<CommandOrCodeActionContainer?>(new CommandOrCodeActionContainer(
+            ShowMirActions(lspLocation, axlLocation)));
     }
 
-    private static Command? MaybeShowMirAction(Location lspLocation, ProjectLocation axlLocation)
+    private static IEnumerable<CommandOrCodeAction> ShowMirActions(Location lspLocation, ProjectLocation axlLocation)
     {
-        if (ShowMirHandler.LowerableFunAt(axlLocation) is not { } lowerableFun)
-            return null;
-
-        return new Command
+        if (ShowMirHandler.LowerableFunAt(axlLocation) is { } lowerableFun)
         {
-            Name = "axl.showMir",
-            Arguments = [lspLocation.Uri.ToString(), lspLocation.Range.Start.Line, lspLocation.Range.Start.Character],
-            Title = $"Show Mir: Lowered for '{lowerableFun.FullInternalName}'"
-        };
+            yield return new Command
+            {
+                Name = "axl.showMir",
+                Arguments =
+                [
+                    lspLocation.Uri.ToString(),
+                    lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
+                    (int)ShowMirKind.Lowered
+                ],
+                Title = $"Show Mir: Lowered for '{lowerableFun.FullInternalName}'"
+            };
+        }
+
+        if (ShowMirHandler.BuildableScriptAt(axlLocation) is not null)
+        {
+            yield return new Command
+            {
+                Name = "axl.showMir",
+                Arguments =
+                [
+                    lspLocation.Uri.ToString(),
+                    lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
+                    (int)ShowMirKind.Built
+                ],
+                Title = "Show Mir: Built from this script"
+            };
+        }
     }
 
     /// <inheritdoc />

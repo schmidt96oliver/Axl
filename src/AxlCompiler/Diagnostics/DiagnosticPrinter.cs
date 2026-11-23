@@ -7,14 +7,14 @@ public static class DiagnosticPrinter
 {
     extension(Diagnostic diagnostic)
     {
-        public string GetDisplayString(string? workingDirectory = null)
-            => diagnostic.GetDisplayString(workingDirectory, l => l);
+        public string Print(string? workingDirectory = null)
+            => diagnostic.Print(workingDirectory, l => l);
         
-        public string GetDisplayString(string? workingDirectory,
+        public string Print(string? workingDirectory,
             Func<SourceLocation, SourceLocation> locationMap)
         {
             var indent = "   ";
-            var locationsString = diagnostic.GetLocationsString(workingDirectory, locationMap);
+            var locationsString = diagnostic.LocationsString(workingDirectory, locationMap);
 
             var message
                 = string.Join('\n', diagnostic.Message.Split('\n').Select(s => $"{indent}{s}"));
@@ -27,7 +27,7 @@ public static class DiagnosticPrinter
                 diagnostic.Id}:\n{message}{hint}";
         }
         
-        public string GetLocationsString(string? workingDirectory,
+        public string LocationsString(string? workingDirectory,
             Func<SourceLocation, SourceLocation> map)
         {
             if (diagnostic.Locations.Length == 0)
@@ -62,5 +62,14 @@ public static class DiagnosticPrinter
                         ? text.FileName
                         : Path.GetRelativePath(workingDirectory, text.FileName);
         }
+    }
+
+    extension(IEnumerable<Diagnostic> diagnostics)
+    {
+        public string Print(string? workingDirectory = null)
+            => diagnostics.Print(workingDirectory, l => l);
+
+        public string Print(string? workingDirectory, Func<SourceLocation, SourceLocation> locationMap)
+            => string.Join('\n', diagnostics.Select(d => d.Print(workingDirectory, locationMap)));
     }
 }

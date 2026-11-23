@@ -26,12 +26,15 @@ if (compilation.Scripts.Length != 1)
 
 var result = compilation.Build(compilation.Scripts[0]);
 
+result.Diagnostics.Print(testDirectory, testFile is not null
+    ? l => testFile.TryMapToTestFile(l) ?? l
+    : l => l);
 foreach (var diagnostic in result.Diagnostics)
 {
     Console.WriteLine(testFile is not null
-        ? diagnostic.GetDisplayString(testDirectory,
+        ? diagnostic.Print(testDirectory,
             l => testFile.TryMapToTestFile(l) ?? l)
-        : diagnostic.GetDisplayString(testDirectory));
+        : diagnostic.Print(testDirectory));
 }
 
 if (!result.IsSuccessful)
