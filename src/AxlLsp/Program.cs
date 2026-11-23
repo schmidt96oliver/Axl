@@ -15,7 +15,7 @@ var server = await LanguageServer.From(options => options
     .WithHandler<CodeActionHandler>()
     .WithHandler<GotoDefinitionHandler>()
     .WithHandler<DocumentHighlightHandler>()
-    .WithHandler<MirHandler>()
+    .WithHandler<ShowMirHandler>()
 );
 await server.WaitForExit;
 
