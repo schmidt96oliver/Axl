@@ -12,25 +12,26 @@ public enum NumberLiteralSuffix
     U8,
 }
 
-public sealed class NumberLiteralToken(SourceRange range, string body, NumberLiteralSuffix suffix, SourceRange suffixRange) 
+
+public enum NumberLiteralBase
+{
+    Binary,
+    Decimal,
+    HexaDecimal,
+}
+
+public sealed class NumberLiteralToken(SourceRange range, NumberLiteralBase @base, string body, NumberLiteralSuffix suffix) 
     : Token(range, TokenKind.NumberLiteral, isMissing: body.Length == 0)
 {
+    public NumberLiteralBase Base { get; } = @base;
+
     /// <summary>
     /// Empty, if <see cref="Token.IsMissing"/> is <c>true</c>.
-    /// Otherwise, one of these forms:
-    /// <list type="bullet">
-    /// <item>0x[0-9A-Fa-f]+</item>
-    /// <item>0b[01]+</item>
-    /// <item>[0-9]*.[0-9]+</item>
-    /// <item>[0-9]+</item>
-    /// </list>
-    /// Underscores have been removed.
+    /// Otherwise, the number with prefix, suffix and underscores removed.
     /// </summary>
     public string Body { get; } = body;
 
     public NumberLiteralSuffix Suffix { get; } = suffix;
-
-    public SourceRange SuffixRange { get; } = suffixRange;
 
     public bool HasDecimalPoint => Body.Contains('.');
 }

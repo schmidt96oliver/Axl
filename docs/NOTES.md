@@ -4,7 +4,6 @@
 # Now
 
 * MiriValue as union: MiriStackValue, MiriHeapValue
-* `0xFF` fix
 
 # Questions / Little ones
 

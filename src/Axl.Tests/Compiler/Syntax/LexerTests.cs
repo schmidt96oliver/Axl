@@ -191,97 +191,95 @@ public sealed class LexerTests
     [Fact]
     public void Numbers_Integral()
         => InlineSnapshot.Validate(NoWhitespace("1234 1_2_3_4 12_ 12_i32 1i64 1_2_f32 1f64 1u8"), """
-            - NumberLiteral: "1234" block="1234" suffix=None
-            - NumberLiteral: "1_2_3_4" block="1234" suffix=None
-            - NumberLiteral: "12_" block="12" suffix=None
-            - NumberLiteral: "12_i32" block="12" suffix=I32
-            - NumberLiteral: "1i64" block="1" suffix=I64
-            - NumberLiteral: "1_2_f32" block="12" suffix=F32
-            - NumberLiteral: "1f64" block="1" suffix=F64
-            - NumberLiteral: "1u8" block="1" suffix=U8
+            - NumberLiteral: "1234" base:Decimal block="1234" suffix=None
+            - NumberLiteral: "1_2_3_4" base:Decimal block="1234" suffix=None
+            - NumberLiteral: "12_" base:Decimal block="12" suffix=None
+            - NumberLiteral: "12_i32" base:Decimal block="12" suffix=I32
+            - NumberLiteral: "1i64" base:Decimal block="1" suffix=I64
+            - NumberLiteral: "1_2_f32" base:Decimal block="12" suffix=F32
+            - NumberLiteral: "1f64" base:Decimal block="1" suffix=F64
+            - NumberLiteral: "1u8" base:Decimal block="1" suffix=U8
             - Eof
             """);
 
     [Fact]
     public void Numbers_WithDot()
         => InlineSnapshot.Validate(NoWhitespace("11.11 .111 1_1_.1_123 1.1_f32 .1_f64 1.1i32 .1111i64"), """
-            - NumberLiteral: "11.11" block="11.11" suffix=None
-            - NumberLiteral: ".111" block=".111" suffix=None
-            - NumberLiteral: "1_1_.1_123" block="11.1123" suffix=None
-            - NumberLiteral: "1.1_f32" block="1.1" suffix=F32
-            - NumberLiteral: ".1_f64" block=".1" suffix=F64
-            - NumberLiteral: "1.1i32" block="1.1" suffix=I32
-            - NumberLiteral: ".1111i64" block=".1111" suffix=I64
+            - NumberLiteral: "11.11" base:Decimal block="11.11" suffix=None
+            - NumberLiteral: ".111" base:Decimal block=".111" suffix=None
+            - NumberLiteral: "1_1_.1_123" base:Decimal block="11.1123" suffix=None
+            - NumberLiteral: "1.1_f32" base:Decimal block="1.1" suffix=F32
+            - NumberLiteral: ".1_f64" base:Decimal block=".1" suffix=F64
+            - NumberLiteral: "1.1i32" base:Decimal block="1.1" suffix=I32
+            - NumberLiteral: ".1111i64" base:Decimal block=".1111" suffix=I64
             - Eof
             """);
 
     [Fact]
     public void Numbers_BinaryForm()
-        => InlineSnapshot.Validate(NoWhitespace("0b1100 0b1_0_1 0b01_"), """
-            - NumberLiteral: "0b1100" block="0b1100" suffix=None
-            - NumberLiteral: "0b1_0_1" block="0b101" suffix=None
-            - NumberLiteral: "0b01_" block="0b01" suffix=None
+        => InlineSnapshot.Validate(NoWhitespace("0b1100 0b1_0_1 0b01_ 0b11i32 0b100f32"), """
+            - NumberLiteral: "0b1100" base:Binary block="1100" suffix=None
+            - NumberLiteral: "0b1_0_1" base:Binary block="101" suffix=None
+            - NumberLiteral: "0b01_" base:Binary block="01" suffix=None
+            - NumberLiteral: "0b11i32" base:Binary block="11" suffix=I32
+            - NumberLiteral: "0b100f32" base:Binary block="100" suffix=F32
             - Eof
             """);
     
     [Fact]
     public void Numbers_RejectedBinaryForms()
-        => InlineSnapshot.Validate(NoWhitespace("0b1100f32 0b0123 0b 0b_1"), """
-            ERROR UnknownNumberSuffix@[18, 19): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b'.
-            ERROR UnknownNumberSuffix@[21, 24): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b_1'.
+        => InlineSnapshot.Validate(NoWhitespace("0b0123 0b 0b_1"), """
+            ERROR UnknownNumberSuffix@[8, 9): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b'.
+            ERROR UnknownNumberSuffix@[11, 14): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b_1'.
 
-            - NumberLiteral: "0b1100" block="0b1100" suffix=None
-            - Identifier: "f32"
-            - NumberLiteral: "0b01" block="0b01" suffix=None
-            - NumberLiteral: "23" block="23" suffix=None
-            - NumberLiteral: "0b" block="0" suffix=None
-            - NumberLiteral: "0b_1" block="0" suffix=None
+            - NumberLiteral: "0b01" base:Binary block="01" suffix=None
+            - NumberLiteral: "23" base:Decimal block="23" suffix=None
+            - NumberLiteral: "0b" base:Decimal block="0" suffix=None
+            - NumberLiteral: "0b_1" base:Decimal block="0" suffix=None
             - Eof
             """);
 
     [Fact]
-    public void Numbers_HexForm()
-        => InlineSnapshot.Validate(NoWhitespace("0x0123456789ABCDEFabcdef 0x0_F_F 0x0F_ 0x0Ff32 0x0F_f32"), """
-            - NumberLiteral: "0x0123456789ABCDEFabcdef" block="0x0123456789ABCDEFabcdef" suffix=None
-            - NumberLiteral: "0x0_F_F" block="0x0FF" suffix=None
-            - NumberLiteral: "0x0F_" block="0x0F" suffix=None
-            - NumberLiteral: "0x0Ff32" block="0x0Ff32" suffix=None
-            - NumberLiteral: "0x0F_f32" block="0x0Ff32" suffix=None
+    public void Numbers_Hex()
+        => InlineSnapshot.Validate(NoWhitespace("0x0123456789ABCDEFabcdef 0x0_F_F 0x0F_ 0x0Ff32 0x0F_f32 0x0Fi32 0xFFAa_u8"), """
+            - NumberLiteral: "0x0123456789ABCDEFabcdef" base:HexaDecimal block="0123456789ABCDEFabcdef" suffix=None
+            - NumberLiteral: "0x0_F_F" base:HexaDecimal block="0FF" suffix=None
+            - NumberLiteral: "0x0F_" base:HexaDecimal block="0F" suffix=None
+            - NumberLiteral: "0x0Ff32" base:HexaDecimal block="0Ff32" suffix=None
+            - NumberLiteral: "0x0F_f32" base:HexaDecimal block="0Ff32" suffix=None
+            - NumberLiteral: "0x0Fi32" base:HexaDecimal block="0F" suffix=I32
+            - NumberLiteral: "0xFFAa_u8" base:HexaDecimal block="FFAa" suffix=U8
             - Eof
             """);
     
     [Fact]
     public void Numbers_RejectedHexForms()
-        => InlineSnapshot.Validate(NoWhitespace("0x0Fi32 0xG 0xh 0xXYZ 0xg 0x 0x_1"), """
-            ERROR UnknownNumberSuffix@[9, 11): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xG'.
-            ERROR UnknownNumberSuffix@[13, 15): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xh'.
-            ERROR UnknownNumberSuffix@[17, 21): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xXYZ'.
-            ERROR UnknownNumberSuffix@[23, 25): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xg'.
-            ERROR UnknownNumberSuffix@[27, 28): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'x'.
-            ERROR UnknownNumberSuffix@[30, 33): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'x_1'.
+        => InlineSnapshot.Validate(NoWhitespace("0xG 0xh 0xXYZ 0xg 0x"), """
+            ERROR UnknownNumberSuffix@[1, 3): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xG'.
+            ERROR UnknownNumberSuffix@[5, 7): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xh'.
+            ERROR UnknownNumberSuffix@[9, 13): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xXYZ'.
+            ERROR UnknownNumberSuffix@[15, 17): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xg'.
+            ERROR UnknownNumberSuffix@[19, 20): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'x'.
 
-            - NumberLiteral: "0x0F" block="0x0F" suffix=None
-            - Identifier: "i32"
-            - NumberLiteral: "0xG" block="0" suffix=None
-            - NumberLiteral: "0xh" block="0" suffix=None
-            - NumberLiteral: "0xXYZ" block="0" suffix=None
-            - NumberLiteral: "0xg" block="0" suffix=None
-            - NumberLiteral: "0x" block="0" suffix=None
-            - NumberLiteral: "0x_1" block="0" suffix=None
+            - NumberLiteral: "0xG" base:Decimal block="0" suffix=None
+            - NumberLiteral: "0xh" base:Decimal block="0" suffix=None
+            - NumberLiteral: "0xXYZ" base:Decimal block="0" suffix=None
+            - NumberLiteral: "0xg" base:Decimal block="0" suffix=None
+            - NumberLiteral: "0x" base:Decimal block="0" suffix=None
             - Eof
             """);
     
     [Fact]
     public void NumberDotIdentifier()
         => InlineSnapshot.Validate(NoWhitespace("1. 1.f32 1.1. 1.1.f32 ._1_1"), """
-            - NumberLiteral: "1" block="1" suffix=None
+            - NumberLiteral: "1" base:Decimal block="1" suffix=None
             - Dot: "."
-            - NumberLiteral: "1" block="1" suffix=None
+            - NumberLiteral: "1" base:Decimal block="1" suffix=None
             - Dot: "."
             - Identifier: "f32"
-            - NumberLiteral: "1.1" block="1.1" suffix=None
+            - NumberLiteral: "1.1" base:Decimal block="1.1" suffix=None
             - Dot: "."
-            - NumberLiteral: "1.1" block="1.1" suffix=None
+            - NumberLiteral: "1.1" base:Decimal block="1.1" suffix=None
             - Dot: "."
             - Identifier: "f32"
             - Dot: "."
@@ -298,11 +296,11 @@ public sealed class LexerTests
             ERROR UnknownNumberSuffix@[25, 29): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'f64a'.
             ERROR UnknownNumberSuffix@[31, 35): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'f644'.
 
-            - NumberLiteral: "1f3245" block="1" suffix=None
-            - NumberLiteral: "4ghr" block="4" suffix=None
-            - NumberLiteral: "1g_445df_12" block="1" suffix=None
-            - NumberLiteral: "1f64a" block="1" suffix=None
-            - NumberLiteral: "1f644" block="1" suffix=None
+            - NumberLiteral: "1f3245" base:Decimal block="1" suffix=None
+            - NumberLiteral: "4ghr" base:Decimal block="4" suffix=None
+            - NumberLiteral: "1g_445df_12" base:Decimal block="1" suffix=None
+            - NumberLiteral: "1f64a" base:Decimal block="1" suffix=None
+            - NumberLiteral: "1f644" base:Decimal block="1" suffix=None
             - Eof
             """);
 
@@ -425,7 +423,7 @@ public sealed class LexerTests
             - StringEnd: """
             - StringStart: """
             - OpenBrace: "{"
-            - NumberLiteral: "1.1" block="1.1" suffix=None
+            - NumberLiteral: "1.1" base:Decimal block="1.1" suffix=None
             - Identifier: "a"
             - Identifier: "b"
             - CloseBrace: "}"

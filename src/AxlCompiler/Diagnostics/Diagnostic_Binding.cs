@@ -50,21 +50,6 @@ public partial record Diagnostic
             => "Initializer must be specified.";
     }
 
-    public sealed record SuffixInvalidForDecimalNumber(SyntaxNode Syntax) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations 
-            => [SuffixLocation];
-
-        public override string Message
-            => $"Suffix ‘{SuffixLocation.Text.ToString().ToLowerInvariant()}‘ describes an integral type. Expected a type that describes a decimal number.";
-
-        private SourceLocation SuffixLocation =>
-            (Syntax as NumberLiteralSyntax ?? (Syntax as UnaryExprSyntax)?.Operand as NumberLiteralSyntax)
-            is { } numberLiteral
-                ? new SourceLocation(numberLiteral.Tree.SourceText, numberLiteral.Token.SuffixRange)
-                : Syntax.Location;
-    }
-
     public sealed record UndefinedName(ExprSyntax Syntax) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
@@ -246,12 +231,12 @@ public partial record Diagnostic
         };
     }
 
-    public sealed record NumberTooBig(TypeSymbol TargetType, SyntaxNode Syntax) : Error
+    public sealed record InvalidNumber(TypeSymbol TargetType, SyntaxNode Syntax) : Error
     {
         public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
 
         public override string Message
-            => $"Number is too big for ‘{TargetType.FullName}‘.";
+            => $"‘{Syntax.Text}‘ is not a valid ‘{TargetType.FullName}‘.";
     }
 
     public sealed record DuplicateFunDeclarations(ImmutableArray<FunSymbol> Duplicates) : Error

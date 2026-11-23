@@ -104,23 +104,11 @@ public sealed class Lexer
             _start = _next;
         }
 
-        public void AddNumberLiteralWithoutSuffix(string body)
+        public void AddNumberLiteral(NumberLiteralBase @base, string body, NumberLiteralSuffix suffix)
         {
             Debug.Assert(_next > _start);
             var range = SourceRange.FromBounds(_start, _next);
-            var suffixRange = SourceRange.EmptyAfter(range);
-            _tokens.Add(Token.MakeNumberLiteral(range, body, NumberLiteralSuffix.None, suffixRange));
-            _start = _next;
-        }
-        
-        public void AddNumberLiteralWithSuffix(string body, NumberLiteralSuffix suffix, SourceRange suffixRange)
-        {
-            Debug.Assert(_next > _start);
-            
-            var range = SourceRange.FromBounds(_start, _next);
-            Debug.Assert(range.Contains(suffixRange));
-            
-            _tokens.Add(Token.MakeNumberLiteral(range, body, suffix, suffixRange));
+            _tokens.Add(Token.MakeNumberLiteral(range, @base, body, suffix));
             _start = _next;
         }
 
@@ -281,42 +269,8 @@ public sealed class Lexer
         Debug.Assert(scanner.CurrentText.Length == 1);
         Debug.Assert(char.IsAsciiDigit(scanner.CurrentText[0]) || scanner.CurrentText is ".");
 
-        var bodyBuilder = new StringBuilder();
+        AdvanceNumberBody(ref scanner, out var @base, out var body);
         
-        // --- Hex form?
-        if (scanner.CurrentText is "0" && scanner.Peek() is 'x' && char.IsAsciiHexDigit(scanner.Peek(1)))
-        {
-            scanner.Advance();  // x
-            bodyBuilder.Append(scanner.CurrentText);  // 0x
-            
-            AdvanceBody(ref scanner, char.IsAsciiHexDigit);
-            scanner.AddNumberLiteralWithoutSuffix(bodyBuilder.ToString());
-            return;
-        }
-        
-        // --- Binary form?
-        if (scanner.CurrentText is "0" && scanner.Peek() is 'b' && scanner.Peek(1) is '0' or '1')
-        {
-            scanner.Advance();  // b
-            bodyBuilder.Append(scanner.CurrentText); // 0b
-            
-            AdvanceBody(ref scanner, c => c is '0' or '1');
-            scanner.AddNumberLiteralWithoutSuffix(bodyBuilder.ToString());
-            return;
-        }
-
-        // --- Digits including dot
-        bodyBuilder.Append(scanner.CurrentText);    // Digit or .
-        AdvanceBody(ref scanner, char.IsAsciiDigit);
-
-        if (scanner.CurrentText[0] is not '.' && scanner.Peek() is '.' && char.IsAsciiDigit(scanner.Peek(1)))
-        {
-            bodyBuilder.Append(scanner.Advance()); // .
-            bodyBuilder.Append(scanner.Advance()); // digit
-            
-            AdvanceBody(ref scanner, char.IsAsciiDigit);
-        }
-
         // --- Suffix
         if (char.IsAsciiLetter(scanner.Peek()))
         {
@@ -340,12 +294,52 @@ public sealed class Lexer
                     new SourceLocation(scanner.SourceText, suffixRange)));
             }
             
-            scanner.AddNumberLiteralWithSuffix(bodyBuilder.ToString(), suffix, suffixRange);
-            return;
+            scanner.AddNumberLiteral(@base, body, suffix);
         }
+        else
+            scanner.AddNumberLiteral(@base, body, NumberLiteralSuffix.None);
+    }
+
+    private static void AdvanceNumberBody(ref Scanner scanner, out NumberLiteralBase @base, out string body)
+    {
+        var bodyBuilder = new StringBuilder();
         
-        scanner.AddNumberLiteralWithoutSuffix(bodyBuilder.ToString());
-        return;
+        // --- Hex form?
+        if (scanner.CurrentText is "0" && scanner.Peek() is 'x' && char.IsAsciiHexDigit(scanner.Peek(1)))
+        {
+            @base = NumberLiteralBase.HexaDecimal;
+            scanner.Advance(); // x
+
+            AdvanceBody(ref scanner, char.IsAsciiHexDigit);
+        }
+
+        // --- Binary form?
+        else if (scanner.CurrentText is "0" && scanner.Peek() is 'b' && scanner.Peek(1) is '0' or '1')
+        {
+            @base = NumberLiteralBase.Binary;
+            scanner.Advance(); // b
+
+            AdvanceBody(ref scanner, c => c is '0' or '1');
+        }
+
+        // --- Digits including dot
+        else
+        {
+            @base = NumberLiteralBase.Decimal;
+            bodyBuilder.Append(scanner.CurrentText); // Digit or .
+            AdvanceBody(ref scanner, char.IsAsciiDigit);
+
+            if (scanner.CurrentText[0] is not '.' && scanner.Peek() is '.' && char.IsAsciiDigit(scanner.Peek(1)))
+            {
+                bodyBuilder.Append(scanner.Advance()); // .
+                bodyBuilder.Append(scanner.Advance()); // digit
+
+                AdvanceBody(ref scanner, char.IsAsciiDigit);
+            }
+        }
+
+        body = bodyBuilder.ToString();
+        return; 
 
         void AdvanceBody(ref Scanner scanner, Func<char, bool> isDigit)
         {
@@ -357,7 +351,7 @@ public sealed class Lexer
             }
         }
     }
-
+    
     private static void LexString(ref Scanner scanner)
     {
         Debug.Assert(scanner.CurrentText is "\"");

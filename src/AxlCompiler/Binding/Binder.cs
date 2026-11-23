@@ -1,6 +1,8 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
+using System.Runtime.InteropServices.JavaScript;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Diagnostics;
@@ -890,8 +892,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, lookupOptions),
 
             // Strings and Literals
-            NumberLiteralSyntax numberLiteralSyntax => BindNumberLiteral(numberLiteralSyntax,
-                numberLiteralSyntax.Token.Suffix),
+            NumberLiteralSyntax numberLiteralSyntax => BindNumberLiteral(numberLiteralSyntax),
             TrueLiteralSyntax => new BoundConstLiteral(value: true, type: Bool, syntax),
             FalseLiteralSyntax => new BoundConstLiteral(value: false, type: Bool, syntax),
             StringExprSyntax stringExprSyntax => BindString(stringExprSyntax),
@@ -1060,72 +1061,88 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundLocal(Scope.OwnerAsFun.SelfParameter, syntax);
     }
 
-    private BoundValue BindNumberLiteral(SyntaxNode syntax, NumberLiteralSuffix suffix)
+    private union ParsedNumberLiteral(BigInteger, string);
+
+    private BoundValue CompleteNumberLiteral(ParsedNumberLiteral literal, TypeSymbol target, SyntaxNode syntax)
     {
-        var textEnd = Enumerable.Range(0, syntax.Text.Length).FirstOrDefault(i => 
-            char.IsAsciiLetter(syntax.Text[i]), syntax.Text.Length);
-        var text = syntax.Text[..textEnd].ToString().Replace("_", "");
-        var hasDecimalPoint = text.Contains('.');
-        
-        var type = suffix switch
+        if(target == Scope.Compilation.BaseLibrary.U8)
         {
-            NumberLiteralSuffix.I32 => Scope.Compilation.BaseLibrary.I32,
-            NumberLiteralSuffix.I64 => Scope.Compilation.BaseLibrary.I64,
-            NumberLiteralSuffix.F32 => Scope.Compilation.BaseLibrary.F32,
-            NumberLiteralSuffix.F64 => Scope.Compilation.BaseLibrary.F64,
-            NumberLiteralSuffix.U8 => Scope.Compilation.BaseLibrary.U8,
-
-            NumberLiteralSuffix.None => hasDecimalPoint 
-                ? Scope.Compilation.BaseLibrary.DefaultFloatType 
-                : Scope.Compilation.BaseLibrary.DefaultIntType
-        };
-
-        // Literals like "1.1i32" need to be rejected.
-        if (hasDecimalPoint &&
-            type != Scope.Compilation.BaseLibrary.F32 && type != Scope.Compilation.BaseLibrary.F64)
-        {
-            return BindError(syntax, new Diagnostic.SuffixInvalidForDecimalNumber(syntax));
-        }
-
-        if (type == Scope.Compilation.BaseLibrary.U8)
-        {
-            if (!byte.TryParse(text, out var value))
-                return BindError(syntax, new Diagnostic.NumberTooBig(type, syntax));
-            return new BoundConstLiteral(value, type, syntax);
+            if (literal is not BigInteger bigInt || bigInt < byte.MinValue || bigInt > byte.MaxValue)
+                return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
+            return new BoundConstLiteral((byte)bigInt, target, syntax);
         }
         
-        if (type == Scope.Compilation.BaseLibrary.I32)
+        if(target == Scope.Compilation.BaseLibrary.I32)
         {
-            if (!int.TryParse(text, out var value))
-                return BindError(syntax, new Diagnostic.NumberTooBig(type, syntax));
-
-            return new BoundConstLiteral(value, type, syntax);
+            if (literal is not BigInteger bigInt || bigInt < int.MinValue || bigInt > int.MaxValue)
+                return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
+            return new BoundConstLiteral((int)bigInt, target, syntax);
+        }
+        
+        if(target == Scope.Compilation.BaseLibrary.I64)
+        {
+            if (literal is not BigInteger bigInt || bigInt < long.MinValue || bigInt > long.MaxValue)
+                return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
+            return new BoundConstLiteral((long)bigInt, target, syntax);
         }
 
-        if (type == Scope.Compilation.BaseLibrary.I64)
+        if (target == Scope.Compilation.BaseLibrary.F32)
         {
-            if (!long.TryParse(text, out var value))
-                return BindError(syntax, new Diagnostic.NumberTooBig(type, syntax));
-
-            return new BoundConstLiteral(value, type, syntax);
+            return new BoundConstLiteral(literal switch
+            {
+                BigInteger bigInt => (float)bigInt,
+                string text => float.Parse(text, CultureInfo.InvariantCulture)
+            }, target, syntax);
+        }
+        if (target == Scope.Compilation.BaseLibrary.F64)
+        {
+            return new BoundConstLiteral(literal switch
+            {
+                BigInteger bigInt => (double)bigInt,
+                string text => double.Parse(text, CultureInfo.InvariantCulture)
+            }, target, syntax);
         }
 
-        if (type == Scope.Compilation.BaseLibrary.F32)
-        {
-            var value = float.Parse(text, CultureInfo.InvariantCulture);
-            return new BoundConstLiteral(value, type, syntax);
-        }
-
-        if (type == Scope.Compilation.BaseLibrary.F64)
-        {
-            var value = double.Parse(text, CultureInfo.InvariantCulture);
-            return new BoundConstLiteral(value, type, syntax);
-        }
-
-        throw new UnreachableException();
+        throw new UnreachableException($"Unknown number type {target.FullName}");
     }
+
+    private ParsedNumberLiteral ParseNumberLiteral(NumberLiteralSyntax syntax)
+    {
+        var token = syntax.Token;
+        if (token.HasDecimalPoint)
+        {
+            Debug.Assert(token.Base is NumberLiteralBase.Decimal);
+            return token.Body;
+        }
+
+        // Prepend a zero, because a leading 1 bit would cause BigInteger to
+        // be parsed as negative.
+        return BigInteger.Parse("0" + token.Body, token.Base switch
+        {
+            NumberLiteralBase.Decimal => NumberStyles.Integer,
+            NumberLiteralBase.Binary => NumberStyles.BinaryNumber,
+            NumberLiteralBase.HexaDecimal => NumberStyles.HexNumber,
+        });
+    }
+
+    private TypeSymbol GetNumberLiteralTargetType(NumberLiteralSyntax syntax) => syntax.Token.Suffix switch
+    {
+        NumberLiteralSuffix.I32 => Scope.Compilation.BaseLibrary.I32,
+        NumberLiteralSuffix.I64 => Scope.Compilation.BaseLibrary.I64,
+        NumberLiteralSuffix.F32 => Scope.Compilation.BaseLibrary.F32,
+        NumberLiteralSuffix.F64 => Scope.Compilation.BaseLibrary.F64,
+        NumberLiteralSuffix.U8 => Scope.Compilation.BaseLibrary.U8,
+
+        NumberLiteralSuffix.None => syntax.Token.HasDecimalPoint
+            ? Scope.Compilation.BaseLibrary.DefaultFloatType
+            : Scope.Compilation.BaseLibrary.DefaultIntType
+    };
+
     
-    
+    private BoundValue BindNumberLiteral(NumberLiteralSyntax syntax) 
+        => CompleteNumberLiteral(ParseNumberLiteral(syntax), GetNumberLiteralTargetType(syntax), syntax);
+
+
     private BoundValue BindString(StringExprSyntax syntax)
     {
         var parts = syntax.Parts.Select(BindStringPart).ToImmutableArray();
@@ -1197,7 +1214,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             syntax.Operand is NumberLiteralSyntax numberOperand &&
             SourceRange.Between(syntax.Operator.Location.Range, syntax.Operand.Location.Range).IsEmpty)
         {
-            var boundLiteral = BindNumberLiteral(syntax, numberOperand.Token.Suffix);
+            var parsed = ParseNumberLiteral(numberOperand);
+            ParsedNumberLiteral negated = parsed switch
+            {
+                BigInteger bigInt => -bigInt,
+                string text => "-" + text
+            };
+
+            var boundLiteral = CompleteNumberLiteral(negated, GetNumberLiteralTargetType(numberOperand), syntax);
             SideEffects.ResolveBoundNode(boundLiteral, numberOperand);
             return boundLiteral;
         }
