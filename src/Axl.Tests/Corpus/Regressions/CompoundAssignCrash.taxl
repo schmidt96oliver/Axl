@@ -1,0 +1,9 @@
+//@run
+//= 3.5
+
+// Lowering of compound assignment would emit a call instruction no matter what
+// the operator fun is. Now it correctly lowers into call, vmcall or intrinsic. 
+
+var a = 1.5;
+a += 2.0;
+PrintLine("{a}");

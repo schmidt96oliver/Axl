@@ -384,19 +384,18 @@ public class Lowerer
 
             var targetPlace = LowerPlace(compoundAssign.Target);
             
-            Emit(new Instruction.Call(compoundAssign.OperatorFun,
-                Target: targetPlace,
-                Arguments: [new Operand.Copy(targetPlace), new Operand.Copy(rightTemp)],
-                compoundAssign.Syntax));
+            LowerCallTo(compoundAssign.OperatorFun,
+                targetPlace,
+                arguments: [new Operand.Copy(targetPlace), new Operand.Copy(rightTemp)], syntax: compoundAssign.Syntax);
         }
         else
         {
             // We don't have to emit the target into a temp, because
             // it cannot change anyway.
-            Emit(new Instruction.Call(compoundAssign.OperatorFun,
-                Target: LowerPlace(compoundAssign.Target),
-                Arguments: [LowerOperand(compoundAssign.Target), LowerOperand(compoundAssign.Right)],
-                compoundAssign.Syntax));
+            LowerCallTo(compoundAssign.OperatorFun,
+                target: LowerPlace(compoundAssign.Target),
+                arguments: [LowerOperand(compoundAssign.Target), LowerOperand(compoundAssign.Right)],
+                syntax: compoundAssign.Syntax);
         }
 
         return new Operand.Const(UnitValue, Unit);
@@ -423,25 +422,29 @@ public class Lowerer
     private void LowerCallInstruction(BoundCall call, Place target)
     {
         var arguments = LowerArguments(call.ReceiverAndArguments, call.Fun.SelfAndParameters);
+        LowerCallTo(call.Fun, target, arguments, call.Syntax);
+    }
 
-        if (call.Fun.Definition.Body is Intrinsic intrinsic)
+    private void LowerCallTo(FunSymbol fun, Place target, ImmutableArray<Operand> arguments, SyntaxNode? syntax)
+    {
+        if (fun.Definition.Body is Intrinsic intrinsic)
         {
             if (OperatorKind.TryFrom(intrinsic) is { } opKind)
-                Emit(new Instruction.Operator(opKind, target, arguments, call.Syntax));
+                Emit(new Instruction.Operator(opKind, target, arguments, syntax));
             else if (VmCallKind.TryFrom(intrinsic) is { } vmCallKind)
             {
                 // Buffer intrinsics get an additional sizeof(T) argument
-                if (intrinsic is Intrinsic.UnsafeMutBufferNewUninitialized or 
-                    Intrinsic.UnsafeMutBufferAtUnchecked or 
+                if (intrinsic is Intrinsic.UnsafeMutBufferNewUninitialized or
+                    Intrinsic.UnsafeMutBufferAtUnchecked or
                     Intrinsic.UnsafeMutBufferCopyIntoUnchecked)
                 {
-                    if (call.Fun.OwningType?.TypeArguments is not [TypeSymbol elementType])
+                    if (fun.OwningType?.TypeArguments is not [TypeSymbol elementType])
                         throw new UnreachableException("Invalid UnsafeBuffer[T] intrinsic.");
                     var sizeOfOperand = new Operand.SizeOf(elementType, _funDefinition.Compilation.BaseLibrary.I32);
                     arguments = [.. arguments, sizeOfOperand];
                 }
 
-                Emit(new Instruction.VmCall(vmCallKind, target, arguments, call.Syntax));
+                Emit(new Instruction.VmCall(vmCallKind, target, arguments, syntax));
             }
             else
             {
@@ -449,12 +452,12 @@ public class Lowerer
             }
         }
         else
-            Emit(new Instruction.Call(call.Fun, target, arguments, call.Syntax));
+            Emit(new Instruction.Call(fun, target, arguments, syntax));
 
-        if (call.Type == Never)
+        if (fun.ReturnType == Never)
             Terminate(new Terminator.Unreachable());
     }
-
+    
     private ImmutableArray<Operand> LowerArguments(ImmutableArray<BoundArgument> boundArguments,
         ImmutableArray<ParameterSymbol> parameters)
     {
