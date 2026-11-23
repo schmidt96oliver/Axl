@@ -1,12 +1,14 @@
 ﻿using AxlCompiler.Symbols;
 using AxlLsp.Projects;
+using OmniSharp.Extensions.LanguageServer.Protocol.Client;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
+using OmniSharp.Extensions.LanguageServer.Protocol.Server;
 
 namespace AxlLsp.Handlers;
 
-public class CodeActionHandler : CodeActionHandlerBase
+public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandlerBase
 {
     /// <inheritdoc />
     protected override CodeActionRegistrationOptions CreateRegistrationOptions(CodeActionCapability capability,
@@ -24,11 +26,14 @@ public class CodeActionHandler : CodeActionHandlerBase
             return Task.FromResult<CommandOrCodeActionContainer?>(null);
 
         return Task.FromResult<CommandOrCodeActionContainer?>(new CommandOrCodeActionContainer(
-            ShowMirActions(lspLocation, axlLocation)));
+            ShowMirActions(lspLocation, axlLocation, facade.ClientSettings.ClientInfo?.Name)));
     }
 
-    private static IEnumerable<CommandOrCodeAction> ShowMirActions(Location lspLocation, ProjectLocation axlLocation)
+    private static IEnumerable<CommandOrCodeAction> ShowMirActions(Location lspLocation, ProjectLocation axlLocation, string? clientName)
     {
+        if (clientName?.Contains("Visual Studio Code", StringComparison.InvariantCultureIgnoreCase) == false)
+            yield break;
+        
         if (ShowMirHandler.LowerableFunAt(axlLocation) is { } lowerableFun)
         {
             yield return new Command
