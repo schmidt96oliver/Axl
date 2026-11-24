@@ -1,8 +1,8 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Text;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Interpreter;
-using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Testing;
 
@@ -110,16 +110,18 @@ public sealed class Evaluator
         }
 
 
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        var stdOutStream = new MemoryStream();
+        var stdErrStream = new MemoryStream();
         var result = Miri.Run(compilationResult.Program!,
             new MiriContext(compilation.BaseLibrary.Unit,
-                stdout, stderr,
+                StdIn: Stream.Null,
+                StdOut: stdOutStream, 
+                StdErr: stdErrStream,
                 fuel,
                 TryGetConstEvaluation: null));
 
-        evaluator.CheckStdOut(stdout.ToString());
-        evaluator.CheckRunResult(result, stderr.ToString());
+        evaluator.CheckStdOut(stdOutStream.Utf8String());
+        evaluator.CheckRunResult(result, stdErrStream.Utf8String());
         
         return result switch
         {

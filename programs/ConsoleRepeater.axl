@@ -1,0 +1,12 @@
+using Base.Io;
+
+PrintLine("Please enter anything :).");
+
+let buffer = UnsafeMutBuffer[U8].NewUninitialized(100);
+while (true)
+{
+    let read = File.StdIn.ReadInto(buffer, 0, buffer.Length());
+    if (read <= 0) break;
+
+    File.StdOut.WriteFrom(buffer, 0, read);
+}

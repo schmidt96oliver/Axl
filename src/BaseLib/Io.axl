@@ -1,0 +1,42 @@
+namespace Base.Io;
+
+@Intrinsic
+fun WriteFileUnchecked(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
+
+@Intrinsic
+fun ReadFileUnchecked(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
+
+pub struct File
+{
+    pub const StdIn: File = File(_handle = 0);
+    pub const StdOut: File = File(_handle = 1);
+    pub const StdErr: File = File(_handle = 2);
+
+    _handle: I32;
+
+    pub fun WriteFrom(buffer: UnsafeMutBuffer[U8], start: I32, length: I32)
+    {
+        Require(start >= 0 && length >= 0);
+        Require(start + length <= buffer.Length());
+
+        if (WriteFileUnchecked(_handle, buffer, start, length) < 0)
+            Panic("Error during write.");
+    }
+
+    pub fun ReadInto(buffer: UnsafeMutBuffer[U8], offset: I32, maxCount: I32): I32
+    {
+        Require(offset >= 0 && maxCount > 0);
+        Require(offset + maxCount <= buffer.Length());
+
+        let read = ReadFileUnchecked(_handle, buffer, offset, maxCount);
+        if (read < 0)
+            Panic("Read failed.");
+        return read;
+    }
+}
+
+pub fun Require(condition: Bool)
+{
+    if (!condition)
+        Panic("Required condition not met.");
+}

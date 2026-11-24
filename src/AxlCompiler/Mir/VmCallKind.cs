@@ -24,6 +24,16 @@ public enum VmCallKind
     /// (self: UnsafeMutBuffer[T], target: UnsafeMutBuffer[T], targetStart: I32, sourceStart: I32, length: I32, elementSize: I32)
     /// </summary>
     UnsafeMutBufferCopyIntoUnchecked,
+    
+    /// <summary>
+    /// (handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32
+    /// </summary>
+    WriteFileUnchecked,
+    
+    /// <summary>
+    /// (handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32
+    /// </summary>
+    ReadFileUnchecked,
 }
 
 public static class VmCallExtensions
@@ -49,6 +59,9 @@ public static class VmCallExtensions
             Intrinsic.UnsafeMutBufferLength => VmCallKind.UnsafeMutBufferLength,
             Intrinsic.UnsafeMutBufferCopyIntoUnchecked => VmCallKind.UnsafeMutBufferCopyIntoUnchecked,
 
+            Intrinsic.WriteFileUnchecked => VmCallKind.WriteFileUnchecked,
+            Intrinsic.ReadFileUnchecked => VmCallKind.ReadFileUnchecked,
+            
             _ => null,
         };
     }

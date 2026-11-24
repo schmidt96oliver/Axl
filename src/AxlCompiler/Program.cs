@@ -1,3 +1,4 @@
+using System.Text;
 using AxlCompiler;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Interpreter;
@@ -45,7 +46,12 @@ if (result.Diagnostics.Length > 0)
         return;
 }
 
-var context = new MiriContext(compilation.BaseLibrary.Unit, Console.Out, Console.Error, 
+Console.InputEncoding = Encoding.UTF8;
+Console.OutputEncoding = Encoding.UTF8;
+var context = new MiriContext(compilation.BaseLibrary.Unit,
+    StdIn: Console.OpenStandardInput(),
+    StdOut: Console.OpenStandardOutput(),
+    StdErr: Console.OpenStandardError(),
     Fuel: null,
     TryGetConstEvaluation: null);
 Miri.Run(result.Program!, context);

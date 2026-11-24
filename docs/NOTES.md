@@ -9,7 +9,14 @@
 
 * How to test BaseLib. Test `MutList`
 
-* ?? Remove or rework fun overloads
+* ?? Remove or rework fun overloads. Where they are used:
+  * *arity*: Negate, Subtract
+  * *type*:  `Vec2 * Vec2`, `Vec2 * F64`
+  * *type*:  Subscripts `a[1]`, `a[1..2]`
+  * *type*:  `MutString.Add(String)`, `.Add(Char)`, other string apis `IndexOf, Contains, Split`
+  * *type*:  Conversion `type.From(U8)`, `.From(I32)* 
+  * *type*:  Print/PrintLine, Assert, Panic, Unreachable
+  * Idea: Allow only for operators and subscript: After arity if multiple are left, require exact fit (no coercions)
  
 * ?? BindLookupResult: Report WrongKind error before anything else; remove isThisField in BindFieldAccess
 

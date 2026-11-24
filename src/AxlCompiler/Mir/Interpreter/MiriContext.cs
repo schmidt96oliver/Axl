@@ -15,7 +15,8 @@ namespace AxlCompiler.Mir.Interpreter;
 /// </param>
 public sealed record MiriContext(
     TypeSymbol UnitType,
-    TextWriter? StdOut,
-    TextWriter? StdErr,
+    Stream StdIn,
+    Stream StdOut,
+    Stream StdErr,
     int? Fuel,
     Func<ConstSymbol, ConstValue?>? TryGetConstEvaluation);

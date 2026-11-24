@@ -139,6 +139,7 @@ public sealed partial class SemanticModelTests
                 U8 (struct Base.U8)
                 Unit (struct Base.Unit)
                 UnsafeMutBuffer (class Base.UnsafeMutBuffer[T])
+                Io (namespace Base.Io)
                 """);
 
 

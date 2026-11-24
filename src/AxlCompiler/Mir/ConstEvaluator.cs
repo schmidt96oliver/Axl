@@ -1,5 +1,6 @@
 ﻿using System.Collections.Frozen;
 using System.Diagnostics;
+using System.Text;
 using AxlCompiler.Binding;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Interpreter;
@@ -48,9 +49,10 @@ public sealed class ConstEvaluator
         
         _inProgress.Push(symbol);
 
-        var stderr = new StringWriter();
+        var stderr = new MemoryStream();
         var miriContext = new MiriContext(_compilation.BaseLibrary.Unit, 
-            StdOut: null, 
+            StdIn: Stream.Null,
+            StdOut: Stream.Null, 
             stderr,
             Fuel: 1000, 
             EvaluateConst);
@@ -62,7 +64,7 @@ public sealed class ConstEvaluator
         if (result is MiriResult.OutOfFuel)
             _diagnosticBag.ReportError(new Diagnostic.ConstEvaluationOutOfFuel(symbol));
         else if (result is MiriResult.Panicked)
-            _diagnosticBag.ReportError(new Diagnostic.ConstEvaluationPanic(symbol, stderr.ToString()));
+            _diagnosticBag.ReportError(new Diagnostic.ConstEvaluationPanic(symbol, stderr.Utf8String()));
         else if (result is MiriResult.HeapAllocatedConst)
             _diagnosticBag.ReportError(new Diagnostic.ConstValueIsHeapAllocated(symbol));
         

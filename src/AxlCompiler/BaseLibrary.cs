@@ -66,13 +66,15 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.UnsafeMutBuffer[T].Length"] = Intrinsic.UnsafeMutBufferLength,
         ["Base.UnsafeMutBuffer[T].CopyIntoUnchecked"] = Intrinsic.UnsafeMutBufferCopyIntoUnchecked,
         
+        ["Base.Io.WriteFileUnchecked"] = Intrinsic.WriteFileUnchecked,
+        ["Base.Io.ReadFileUnchecked"] = Intrinsic.ReadFileUnchecked,
+        
         ["Base.Bool.!"] = Intrinsic.NotBool,
         ["Base.Bool.=="] = Intrinsic.EqualsBool,
         ["Base.Bool.ToString"] = Intrinsic.ToStringBool,
         
         ["Base.U8.ToI32"] = Intrinsic.WidenU8ToI32,
         ["Base.U8.TruncateFromI32"] = Intrinsic.TruncateI32ToU8,
-        
         
         ["Base.I32.AddWrapped"] = Intrinsic.AddWrappedI32,
         ["Base.I32.SubWrapped"] = Intrinsic.SubWrappedI32,

@@ -55,4 +55,6 @@ public enum Intrinsic
     UnsafeMutBufferAtUnchecked,
     UnsafeMutBufferLength,
     UnsafeMutBufferCopyIntoUnchecked,
+    WriteFileUnchecked,
+    ReadFileUnchecked,
 }

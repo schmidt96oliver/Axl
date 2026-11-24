@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using AxlCompiler.Binding;
 using AxlCompiler.Symbols;
 
@@ -68,6 +69,7 @@ public sealed class Miri
     private int? _fuel;
 
     private readonly List<object> _heap = [];
+    private readonly List<Stream> _files = [];
     private readonly StructValue _unitValue;
     private object _discard = new();
 
@@ -87,6 +89,10 @@ public sealed class Miri
         Guard.MustBe(function.ParameterPlaces.Length == 0);
 
         var miri = new Miri(program, context);
+        miri._files.Add(context.StdIn);
+        miri._files.Add(context.StdOut);
+        miri._files.Add(context.StdErr);
+        
         try
         {
             var miriReturnValue = miri.Call(function, []);
@@ -432,7 +438,8 @@ public sealed class Miri
         switch (vmCallKind)
         {
             case VmCallKind.Print:
-                _context.StdOut?.Write(args[0]);
+                // 1 = StdOut
+                _files[1].Write(Encoding.UTF8.GetBytes((string)args[0]));
                 return _unitValue;
 
             case VmCallKind.ConcatString:
@@ -465,10 +472,64 @@ public sealed class Miri
                 
                 return _unitValue;
             }
+
+            case VmCallKind.WriteFileUnchecked:
+            {
+                // fun WriteFileUnchecked(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
+                var handle = (int)args[0];
+                var axlBuffer = ((BufferValue)_heap[((ClassHandle)args[1]).HeapPointerRoot.Index]).Array;
+                var start = (int)args[2];
+                var length = (int)args[3];
+
+                var byteBuffer = axlBuffer[start..(start + length)].Cast<byte>().ToArray();
+                
+                try
+                {
+                    _files[handle].Write(byteBuffer, 0, length);
+                    return length;
+                }
+                catch (IOException)
+                {
+                    return -1;
+                }
+                catch (NotSupportedException)
+                {
+                    return -1;
+                }
+            }
+            case VmCallKind.ReadFileUnchecked:
+            {
+                // fun ReadFileUnchecked(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
+                var handle = (int)args[0];
+                var axlBuffer = ((BufferValue)_heap[((ClassHandle)args[1]).HeapPointerRoot.Index]).Array;
+                var offset = (int)args[2];
+                var length = (int)args[3];
+
+                try
+                {
+                    
+                    var file = _files[handle];
+                    var byteBuffer = new byte[length];
+                    var read = file.Read(byteBuffer, 0, length);
+
+                    for (var i = 0; i < read; i++)
+                        axlBuffer[i + offset] = byteBuffer[i];
+                    return read;
+                }
+                catch (IOException)
+                {
+                    return -1;
+                }
+                catch (NotSupportedException)
+                {
+                    return -1;
+                }
+            }
             
             case VmCallKind.Panic:
-                var message = (string)args[0];
-                _context.StdErr?.WriteLine($"Miri panicked: {message}");
+                var message = $"Miri panicked: {args[0]}\n";
+                // 2 = StdErr
+                _files[2].Write(Encoding.UTF8.GetBytes(message));
                 throw new PanicException();
 
             case VmCallKind.EqualsString:

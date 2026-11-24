@@ -36,7 +36,7 @@ public sealed partial class CompletionTests
                                                      struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
                                                      let t = Test(Field1 = |
                                                      """), """
-                Base
+                Base Io
                 MutList UnsafeMutBuffer
                 Panic Assert TODO Unreachable Print PrintLine
                 return if mut true false
