@@ -3,8 +3,8 @@
 @Primitive
 pub struct Bool
 {
-    @Intrinsic
-    pub fun ToString(): String;
+    pub fun ToString(): String
+        = if (self) "true" else "false";
     
     @Intrinsic
     pub fun !(): Bool;

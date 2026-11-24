@@ -1,7 +1,9 @@
 ﻿namespace Base;
 
-@Intrinsic
-pub fun Print(string: String);
+pub fun Print(string: String)
+{
+    string.WriteTo(Io.File.StdOut);
+}
 
 pub fun Print(int: I32)
     = Print("{int}");

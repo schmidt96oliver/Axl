@@ -1,7 +1,9 @@
-﻿using System.Collections.Immutable;
+﻿using System.Collections.Frozen;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
+using System.Text;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Diagnostics;
@@ -1145,9 +1147,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundValue BindString(StringExprSyntax syntax)
     {
         var parts = syntax.Parts.Select(BindStringPart).ToImmutableArray();
-    
+
         if (parts.Length == 0)
-            return new BoundConstLiteral("", String, syntax);
+            return BindStringConst("", syntax);
         if (parts.Length == 1)
         {
             SideEffects.ResolveBoundNode(parts[0], syntax);
@@ -1174,7 +1176,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundValue BindStringPart(StringPartSyntax syntax)
         => syntax switch
         {
-            StringTextSyntax textSyntax => new BoundConstLiteral(textSyntax.TextToken.ProcessedText, String, syntax),
+            StringTextSyntax textSyntax => BindStringConst(textSyntax.TextToken.ProcessedText, syntax),
             StringInterpolationSyntax interpolationSyntax => BindStringInterpolation(interpolationSyntax),
         };
     
@@ -1184,7 +1186,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             // Empty interpolation means nothing will be added, which is equivalent
             // to an empty text const.
-            return new BoundConstLiteral("", String, syntax);
+            return BindStringConst("", syntax);
         }
                 
         var boundExpr = BindValue(syntax.Expr, ValueUsage.Read);
@@ -1199,6 +1201,23 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         return boundCall;
+    }
+
+    private BoundValue BindStringConst(string text, SyntaxNode syntax)
+    {
+        if (Scope.Compilation.BaseLibrary.StringInfo is not { } stringInfo)
+            return new BoundError(ErrorType, syntax);
+        
+        var utf8Bytes = Encoding.UTF8.GetBytes(text);
+        var stringConst = new ConstStructValue(
+            stringInfo.Type,
+            new Dictionary<FieldSymbol, ConstValue>
+                {
+                    [stringInfo.Utf8Field] = new ConstUnsafeMutBufferU8Value(utf8Bytes)
+                }
+                .ToFrozenDictionary());
+            
+        return new BoundConstLiteral(stringConst, stringInfo.Type, syntax);
     }
     
     #endregion

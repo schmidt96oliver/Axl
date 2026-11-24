@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Globalization;
+using System.Text;
 using AxlCompiler.Binding;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax.Tree;
@@ -70,23 +71,31 @@ public static class MirPrinter
 
     private static string PrintConstValue(ConstValue value) => value switch
     {
-        ConstStructValue structValue =>
-            $"struct {structValue.Struct.FullName}({string.Join(", ", structValue.FieldValues.Select(f => $"{f.Key.Name} = {PrintConstValue(f.Value)}"))})",
+        ConstStructValue structValue => PrintConstStruct(structValue),
+        ConstUnsafeMutBufferU8Value s => PrintConstBuffer(s),
+            
         bool b => b ? "true" : "false",
         byte b => b.ToString(),
         double d => d.ToString(CultureInfo.InvariantCulture),
         float f => f.ToString(CultureInfo.InvariantCulture),
         int i => i.ToString(),
         long l => l.ToString(),
-        string s => PrintConstString(s),
     };
-    
-    private static string PrintConstString(string str)
+
+    private static string PrintConstStruct(ConstStructValue structValue)
     {
-        str = str.Replace("\n", "\\n").Replace("\r", "\\r");
-        return str.Length < 10 ? $"\"{str}\"" : $"\"{str[..10]}\"..";
+        if (structValue.Struct.Name is "String" &&
+            structValue.FieldValues.Values is [ConstUnsafeMutBufferU8Value utf8Buffer])
+        {
+            return '"' + Encoding.UTF8.GetString(utf8Buffer.Array) + '"';
+        }
+        
+        var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {PrintConstValue(f.Value)}");
+        return $"struct {structValue.Struct.FullName}({string.Join(", ", fields)})";
     }
 
+    private static string PrintConstBuffer(ConstUnsafeMutBufferU8Value buffer) 
+        => "[" + string.Join(", ", buffer.Array) + "]";
 
     public static string Print(this Instruction instruction)
         => instruction switch

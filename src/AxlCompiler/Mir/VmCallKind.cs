@@ -4,16 +4,11 @@ namespace AxlCompiler.Mir;
 
 public enum VmCallKind
 {
-    ToStringI32,
-    ToStringI64,
-    ToStringF32,
-    ToStringF64,
-    ToStringBool,
+    I32ToUtf8,
+    I64ToUtf8,
+    F32ToUtf8,
+    F64ToUtf8,
 
-    ConcatString,
-    EqualsString,
-
-    Print,
     Panic,
     
     UnsafeMutBufferNewUninitialized,
@@ -42,16 +37,11 @@ public static class VmCallExtensions
     {
         public static VmCallKind? TryFrom(Intrinsic intrinsic) => intrinsic switch
         {
-            Intrinsic.ToStringI32 => VmCallKind.ToStringI32,
-            Intrinsic.ToStringI64 => VmCallKind.ToStringI64,
-            Intrinsic.ToStringF32 => VmCallKind.ToStringF32,
-            Intrinsic.ToStringF64 => VmCallKind.ToStringF64,
-            Intrinsic.ToStringBool => VmCallKind.ToStringBool,
+            Intrinsic.I32ToUtf8 => VmCallKind.I32ToUtf8,
+            Intrinsic.I64ToUtf8 => VmCallKind.I64ToUtf8,
+            Intrinsic.F32ToUtf8 => VmCallKind.F32ToUtf8,
+            Intrinsic.F64ToUtf8 => VmCallKind.F64ToUtf8,
 
-            Intrinsic.ConcatString => VmCallKind.ConcatString,
-            Intrinsic.EqualsString => VmCallKind.EqualsString,
-
-            Intrinsic.Print => VmCallKind.Print,
             Intrinsic.Panic => VmCallKind.Panic,
             
             Intrinsic.UnsafeMutBufferNewUninitialized => VmCallKind.UnsafeMutBufferNewUninitialized,

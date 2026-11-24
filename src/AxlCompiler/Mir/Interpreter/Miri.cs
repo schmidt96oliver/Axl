@@ -122,7 +122,8 @@ public sealed class Miri
     private object ToMiriValue(ConstValue constValue) => constValue switch
     {
         ConstStructValue constStructValue => ToMiriValue(constStructValue),
-        bool or double or float or byte or int or long or string => constValue.Value,
+        ConstUnsafeMutBufferU8Value u8Buffer => ToMiriValue(u8Buffer),
+        bool or double or float or byte or int or long  => constValue.Value,
     };
  
     private StructValue ToMiriValue(ConstStructValue constStruct)
@@ -131,6 +132,12 @@ public sealed class Miri
         foreach (var kvp in constStruct.FieldValues)
             value.Fields.Add(kvp.Key, ToMiriValue(kvp.Value));
         return value;
+    }
+
+    private ClassHandle ToMiriValue(ConstUnsafeMutBufferU8Value u8Buffer)
+    {
+        var bufferValue = new BufferValue([.. u8Buffer.Array.Cast<object>()]);
+        return AllocateClass(bufferValue);
     }
 
     private ConstValue? ToConstValue(object miriValue) => miriValue switch
@@ -142,10 +149,21 @@ public sealed class Miri
         float f => f,
         int i => i,
         long l => l,
-        string s => s,
+        ClassHandle classHandle => ToConstValue(classHandle),
         ClassValue or ClassHandle or Pointer => null,
         _ => throw new UnreachableException($"Unknown miri value type {miriValue.GetType().Name}.")
     };
+
+    private ConstValue? ToConstValue(ClassHandle classHandle)
+    {
+        if (_heap[classHandle.HeapPointerRoot.Index] is not BufferValue bufferValue)
+            return null;
+
+        if (!bufferValue.Array.All(e => e is byte))
+            return null;
+
+        return new ConstUnsafeMutBufferU8Value([.. bufferValue.Array.Cast<byte>()]);
+    }
 
     private ConstValue? ToConstValue(StructValue structValue)
     {
@@ -437,14 +455,6 @@ public sealed class Miri
     {
         switch (vmCallKind)
         {
-            case VmCallKind.Print:
-                // 1 = StdOut
-                _files[1].Write(Encoding.UTF8.GetBytes((string)args[0]));
-                return _unitValue;
-
-            case VmCallKind.ConcatString:
-                return string.Concat((string)args[0], (string)args[1]);
-
             case VmCallKind.UnsafeMutBufferNewUninitialized:
             {
                 var buffer = new BufferValue(new object[(int)args[0]]);
@@ -527,22 +537,42 @@ public sealed class Miri
             }
             
             case VmCallKind.Panic:
-                var message = $"Miri panicked: {args[0]}\n";
-                // 2 = StdErr
-                _files[2].Write(Encoding.UTF8.GetBytes(message));
+            {
+                // pub fun _Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
+                var axlBuffer = ((BufferValue)_heap[((ClassHandle)args[0]).HeapPointerRoot.Index]).Array;
+                var start = (int)args[1];
+                var length = (int)args[2];
+
+                var utf8Bytes = axlBuffer[start..(start + length)].Cast<byte>().ToArray();
+                _files[2].Write("Miri panicked: "u8);
+                _files[2].Write(utf8Bytes, 0, utf8Bytes.Length);
+                _files[2].Write("\n"u8);
+                
                 throw new PanicException();
+            }
 
-            case VmCallKind.EqualsString:
-                return (string)args[0] == (string)args[1];
+            case VmCallKind.I32ToUtf8:
+            case VmCallKind.I64ToUtf8:
+            {
+                var buffer = Encoding.UTF8.GetBytes(args[0].ToString()!);
+                var bufferValue = new BufferValue([.. buffer.Cast<object>()]);
+                return AllocateClass(bufferValue);
+            }
 
-            case VmCallKind.ToStringI32:
-            case VmCallKind.ToStringI64:
-                return args[0].ToString()!;
-
-            case VmCallKind.ToStringBool:
-                return (bool)args[0] ? "true" : "false";
-            case VmCallKind.ToStringF32: return ((float)args[0]).ToString(CultureInfo.InvariantCulture);
-            case VmCallKind.ToStringF64: return ((double)args[0]).ToString(CultureInfo.InvariantCulture);
+            case VmCallKind.F32ToUtf8:
+            {
+                var utf16Str = ((float)args[0]).ToString(CultureInfo.InvariantCulture);
+                var buffer = Encoding.UTF8.GetBytes(utf16Str);
+                var bufferValue = new BufferValue([.. buffer.Cast<object>()]);
+                return AllocateClass(bufferValue);
+            }
+            case VmCallKind.F64ToUtf8:
+            {
+                var utf16Str = ((double)args[0]).ToString(CultureInfo.InvariantCulture);
+                var buffer = Encoding.UTF8.GetBytes(utf16Str);
+                var bufferValue = new BufferValue([.. buffer.Cast<object>()]);
+                return AllocateClass(bufferValue);
+            }
 
             default:
                 throw new UnreachableException();

@@ -1,10 +1,15 @@
 ﻿namespace Base;
 
-@Intrinsic
-pub fun Panic(message: String): Never;
+pub fun Panic(message: String): Never
+{
+    _Panic(message._utf8, 0, message._utf8.Length());
+}
 
-pub fun Panic() : Never
+pub fun Panic(): Never
     = Panic("");
+
+@Intrinsic
+pub fun _Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
 
 pub fun Assert(condition: Bool, message: String)
 {

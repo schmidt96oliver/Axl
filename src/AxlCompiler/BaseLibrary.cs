@@ -1,5 +1,6 @@
 ﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 // ReSharper disable InconsistentNaming
@@ -27,6 +28,8 @@ public enum KnownName
 /// </summary>
 public sealed record RangeTypeInfo(TypeSymbol Type, FieldSymbol StartField, FieldSymbol EndField);
 
+public sealed record StringTypeInfo(TypeSymbol Type, FieldSymbol Utf8Field);
+
 public sealed class BaseLibrary(Compilation compilation)
 {
     private static readonly FrozenDictionary<KnownName, string> KnownNames = new Dictionary<KnownName, string>
@@ -47,7 +50,6 @@ public sealed class BaseLibrary(Compilation compilation)
     public static readonly ImmutableHashSet<string> KnownPrimitives =
     [
         "Base.Bool",
-        "Base.String",
         "Base.U8",
         "Base.I32",
         "Base.I64",
@@ -59,8 +61,7 @@ public sealed class BaseLibrary(Compilation compilation)
     
     public static readonly FrozenDictionary<string, Intrinsic> KnownIntrinsics = new Dictionary<string, Intrinsic>
     {
-        ["Base.Print"] = Intrinsic.Print,
-        ["Base.Panic"] = Intrinsic.Panic,
+        ["Base._Panic"] = Intrinsic.Panic,
         ["Base.UnsafeMutBuffer[T].NewUninitialized"] = Intrinsic.UnsafeMutBufferNewUninitialized,
         ["Base.UnsafeMutBuffer[T].AtUnchecked"] = Intrinsic.UnsafeMutBufferAtUnchecked,
         ["Base.UnsafeMutBuffer[T].Length"] = Intrinsic.UnsafeMutBufferLength,
@@ -69,9 +70,13 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.Io.WriteFileUnchecked"] = Intrinsic.WriteFileUnchecked,
         ["Base.Io.ReadFileUnchecked"] = Intrinsic.ReadFileUnchecked,
         
+        ["Base.I32ToUtf8"] = Intrinsic.I32ToUtf8,
+        ["Base.I64ToUtf8"] = Intrinsic.I64ToUtf8,
+        ["Base.F32ToUtf8"] = Intrinsic.F32ToUtf8,
+        ["Base.F64ToUtf8"] = Intrinsic.F64ToUtf8,
+        
         ["Base.Bool.!"] = Intrinsic.NotBool,
         ["Base.Bool.=="] = Intrinsic.EqualsBool,
-        ["Base.Bool.ToString"] = Intrinsic.ToStringBool,
         
         ["Base.U8.ToI32"] = Intrinsic.WidenU8ToI32,
         ["Base.U8.TruncateFromI32"] = Intrinsic.TruncateI32ToU8,
@@ -82,7 +87,6 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.I32.DivUnchecked"] = Intrinsic.DivUncheckedI32,
         ["Base.I32.<"] = Intrinsic.LessThanI32,
         ["Base.I32.=="] = Intrinsic.EqualsI32,
-        ["Base.I32.ToString"] = Intrinsic.ToStringI32,
         
         ["Base.I64.AddWrapped"] = Intrinsic.AddWrappedI64,
         ["Base.I64.SubWrapped"] = Intrinsic.SubWrappedI64,
@@ -90,7 +94,6 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.I64.DivUnchecked"] = Intrinsic.DivUncheckedI64,
         ["Base.I64.<"] = Intrinsic.LessThanI64,
         ["Base.I64.=="] = Intrinsic.EqualsI64,
-        ["Base.I64.ToString"] = Intrinsic.ToStringI64,
         
         ["Base.F32.Negate"] = Intrinsic.NegF32,
         ["Base.F32.+"] = Intrinsic.AddF32,
@@ -99,7 +102,6 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.F32./"] = Intrinsic.DivF32,
         ["Base.F32.<"] = Intrinsic.LessThanF32,
         ["Base.F32.=="] = Intrinsic.EqualsF32,
-        ["Base.F32.ToString"] = Intrinsic.ToStringF32,
         
         ["Base.F64.Negate"] = Intrinsic.NegF64,
         ["Base.F64.+"] = Intrinsic.AddF64,
@@ -108,10 +110,6 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.F64./"] = Intrinsic.DivF64,
         ["Base.F64.<"] = Intrinsic.LessThanF64,
         ["Base.F64.=="] = Intrinsic.EqualsF64,
-        ["Base.F64.ToString"] = Intrinsic.ToStringF64,
-        
-        ["Base.String.=="] = Intrinsic.EqualsString,
-        ["Base.String.Concat"] = Intrinsic.ConcatString,
     }.ToFrozenDictionary();
     
     
@@ -162,6 +160,27 @@ public sealed class BaseLibrary(Compilation compilation)
 
     public TypeSymbol Range => Get(KnownName.Range);
 
+    public TypeSymbol UnsafeMutBufferU8
+    {
+        get
+        {
+            if (field is null)
+            {
+                var buffer = Get(KnownName.UnsafeMutBuffer_T);
+                if (buffer.TypeParameters.Length != 1)
+                {
+                    _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.UnsafeMutBuffer_T, [buffer]));
+                    field = Error;
+                    return field;
+                }
+
+                field = buffer.Specialize([U8]);
+            }
+
+            return field;
+        }
+    }
+
     private bool _hasRangeInfo = false;
     public RangeTypeInfo? RangeInfo
     {
@@ -181,6 +200,7 @@ public sealed class BaseLibrary(Compilation compilation)
             if (startField?.Type != I32 || endField?.Type != I32)
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.Range, [Range]));
+                field = null;
                 return null;
             }
 
@@ -189,6 +209,35 @@ public sealed class BaseLibrary(Compilation compilation)
         }
     }
 
+    private bool _hasStringInfo = false;
+
+    public StringTypeInfo? StringInfo
+    {
+        get
+        {
+            if (_hasStringInfo)
+                return field;
+            _hasStringInfo = true;
+
+            if (String is ErrorTypeSymbol)
+            {
+                field = null;
+                return null;
+            }
+
+            if (String.Members.OfType<FieldSymbol>().ToArray() is not [{ Name: "_utf8" } utf8Field] ||
+                utf8Field.Type != UnsafeMutBufferU8)
+            {
+                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.String, [String]));
+                field = null;
+                return null;
+            }
+
+            field = new StringTypeInfo(String, utf8Field);
+            return field;
+        }
+    }
+    
     public TypeSymbol DefaultIntType => I32;
     public TypeSymbol DefaultFloatType => F64;
 
@@ -219,6 +268,7 @@ public sealed class BaseLibrary(Compilation compilation)
         foreach (var baseKind in KnownNames.Keys)
             _ = Get(baseKind);
         _ = RangeInfo;
+        _ = StringInfo;
         
         diagnosticBag.AddRange(_diagnosticBag.Diagnostics);
     }

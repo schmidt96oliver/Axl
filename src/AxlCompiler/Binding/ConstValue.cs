@@ -3,7 +3,12 @@ using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Binding;
 
-public union ConstValue(byte, int, long, float, double, bool, string, ConstStructValue);
+public union ConstValue(byte, int, long, float, double, bool, ConstUnsafeMutBufferU8Value, ConstStructValue);
+
+public class ConstUnsafeMutBufferU8Value(byte[] array)
+{
+    public byte[] Array { get; } = array;
+}
 
 public class ConstStructValue(TypeSymbol @struct, FrozenDictionary<FieldSymbol, ConstValue> fieldValues)
 {
