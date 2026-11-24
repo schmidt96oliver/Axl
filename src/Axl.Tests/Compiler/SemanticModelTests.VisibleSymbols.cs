@@ -96,10 +96,10 @@ public sealed partial class SemanticModelTests
                                                         let a = 10;
                                                         a.|
                                                         """, showBase: true), """
-                ToString (fun Base.I32.ToString())
                 AddWrapped (fun Base.I32.AddWrapped(right: Base.I32))
                 SubWrapped (fun Base.I32.SubWrapped(right: Base.I32))
                 MulWrapped (fun Base.I32.MulWrapped(right: Base.I32))
+                ToString (fun Base.I32.ToString())
                 """);
 
         [Fact]
@@ -107,20 +107,21 @@ public sealed partial class SemanticModelTests
             => InlineSnapshot.Validate(VisibleSymbolsAt("""
                                                         Base.|
                                                         """, showBase: true), """
-                Bool (struct Base.Bool)
-                F32 (struct Base.F32)
-                F64 (struct Base.F64)
-                I32 (struct Base.I32)
-                I64 (struct Base.I64)
                 MutList (class Base.MutList[T])
-                Never (struct Base.Never)
                 Panic (fun Base.Panic(message: Base.String))
                 Panic (fun Base.Panic())
+                Require (fun Base.Require(condition: Base.Bool))
                 Assert (fun Base.Assert(condition: Base.Bool, message: Base.String))
                 Assert (fun Base.Assert(condition: Base.Bool))
-                TODO (fun Base.TODO())
                 Unreachable (fun Base.Unreachable())
-                Unreachable (fun Base.Unreachable(message: Base.String))
+                Never (struct Base.Never)
+                Unit (struct Base.Unit)
+                Bool (struct Base.Bool)
+                U8 (struct Base.U8)
+                I32 (struct Base.I32)
+                I64 (struct Base.I64)
+                F32 (struct Base.F32)
+                F64 (struct Base.F64)
                 Print (fun Base.Print(string: Base.String))
                 Print (fun Base.Print(int: Base.I32))
                 Print (fun Base.Print(int: Base.I64))
@@ -136,8 +137,6 @@ public sealed partial class SemanticModelTests
                 PrintLine (fun Base.PrintLine(bool: Base.Bool))
                 Range (struct Base.Range)
                 String (struct Base.String)
-                U8 (struct Base.U8)
-                Unit (struct Base.Unit)
                 Io (namespace Base.Io)
                 _Vm (namespace Base._Vm)
                 """);

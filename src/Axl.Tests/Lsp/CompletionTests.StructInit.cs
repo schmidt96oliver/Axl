@@ -38,9 +38,9 @@ public sealed partial class CompletionTests
                                                      """), """
                 Base Io _Vm
                 MutList
-                Panic Assert TODO Unreachable Print PrintLine
+                Panic Require Assert Unreachable Print PrintLine
                 return if mut true false
-                Test Bool F32 F64 I32 I64 Never Range String U8 Unit
+                Test Never Unit Bool U8 I32 I64 F32 F64 Range String
                 """);
         [Fact]
         public void Single_6()

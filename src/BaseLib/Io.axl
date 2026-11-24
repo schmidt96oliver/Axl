@@ -29,8 +29,3 @@ pub struct File
     }
 }
 
-pub fun Require(condition: Bool)
-{
-    if (!condition)
-        Panic("Required condition not met.");
-}

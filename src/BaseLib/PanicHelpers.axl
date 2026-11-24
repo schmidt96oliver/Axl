@@ -1,0 +1,35 @@
+﻿namespace Base;
+
+pub fun Panic(message: String): Never
+    = _Vm.Panic(message._utf8, 0, _Vm.BufferLength(message._utf8));
+
+pub fun Panic(): Never
+    = Panic("");
+
+/// Ensures that an argument has the correct shape.
+/// Panics otherwise.
+pub fun Require(condition: Bool)
+{
+    if (!condition)
+        Panic("Required condition not met.");
+}
+
+/// Ensure that a condition holds true. Used for 
+/// testing only.
+pub fun Assert(condition: Bool, message: String)
+{
+    if (!condition) Panic("Assertion failed. {message}");
+}
+    
+/// Ensure that a condition holds true. Used for 
+/// testing only.
+pub fun Assert(condition: Bool)
+{
+    if (!condition) Panic("Assertion failed.");
+}
+    
+/// Ensures that a call to this function is never reached.
+/// Panics otherwise.
+pub fun Unreachable(): Never
+    = Panic("This instruction was thought to be unreachable.");
+

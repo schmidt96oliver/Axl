@@ -4,7 +4,6 @@
 # Now
 
 * Try interning in Miri with a "write to const memory" guard
-* Move vmcalls to `Base._Vm` including UnsafeBuffer[T]
 
 * MiriValue as union: MiriStackValue, MiriHeapValue
 

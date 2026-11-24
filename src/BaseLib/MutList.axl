@@ -11,15 +11,13 @@ pub class MutList[T]
 
     pub static fun WithCapacity(capacity: I32): MutList[T]
     {
-        if (capacity <= 0)
-            Panic("Capacity must be positive. Got {capacity}.");
+        Require(capacity > 0);
         return MutList[T](_buffer = _Vm.BufferNew[T](capacity), _length = 0);
     }
 
     fun EnsureCapacity(capacity: I32)
     {
-        if (_Vm.BufferLength(_buffer) >= capacity)
-            return;
+        Require(_Vm.BufferLength(_buffer) < capacity);
         
         var newCapacity = _Vm.BufferLength(_buffer) * 2;
         while (newCapacity < capacity)
@@ -35,8 +33,7 @@ pub class MutList[T]
 
     pub fun At(index: I32): mut T
     {
-        if (index < 0 || index >= _length)
-            Panic("Index {index} is out of range. Length is {_length}.");
+        Require(index >= 0 && index < _length);
         return mut _Vm.BufferAt(_buffer, index);
     }
 
@@ -50,8 +47,7 @@ pub class MutList[T]
 
     pub fun RemoveAt(index: I32)
     {
-        if (index < 0 || index >= _length)
-            Panic("Index {index} is out of range. Length is {_length}.");
+        Require(index >= 0 && index < _length);
 
         if (index < _length - 1)
             _Vm.BufferCopy(_buffer, index + 1, _buffer, index, _length - index - 1);
