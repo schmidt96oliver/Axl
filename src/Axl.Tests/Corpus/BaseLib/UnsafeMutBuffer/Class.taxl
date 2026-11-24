@@ -2,14 +2,14 @@
 //= 2
 //= 3
 
-let buffer = UnsafeMutBuffer[Item].NewUninitialized(10);
+let buffer = _Vm.BufferNew[Item](10);
 let item = Item(Field = 1);
-buffer.AtUnchecked(1) = item;
+_Vm.BufferAt(buffer, 1) = item;
 
 item.Field = 2;
-PrintLine(buffer.AtUnchecked(1).Field);
+PrintLine(_Vm.BufferAt(buffer, 1).Field);
 
-buffer.AtUnchecked(1).Field = 3;
+_Vm.BufferAt(buffer, 1).Field = 3;
 PrintLine(item.Field);
 
 

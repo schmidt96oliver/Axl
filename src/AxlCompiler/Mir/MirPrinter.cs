@@ -63,7 +63,6 @@ public static class MirPrinter
             Operand.Ref { Place: var place } => $"ref {place.Print()}",
             Operand.Const { Value: var constValue } => $"const { PrintConstValue(constValue) }",
             Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
-            Operand.SizeOf { Argument: var argument } => $"sizeof {argument.FullName}",
             
             Operand.Unreachable => "unreachable",
             Operand.Error => "???",
@@ -87,7 +86,7 @@ public static class MirPrinter
         if (structValue.Struct.Name is "String" &&
             structValue.FieldValues.Values is [ConstUnsafeMutBufferU8Value utf8Buffer])
         {
-            return '"' + Encoding.UTF8.GetString(utf8Buffer.Array) + '"';
+            return '"' + Encoding.UTF8.GetString(utf8Buffer.Array).Replace("\n", "\\n").Replace("\r", "\\r") + '"';
         }
         
         var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {PrintConstValue(f.Value)}");

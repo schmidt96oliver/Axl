@@ -56,25 +56,27 @@ public sealed class BaseLibrary(Compilation compilation)
         "Base.F32",
         "Base.F64",
         "Base.Never",
-        "Base.UnsafeMutBuffer[T]"
+        "Base._Vm.UnsafeMutBuffer[T]"
     ];
     
     public static readonly FrozenDictionary<string, Intrinsic> KnownIntrinsics = new Dictionary<string, Intrinsic>
     {
-        ["Base._Panic"] = Intrinsic.Panic,
-        ["Base.UnsafeMutBuffer[T].NewUninitialized"] = Intrinsic.UnsafeMutBufferNewUninitialized,
-        ["Base.UnsafeMutBuffer[T].AtUnchecked"] = Intrinsic.UnsafeMutBufferAtUnchecked,
-        ["Base.UnsafeMutBuffer[T].Length"] = Intrinsic.UnsafeMutBufferLength,
-        ["Base.UnsafeMutBuffer[T].CopyIntoUnchecked"] = Intrinsic.UnsafeMutBufferCopyIntoUnchecked,
+        // --- Vm calls
+        ["Base._Vm.Panic"] = Intrinsic.Panic,
+        ["Base._Vm.BufferNew[T]"] = Intrinsic.BufferNew,
+        ["Base._Vm.BufferAt[T]"] = Intrinsic.BufferAt,
+        ["Base._Vm.BufferLength[T]"] = Intrinsic.BufferLength,
+        ["Base._Vm.BufferCopy[T]"] = Intrinsic.BufferCopy,
         
-        ["Base.Io.WriteFileUnchecked"] = Intrinsic.WriteFileUnchecked,
-        ["Base.Io.ReadFileUnchecked"] = Intrinsic.ReadFileUnchecked,
+        ["Base._Vm.WriteFile"] = Intrinsic.WriteFile,
+        ["Base._Vm.ReadFile"] = Intrinsic.ReadFile,
         
-        ["Base.I32ToUtf8"] = Intrinsic.I32ToUtf8,
-        ["Base.I64ToUtf8"] = Intrinsic.I64ToUtf8,
-        ["Base.F32ToUtf8"] = Intrinsic.F32ToUtf8,
-        ["Base.F64ToUtf8"] = Intrinsic.F64ToUtf8,
+        ["Base._Vm.I32ToUtf8"] = Intrinsic.I32ToUtf8,
+        ["Base._Vm.I64ToUtf8"] = Intrinsic.I64ToUtf8,
+        ["Base._Vm.F32ToUtf8"] = Intrinsic.F32ToUtf8,
+        ["Base._Vm.F64ToUtf8"] = Intrinsic.F64ToUtf8,
         
+        // --- Intrinsic operators
         ["Base.Bool.!"] = Intrinsic.NotBool,
         ["Base.Bool.=="] = Intrinsic.EqualsBool,
         
@@ -248,6 +250,9 @@ public sealed class BaseLibrary(Compilation compilation)
 
         var name = KnownNames[kind];
         var lookupResult = BaseNamespace.LookupMembers(name);
+        if (lookupResult is [] && BaseNamespace.LookupMembers("_Vm") is [NamespaceSymbol vmNs])
+            lookupResult = vmNs.LookupMembers(name);
+
         if (lookupResult is not [TypeSymbol single])
         {
             if (BaseNamespace is not MissingBaseNamespaceSymbol)
@@ -261,7 +266,7 @@ public sealed class BaseLibrary(Compilation compilation)
         return symbol;
     }
 
-    
+
     public void Complete(DiagnosticBag diagnosticBag)
     {
         _ = BaseNamespace;

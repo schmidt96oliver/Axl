@@ -1,8 +1,5 @@
 ﻿namespace Base;
 
-@Intrinsic
-fun I64ToUtf8(arg: I64): UnsafeMutBuffer[U8];
-
 @Primitive
 pub struct I64
 {
@@ -10,7 +7,7 @@ pub struct I64
     pub const Max: I64 = 9223372036854775807_i64;
 
     pub fun ToString(): String
-        = String(_utf8 = I64ToUtf8(self));
+        = String(_utf8 = _Vm.I64ToUtf8(self));
 
     @Intrinsic
     pub fun AddWrapped(right: I64): I64;

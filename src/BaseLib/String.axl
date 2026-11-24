@@ -2,22 +2,22 @@
 
 pub struct String
 { 
-    pub _utf8: UnsafeMutBuffer[U8];
+    pub _utf8: _Vm.UnsafeMutBuffer[U8];
 
     pub fun WriteTo(file: Io.File)
     {
-        file.WriteFrom(_utf8, 0, _utf8.Length());
+        file.WriteFrom(_utf8, 0, _Vm.BufferLength(_utf8));
     }
 
     pub fun ==(right: String): Bool
     {
-        let length = _utf8.Length();
-        if (length != right._utf8.Length())
+        let length = _Vm.BufferLength(_utf8);
+        if (length != _Vm.BufferLength(right._utf8))
             return false;
         
         for (i in 0..length)
         {
-            if (_utf8.AtUnchecked(i) != right._utf8.AtUnchecked(i))
+            if (_Vm.BufferAt(_utf8, i) != _Vm.BufferAt(right._utf8, i))
                 return false;
         }
         return true;
@@ -28,11 +28,12 @@ pub struct String
           
     pub fun Concat(right: String): String
     {
-        let thisLength = _utf8.Length();
-        let rightLength = right._utf8.Length();
-        let concatBuffer = UnsafeMutBuffer[U8].NewUninitialized(thisLength + rightLength);
-        _utf8.CopyIntoUnchecked(concatBuffer, 0, 0, thisLength);
-        right._utf8.CopyIntoUnchecked(concatBuffer, thisLength, 0, rightLength);
+        let thisLength = _Vm.BufferLength(_utf8);
+        let rightLength = _Vm.BufferLength(right._utf8);
+        let concatBuffer = _Vm.BufferNew[U8](thisLength + rightLength);
+
+        _Vm.BufferCopy(_utf8, 0, concatBuffer, 0, thisLength);
+        _Vm.BufferCopy(right._utf8, 0, concatBuffer, thisLength, rightLength);
 
         return String(_utf8 = concatBuffer);
     }

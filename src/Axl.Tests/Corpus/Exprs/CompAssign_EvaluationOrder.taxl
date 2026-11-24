@@ -13,27 +13,27 @@ Print(evil.GetMut());
 
 class Evil
 {
-    _item: UnsafeMutBuffer[I32];
+    _item: _Vm.UnsafeMutBuffer[I32];
     
     pub static fun Make(): Evil
     {
-        let buffer = UnsafeMutBuffer[I32].NewUninitialized(1);
-        buffer.AtUnchecked(0) = 0;
+        let buffer = _Vm.BufferNew[I32](1);
+        _Vm.BufferAt(buffer, 0) = 0;
         return Evil(_item = buffer);
     }
         
     pub fun SetAndMutRet(value: I32): mut I32
     {
         PrintLine("set");
-        let buffer = UnsafeMutBuffer[I32].NewUninitialized(1);
-        buffer.AtUnchecked(0) = value;
+        let buffer = _Vm.BufferNew[I32](1);
+        _Vm.BufferAt(buffer, 0) = value;
         _item = buffer;
-        return mut buffer.AtUnchecked(0);
+        return mut _Vm.BufferAt(buffer, 0);
     }
     
     pub fun GetMut(): mut I32
     {
         PrintLine("get");
-        return mut _item.AtUnchecked(0);
+        return mut _Vm.BufferAt(_item, 0);
     }
 }

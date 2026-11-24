@@ -455,25 +455,27 @@ public sealed class Miri
     {
         switch (vmCallKind)
         {
-            case VmCallKind.UnsafeMutBufferNewUninitialized:
+            case VmCallKind.BufferNew:
             {
                 var buffer = new BufferValue(new object[(int)args[0]]);
                 return AllocateClass(buffer);
             }
 
-            case VmCallKind.UnsafeMutBufferAtUnchecked:
+            case VmCallKind.BufferAt:
                 return new Pointer(new BufferPointerRoot(((ClassHandle)args[0]).HeapPointerRoot, (int)args[1]), []);
             
-            case VmCallKind.UnsafeMutBufferLength:
+            case VmCallKind.BufferLength:
                 return ((BufferValue)_heap[((ClassHandle)args[0]).HeapPointerRoot.Index]).Array.Length;
             
-            case VmCallKind.UnsafeMutBufferCopyIntoUnchecked:
+            case VmCallKind.BufferCopy:
             {
-                // (self: UnsafeMutBuffer[T], target: UnsafeMutBuffer[T], targetStart: I32, sourceStart: I32, length: I32, elementSize: I32)
+                // pub fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
+                // target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
+                
                 var source = ((BufferValue)_heap[((ClassHandle)args[0]).HeapPointerRoot.Index]).Array;
-                var target = ((BufferValue)_heap[((ClassHandle)args[1]).HeapPointerRoot.Index]).Array;
-                var targetStart = (int)args[2];
-                var sourceStart = (int)args[3];
+                var sourceStart = (int)args[1];
+                var target = ((BufferValue)_heap[((ClassHandle)args[2]).HeapPointerRoot.Index]).Array;
+                var targetStart = (int)args[3];
                 var length = (int)args[4];
 
                 Array.Copy(source, sourceStart, target, targetStart, length);
@@ -483,9 +485,9 @@ public sealed class Miri
                 return _unitValue;
             }
 
-            case VmCallKind.WriteFileUnchecked:
+            case VmCallKind.WriteFile:
             {
-                // fun WriteFileUnchecked(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
+                // fun WriteFile(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
                 var handle = (int)args[0];
                 var axlBuffer = ((BufferValue)_heap[((ClassHandle)args[1]).HeapPointerRoot.Index]).Array;
                 var start = (int)args[2];
@@ -507,9 +509,9 @@ public sealed class Miri
                     return -1;
                 }
             }
-            case VmCallKind.ReadFileUnchecked:
+            case VmCallKind.ReadFile:
             {
-                // fun ReadFileUnchecked(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
+                // fun ReadFile(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
                 var handle = (int)args[0];
                 var axlBuffer = ((BufferValue)_heap[((ClassHandle)args[1]).HeapPointerRoot.Index]).Array;
                 var offset = (int)args[2];
@@ -585,7 +587,6 @@ public sealed class Miri
         Operand.ConstEval constEval => EvaluateConstEval(constEval),
         Operand.Copy copy => Copy(ReadPlace(copy.Place, frame)),
         Operand.Ref @ref => PointerTo(@ref.Place, frame),
-        Operand.SizeOf => 0,    // Miri does not need or know sizes
         Operand.Unreachable or Operand.Error => throw new UnreachableException()
     };
 

@@ -1,12 +1,12 @@
 //@run
 //= 0123456789
 
-let buffer = UnsafeMutBuffer[I32].NewUninitialized(10);
+let buffer = _Vm.BufferNew[I32](10);
 
 // Fill
-for (i in 0..buffer.Length())
-    buffer.AtUnchecked(i) = i;
+for (i in 0.._Vm.BufferLength(buffer))
+    _Vm.BufferAt(buffer, i) = i;
 
 // Print
-for (i in 0..buffer.Length())
-    Print(buffer.AtUnchecked(i));
+for (i in 0.._Vm.BufferLength(buffer))
+    Print(_Vm.BufferAt(buffer, i));

@@ -1,10 +1,10 @@
 //@run
 //= 2 0
 
-let buffer = UnsafeMutBuffer[Item].NewUninitialized(10);
-buffer.AtUnchecked(3) = Item(A = 0, B = 0);
-buffer.AtUnchecked(3).A = 2;
-Print("{buffer.AtUnchecked(3)}");
+let buffer = _Vm.BufferNew[Item](10);
+_Vm.BufferAt(buffer, 3) = Item(A = 0, B = 0);
+_Vm.BufferAt(buffer, 3).A = 2;
+Print("{_Vm.BufferAt(buffer, 3)}");
 
 struct Item
 {

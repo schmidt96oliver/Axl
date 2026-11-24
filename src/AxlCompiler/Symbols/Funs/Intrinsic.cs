@@ -2,7 +2,17 @@
 
 public enum Intrinsic
 {
-    // !! When adding intrinsics, also adjust OperatorKind and VmCallKind in Lowering !!
+    //!! When adding intrinsics, also adjust OperatorKind and VmCallKind in Lowering !!
+    Panic,
+
+    BufferNew,
+    BufferAt,
+    BufferLength,
+    BufferCopy,
+    WriteFile,
+    ReadFile,
+    
+    // --- Operators
     
     WidenU8ToI32,
     TruncateI32ToU8,
@@ -44,13 +54,4 @@ public enum Intrinsic
     
     NotBool,
     EqualsBool,
-    
-    Panic,
-    
-    UnsafeMutBufferNewUninitialized,
-    UnsafeMutBufferAtUnchecked,
-    UnsafeMutBufferLength,
-    UnsafeMutBufferCopyIntoUnchecked,
-    WriteFileUnchecked,
-    ReadFileUnchecked,
 }

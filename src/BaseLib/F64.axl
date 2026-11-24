@@ -1,13 +1,10 @@
 ﻿namespace Base;
 
-@Intrinsic
-fun F64ToUtf8(arg: F64): UnsafeMutBuffer[U8];
-
 @Primitive
 pub struct F64
 {
     pub fun ToString(): String
-        = String(_utf8 = F64ToUtf8(self));
+        = String(_utf8 = _Vm.F64ToUtf8(self));
     
     @Intrinsic
     pub fun +(right: F64): F64;

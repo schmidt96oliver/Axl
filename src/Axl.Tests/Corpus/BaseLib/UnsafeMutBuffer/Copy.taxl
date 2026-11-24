@@ -2,15 +2,15 @@
 //= 0 1 2 0 1 2
 
 // Fill buffer
-let buffer = UnsafeMutBuffer[I32].NewUninitialized(3);
-for (i in 0..buffer.Length())
-    buffer.AtUnchecked(i) = i;
+let buffer = _Vm.BufferNew[I32](3);
+for (i in 0.._Vm.BufferLength(buffer))
+    _Vm.BufferAt(buffer, i) = i;
 
 // Double the buffer
-let doubled = UnsafeMutBuffer[I32].NewUninitialized(buffer.Length() * 2);
-buffer.CopyIntoUnchecked(doubled, 0, 0, buffer.Length());
-buffer.CopyIntoUnchecked(doubled, buffer.Length(), 0, buffer.Length());
+let doubled = _Vm.BufferNew[I32](_Vm.BufferLength(buffer) * 2);
+_Vm.BufferCopy(buffer, 0, doubled, 0, _Vm.BufferLength(buffer));
+_Vm.BufferCopy(buffer, 0, doubled, _Vm.BufferLength(buffer), _Vm.BufferLength(buffer));
 
 // Print the doubled buffer
-for (i in 0..doubled.Length())
-    Print("{doubled.AtUnchecked(i)} ");
+for (i in 0.._Vm.BufferLength(doubled))
+    Print("{_Vm.BufferAt(doubled, i)} ");

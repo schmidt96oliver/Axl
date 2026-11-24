@@ -82,13 +82,13 @@ public partial class SemanticModelTests
                                             let list = MutList[I32].Empty();
                                             |list.|Add(1);          // let list: MutList[I32]
                                                                     // fun MutList[I32].Add(item: I32)
-                                            fun Wrap[T](b: UnsafeMutBuffer[T]) {
+                                            fun Wrap[T](b: _Vm.UnsafeMutBuffer[T]) {
                                                 |b;                 // parameter b: UnsafeMutBuffer[T]
                                             }
                                             """), """
                 'list' let list: MutList[I32]
                 'Add' fun MutList[I32].Add(item: I32)
-                'b' parameter b: UnsafeMutBuffer[T]
+                'b' parameter b: _Vm.UnsafeMutBuffer[T]
                 """);
 
         [Fact]

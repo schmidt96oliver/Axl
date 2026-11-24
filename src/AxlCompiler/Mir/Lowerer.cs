@@ -432,24 +432,9 @@ public class Lowerer
             if (OperatorKind.TryFrom(intrinsic) is { } opKind)
                 Emit(new Instruction.Operator(opKind, target, arguments, syntax));
             else if (VmCallKind.TryFrom(intrinsic) is { } vmCallKind)
-            {
-                // Buffer intrinsics get an additional sizeof(T) argument
-                if (intrinsic is Intrinsic.UnsafeMutBufferNewUninitialized or
-                    Intrinsic.UnsafeMutBufferAtUnchecked or
-                    Intrinsic.UnsafeMutBufferCopyIntoUnchecked)
-                {
-                    if (fun.OwningType?.TypeArguments is not [TypeSymbol elementType])
-                        throw new UnreachableException("Invalid UnsafeBuffer[T] intrinsic.");
-                    var sizeOfOperand = new Operand.SizeOf(elementType, _funDefinition.Compilation.BaseLibrary.I32);
-                    arguments = [.. arguments, sizeOfOperand];
-                }
-
                 Emit(new Instruction.VmCall(vmCallKind, target, arguments, syntax));
-            }
             else
-            {
                 throw new UnreachableException($"Unknown intrinsic {intrinsic}");
-            }
         }
         else
             Emit(new Instruction.Call(fun, target, arguments, syntax));
