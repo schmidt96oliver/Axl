@@ -18,13 +18,9 @@ struct Vec2
     pub fun !(): Vec2
         = Vec2(X = -self.X, Y = -self.Y);
         
-    pub fun *(right: Vec2): Vec2
-        = Vec2(X = self.X * right.X, Y = self.Y * right.Y);
     pub fun *(right: F64): Vec2
         = Vec2(X = self.X * right, Y = self.Y * right);
         
-    pub fun /(right: Vec2): Vec2
-        = Vec2(X = self.X / right.X, Y = self.Y / right.Y);
     pub fun /(right: F64): Vec2
         = Vec2(X = self.X / right, Y = self.Y / right);
         
@@ -61,14 +57,8 @@ PrintLine("{a + b}");
 PrintLine("{a - b}");
 //= (-1, -1)
 
-PrintLine("{a * b}");
-//= (2, 2)
-
 PrintLine("{a * 1.5}");
 //= (1.5, 1.5)
-
-PrintLine("{a / b}");
-//= (0.5, 0.5)
 
 PrintLine("{a / 2.0}");
 //= (0.5, 0.5)

@@ -10,8 +10,6 @@ struct Overloaded
     pub static fun ToString(a: I32): String = "XX";
 
     pub fun ToString(): String = "B";
-        
-    pub mut fun ToString(c: String): String = "XX";
 }
 
 let t = Single();

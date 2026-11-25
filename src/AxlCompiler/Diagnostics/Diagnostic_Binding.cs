@@ -239,13 +239,14 @@ public partial record Diagnostic
             =>
             [
                 .. Duplicates.Select(fun =>
-                        SourceLocation.FromTo(fun.Definition.DeclarationSyntax!.Name.Location,
-                            fun.Definition.DeclarationSyntax!.ParameterList.Location))
+                    SourceLocation.FromTo(fun.Definition.DeclarationSyntax!.Name.Location,
+                        fun.Definition.DeclarationSyntax!.ParameterList.Location))
             ];
 
         public override string LocationLabel => "Also declared here.";
 
-        public override string Message => $"‘{Duplicates[0].FullNameWithoutOwnTypeArgs}‘ with the same signature is already declared.";
+        public override string Message =>
+            $"‘{Duplicates[0].FullNameWithoutOwnTypeArgs}‘ with the number of parameters is already declared.";
     }
 
     public sealed record DuplicateParameters(ImmutableArray<ParameterSymbol> Duplicates) : Error

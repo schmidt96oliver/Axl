@@ -558,8 +558,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             if (duplicateArray.All(s => s is FunSymbol))
             {
-                // We need to check their signatures
-                CheckDuplicateDeclarationsInFunGroup([.. duplicateArray.Cast<FunSymbol>()]);
+                // Funs can still be declared with differing arity.
+                var withSameArity = duplicateArray.OfType<FunSymbol>()
+                    .GroupBy(f => f.Parameters.Length)
+                    .Select(grp => grp.ToImmutableArray())
+                    .Where(grp => grp.Length > 1);
+                foreach (var sameArityGroup in withSameArity)
+                    SideEffects.ReportError(new Diagnostic.DuplicateFunDeclarations(sameArityGroup));
             }
             
             // Anything mixed-type is an error
@@ -567,62 +572,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             {
                 SideEffects.ReportError(new Diagnostic.AlreadyDeclared(duplicateArray));
             }
-        }
-    }
-
-    private void CheckDuplicateDeclarationsInFunGroup(IEnumerable<FunSymbol> funsWithSameName)
-    {
-        var remaining = funsWithSameName.ToList();
-        while (remaining.Count > 0)
-        {
-            var first = remaining[0];
-            var sameSignature = remaining
-                .Where(fun => SignatureEqual(fun, first))
-                .ToImmutableArray();
-            if (sameSignature.Length > 1)
-            {
-                // Errors in the signature should not report another error.
-                var duplicatesToReport = sameSignature
-                    .Where(fun => fun.Parameters.All(param => param.Type is not ErrorTypeSymbol))
-                    .ToImmutableArray();
-
-                if (duplicatesToReport.Length > 1)
-                    SideEffects.ReportError(new Diagnostic.DuplicateFunDeclarations(sameSignature));
-            }
-
-            remaining.RemoveAll(sameSignature.Contains);
-        }
-
-        bool SignatureEqual(FunSymbol a, FunSymbol b)
-        {
-            if (a.TypeParameters.Length != b.TypeParameters.Length) return false;
-            if (a.Parameters.Length != b.Parameters.Length) return false;
-            
-            for (var i = 0; i < a.Parameters.Length; i++)
-            {
-                if (!AreParamsEqual(a.Parameters[i], b.Parameters[i]))
-                    return false;
-            }
-
-            return true;
-        }
-
-        bool AreParamsEqual(ParameterSymbol a, ParameterSymbol b)
-        {
-            // Type parameters compare by ordinal if they belong to
-            // the funs signature (i.e. their owner is the same as the
-            // parameters owner), because they could have different names.
-            
-            if (a.IsMut != b.IsMut) 
-                return false;
-            
-            if (a.Type is TypeParameterSymbol aParam && Equals(aParam.Owner, a.Owner) &&
-                b.Type is TypeParameterSymbol bParam && Equals(bParam.Owner, b.Owner))
-            {
-                return aParam.Ordinal == bParam.Ordinal;
-            }
-
-            return a.Type == b.Type;
         }
     }
 

@@ -1,5 +1,5 @@
 ﻿//@run
-//= 1234
+//= 123
 
 struct Test 
 {
@@ -8,16 +8,12 @@ struct Test
         
     pub static fun A(i: I32)
         = Print("2");
-    
-    pub mut fun A(f: F32)
-        = Print("3");
         
     pub fun A(a: String, b: String)
-        = Print("4");
+        = Print("3");
 }
   
 var t = Test();
 t.A();
 Test.A(1);
-t.A(1.1f32);
 t.A("", "");

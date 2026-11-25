@@ -107,6 +107,8 @@ function onDocumentChanged(e) {
     mirRefreshTimer = setTimeout(refreshOpenMir, 150);
 }
 
+const serverOutput = vscode.window.createOutputChannel('Axl Language Server', { log: true });
+
 /**
  * Called once, the first time an .axl/.taxl file is opened or the reload command is run.
  * @param {vscode.ExtensionContext} context
@@ -118,11 +120,16 @@ async function activate(context) {
         'axl',                  // id: prefix for settings, e.g. "axl.trace.server": "verbose"
         'Axl Language Server',  // name: title of the server's Output channel
         { command: serverExe }, // server: spawned as a child process, talks LSP over stdin/stdout
-        { documentSelector: [{ language: 'axl' }, { language: 'taxl' }] },
+        { 
+            documentSelector: [{ language: 'axl' }, { language: 'taxl' }],
+            // Our own, because the client disposes its own channel on stop, and the next one shows the whole log file again.
+            outputChannel: serverOutput,
+        },
     );
 
     context.subscriptions.push(
         deployOutput,
+        serverOutput,
         client,
         vscode.commands.registerCommand('axl.reloadLanguageServer', reloadLanguageServer),
         mirChanged,
