@@ -2,10 +2,8 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Text;
 using AxlCompiler.Binding;
-using AxlCompiler.Symbols;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
@@ -19,59 +17,13 @@ public sealed class Miri
 
     private sealed class CannotEvaluateConstException : Exception;
 
-    private sealed class StructValue(TypeSymbol symbol)
-    {
-        public TypeSymbol Symbol { get; } = symbol;
-        public readonly Dictionary<FieldSymbol, object> Fields = [];
-    }
-
-    private sealed class ClassValue(TypeSymbol symbol)
-    {
-        public TypeSymbol Symbol { get; } = symbol;
-        public readonly Dictionary<FieldSymbol, object> Fields = [];
-    }
-
-    private sealed class BufferValue(object[] array)
-    {
-        public object?[] Array { get; } = array;
-    }
-
-    private sealed record ClassHandle(HeapPointerRoot HeapPointerRoot);
     
-    private sealed record HeapPointerRoot(int Index);
-
-    private sealed record LocalPointerRoot
-    {
-        public LocalPointerRoot(Frame Frame, Place.Local Local)
-        {
-            Guard.MustBe(Frame.IsDefined(Local));
-            this.Frame = Frame;
-            this.Local = Local;
-        }
-
-        public Frame Frame { get; }
-        public Place.Local Local { get; }
-    }
-
-    private sealed record BufferPointerRoot(HeapPointerRoot Buffer, int Index);
-
-    private union PointerRoot(HeapPointerRoot, LocalPointerRoot, BufferPointerRoot);
-
-    private sealed record Pointer(PointerRoot Root, ImmutableArray<FieldSymbol> Path)
-    {
-        public Pointer Extend(FieldSymbol field)
-            => new(Root, [.. Path, field]);
-    }
-
-
     private readonly MirProgram _program;
     private readonly MiriContext _context;
     private int? _fuel;
 
-    private readonly List<object> _heap = [];
     private readonly List<Stream> _files = [];
     private readonly StructValue _unitValue;
-    private object _discard = new();
 
     private Miri(MirProgram program, MiriContext context)
     {
@@ -122,7 +74,7 @@ public sealed class Miri
     private object ToMiriValue(ConstValue constValue) => constValue switch
     {
         ConstStructValue constStructValue => ToMiriValue(constStructValue),
-        ConstUnsafeMutBufferU8Value u8Buffer => ToMiriValue(u8Buffer),
+        ConstUnsafeMutBufferU8Value u8Buffer => new BufferValue([.. u8Buffer.Array.Cast<object>()]),
         bool or double or float or byte or int or long  => constValue.Value,
     };
  
@@ -134,11 +86,6 @@ public sealed class Miri
         return value;
     }
 
-    private ClassHandle ToMiriValue(ConstUnsafeMutBufferU8Value u8Buffer)
-    {
-        var bufferValue = new BufferValue([.. u8Buffer.Array.Cast<object>()]);
-        return AllocateClass(bufferValue);
-    }
 
     private ConstValue? ToConstValue(object miriValue) => miriValue switch
     {
@@ -149,16 +96,13 @@ public sealed class Miri
         float f => f,
         int i => i,
         long l => l,
-        ClassHandle classHandle => ToConstValue(classHandle),
-        ClassValue or ClassHandle or Pointer => null,
+        BufferValue bufferValue => ToConstValue(bufferValue),
+        ClassValue or Pointer => null,
         _ => throw new UnreachableException($"Unknown miri value type {miriValue.GetType().Name}.")
     };
 
-    private ConstValue? ToConstValue(ClassHandle classHandle)
+    private ConstValue? ToConstValue(BufferValue bufferValue)
     {
-        if (_heap[classHandle.HeapPointerRoot.Index] is not BufferValue bufferValue)
-            return null;
-
         if (!bufferValue.Array.All(e => e is byte))
             return null;
 
@@ -195,125 +139,119 @@ public sealed class Miri
             throw new OutOfFuelException();
     }
 
-    private ClassHandle AllocateClass(object value)
-    {
-        _heap.Add(value);
-        return new ClassHandle(new HeapPointerRoot(_heap.Count - 1));
-    }
-
-    /// <summary>
-    /// Returns ref to <c>null</c>, if the place has not yet been assigned to.
-    /// </summary>
-    private ref object? GetPlaceRef(Place place, Frame frame)
-    {
-        switch (place)
-        {
-            case Place.Local local:
-                return ref frame.GetRef(local);
-
-            case Place.Field field:
-            {
-                var receiver = ReadPlace(field.Receiver, frame);
-
-                if (receiver is StructValue structReceiver)
-                    return ref CollectionsMarshal.GetValueRefOrNullRef(structReceiver.Fields, field.FieldSymbol)!;
-
-                if (receiver is ClassHandle { HeapPointerRoot: var classRoot })
-                {
-                    var classValue = (ClassValue)_heap[classRoot.Index];
-                    return ref CollectionsMarshal.GetValueRefOrNullRef(classValue.Fields, field.FieldSymbol)!;
-                }
-
-                throw new UnreachableException();
-            }
-
-            case Place.Deref deref:
-            {
-                if (ReadPlace(deref.Reference, frame) is not Pointer pointer)
-                    throw new InvalidOperationException($"No {nameof(Pointer)} in a ref field.");
-
-                return ref DerefPointer(pointer);
-            }
-
-            case Place.Discard:
-                return ref _discard!;
-
-            default:
-                throw new UnreachableException();
-        }
-    }
-
-    private ref object? DerefPointer(Pointer pointer)
-    {
-        if (pointer.Path.Length == 0)
-        {
-            if (pointer.Root is BufferPointerRoot bufferRoot)
-                return ref ((BufferValue)_heap[bufferRoot.Buffer.Index]).Array[bufferRoot.Index];
-            
-            if (pointer.Root is LocalPointerRoot localRoot)
-                return ref localRoot.Frame.GetRef(localRoot.Local);
-            
-            throw new InvalidOperationException("Invalid miri pointer.");
-        }
-
-        var current = pointer.Root switch
-        {
-            HeapPointerRoot heapRoot => _heap[heapRoot.Index],
-            LocalPointerRoot localRoot => localRoot.Frame.GetRef(localRoot.Local) ?? throw new InvalidOperationException(),
-            BufferPointerRoot bufferRoot => ((BufferValue)_heap[bufferRoot.Buffer.Index]).Array[bufferRoot.Index],
-        };
-        
-        for (var i = 0; i < pointer.Path.Length - 1; i++)
-        {
-            current = current switch
-            {
-                ClassValue classValue => classValue.Fields[pointer.Path[i]],
-                StructValue structValue => structValue.Fields[pointer.Path[i]],
-                _ => throw new InvalidOperationException("Invalid miri pointer.")
-            };
-        }
-
-        if (current is StructValue currentStruct)
-            return ref CollectionsMarshal.GetValueRefOrNullRef(currentStruct.Fields, pointer.Path[^1])!;
-        if (current is ClassValue currentClass)
-            return ref CollectionsMarshal.GetValueRefOrNullRef(currentClass.Fields, pointer.Path[^1])!;
-
-        throw new InvalidOperationException("Invalid miri pointer.");
-    }
-
 
     private Pointer PointerTo(Place place, Frame frame) =>
         place switch
         {
-            Place.Local local => new Pointer(new LocalPointerRoot(frame, local), []),
-            Place.Field field => ReadPlace(field.Receiver, frame) is ClassHandle receiverClassHandle
-                    ? new Pointer(receiverClassHandle.HeapPointerRoot, [field.FieldSymbol])
-                    : PointerTo(field.Receiver, frame).Extend(field.FieldSymbol),
+            Place.Local local => new Pointer(new PointerRoot.Local(frame, local)),
+            Place.Field field => PointerToField(field, frame),
 
-            Place.Deref { Reference: var ptr } => (Pointer)ReadPlace(ptr, frame),
+            Place.Deref { Reference: var ptr } => (Pointer)Read(ptr, frame),
             Place.Discard => throw new InvalidOperationException("Cannot make pointer to discard."),
             Place.Error => throw new UnreachableException(),
         };
 
+    private Pointer PointerToField(Place.Field place, Frame frame)
+    {
+        var pointerToReceiver = PointerTo(place.Receiver, frame);
+        var receiverValue = Read(pointerToReceiver);
+        return receiverValue switch
+        {
+            ClassValue classValue => new Pointer(new PointerRoot.ClassField(classValue, place.FieldSymbol)),
+            StructValue => pointerToReceiver.Extend(place.FieldSymbol),
+            _ => throw new InvalidOperationException($"{receiverValue.GetType().Name} has no fields.")
+        };
+    }
 
-    /// <summary>
-    /// Returns the value of the given <paramref name="place"/>. Throws
-    /// <see cref="InvalidOperationException"/>, if it has not been assigned to.
-    /// </summary>
-    private object ReadPlace(Place place, Frame frame)
-        => GetPlaceRef(place, frame) ?? throw new InvalidOperationException("Place has not been assigned to yet.");
+    private static object Read(Pointer pointer)
+    {
+        // A pointer follows only struct fields after the root. It resets
+        // at every class or buffer value.
+        
+        var current = pointer.Root.Read();
+        foreach (var field in pointer.Path)
+        {
+            if (current is not StructValue structValue)
+                throw new InvalidOperationException("Miri pointer has non-struct value in its path.");
 
+            current = structValue.Fields[field];
+        }
+
+        return current;
+    }
+
+    private static void StoreThrough(Pointer pointer, object value)
+    {
+        // A pointer follows only struct fields after the root. It resets
+        // at every class or buffer value.
+
+        if (pointer.Path.Length == 0)
+        {
+            pointer.Root.Store(value);
+            return;
+        }
+
+        var current = pointer.Root.Read();
+
+        for (var i = 0; i < pointer.Path.Length; i++)
+        {
+            if (current is not StructValue structValue)
+                throw new InvalidOperationException("Miri pointer has non-struct value in its path.");
+
+            if (i == pointer.Path.Length - 1)
+            {
+                structValue.Fields[pointer.Path[^1]] = value;
+                return;
+            }
+
+            current = structValue.Fields[pointer.Path[i]];
+        }
+
+        throw new UnreachableException();
+    }
+    
+    private void Store(Place place, Frame frame, object value)
+    {
+        // Going through a pointer tests pointer logic and keeps a single path for read and store.
+        // Fast-path for locals increases the performance tremendously.
+        
+        if (place is Place.Local local)
+        {
+            frame.Store(local, value);
+            return;
+        }
+        
+        if (place is Place.Discard)
+            return;
+        
+        StoreThrough(PointerTo(place, frame), value);
+    }
+
+    private object Read(Place place, Frame frame)
+    {
+        // Going through a pointer tests pointer logic and keeps a single path for read and store.
+        // Fast-path for locals increases the performance tremendously.
+        
+        if (place is Place.Local local)
+            return frame.Read(local);
+        
+        if (place is Place.Discard)
+            throw new InvalidOperationException("Cannot read from discard.");
+        return Read(PointerTo(place, frame));
+    }
+
+    
     private object Call(MutMirFunction mirFun, ImmutableArray<object> arguments)
     {
-        using var frame = new Frame();
+        using var frame = new Frame(mirFun.SlotCount);
         for (var i = 0; i < mirFun.ParameterPlaces.Length; i++)
-            frame.GetRef(mirFun.ParameterPlaces[i]) = arguments[i];
+            frame.Store(mirFun.ParameterPlaces[i], arguments[i]);
         
         var block = mirFun.Entry;
         while (true)
         {
             foreach (var instruction in block.Instructions)
-                Execute(instruction, frame);
+                RunInstruction(instruction, frame);
 
             var prevBlockId = block.Id;
             switch (block.Terminator)
@@ -323,12 +261,12 @@ public sealed class Miri
                     break;
 
                 case Terminator.Branch branch:
-                    var condition = Evaluate(branch.Condition, frame);
+                    var condition = EvaluateOperand(branch.Condition, frame);
                     block = (bool)condition ? branch.True : branch.False;
                     break;
 
                 case Terminator.Return:
-                    return ReadPlace(mirFun.ReturnPlace, frame);
+                    return Read(mirFun.ReturnPlace, frame);
 
                 default:
                     throw new UnreachableException($"Unknown terminator {block.Terminator?.GetType().Name ?? "null"}");
@@ -343,14 +281,14 @@ public sealed class Miri
         }
     }
 
-    private void Execute(Instruction instruction, Frame frame)
+    private void RunInstruction(Instruction instruction, Frame frame)
     {
         switch (instruction)
         {
             case Instruction.Assign assign:
             {
-                var value = Evaluate(assign.Value, frame);
-                GetPlaceRef(assign.Target, frame) = value;
+                var value = EvaluateOperand(assign.Value, frame);
+                Store(assign.Target, frame, value);
                 break;
             }
             
@@ -361,19 +299,19 @@ public sealed class Miri
                 var mirFun = _program.GetMirFunction(call.Fun);
                 var value = Call(mirFun,
                 [
-                    .. call.Arguments.Select(a => Evaluate(a, frame))
+                    .. call.Arguments.Select(a => EvaluateOperand(a, frame))
                 ]);
-                GetPlaceRef(call.Target, frame) = value;
+                Store(call.Target, frame, value);
                 break;
             }
             
             case Instruction.Operator intrinsic:
             {
-                var value = EvaluateOperator(intrinsic.Kind,
-                [
-                    .. intrinsic.Arguments.Select(a => Evaluate(a, frame))
-                ]);
-                GetPlaceRef(intrinsic.Target, frame) = value;
+                var arg0 = EvaluateOperand(intrinsic.Arguments[0], frame);
+                var arg1 = intrinsic.Arguments.Length > 1 ? EvaluateOperand(intrinsic.Arguments[1], frame) : null;
+                
+                var value = EvaluateOperator(intrinsic.Kind, arg0, arg1);
+                Store(intrinsic.Target, frame, value);
                 break;
             }
             
@@ -381,8 +319,8 @@ public sealed class Miri
             {
                 var value = new StructValue(structInit.Struct);
                 foreach (var kvp in structInit.FieldValues)
-                    value.Fields.Add(kvp.Key, Evaluate(kvp.Value, frame));
-                GetPlaceRef(structInit.Target, frame) = value;
+                    value.Fields.Add(kvp.Key, EvaluateOperand(kvp.Value, frame));
+                Store(structInit.Target, frame, value);
                 break;
             }
             
@@ -390,9 +328,9 @@ public sealed class Miri
             {
                 var value = new ClassValue(classInit.Class);
                 foreach (var kvp in classInit.FieldValues)
-                    value.Fields.Add(kvp.Key, Evaluate(kvp.Value, frame));
-                
-                GetPlaceRef(classInit.Target, frame) = AllocateClass(value);
+                    value.Fields.Add(kvp.Key, EvaluateOperand(kvp.Value, frame));
+
+                Store(classInit.Target, frame, value);
                 break;
             }
             
@@ -400,9 +338,9 @@ public sealed class Miri
             {
                 var value = EvaluateVmCall(vmCall.Kind,
                 [
-                    .. vmCall.Arguments.Select(a => Evaluate(a, frame))
+                    .. vmCall.Arguments.Select(a => EvaluateOperand(a, frame))
                 ]);
-                GetPlaceRef(vmCall.Target, frame) = value;
+                Store(vmCall.Target, frame, value);
                 break;
             }
             
@@ -411,70 +349,75 @@ public sealed class Miri
         }
     }
 
-    private static object EvaluateOperator(OperatorKind opKind, ImmutableArray<object> args)=> opKind switch
+    private object EvaluateOperand(Operand operand, Frame frame) => operand switch
     {
-        OperatorKind.WidenU8ToI32 => (int)(byte)args[0],
-        OperatorKind.TruncateI32ToU8 => (byte)((int)args[0] & 0xFF),
-        
-        OperatorKind.AddWrappedI32 => (int)args[0] + (int)args[1],
-        OperatorKind.SubWrappedI32 => (int)args[0] - (int)args[1],
-        OperatorKind.DivUncheckedI32 => (int)args[0] / (int)args[1],
-        OperatorKind.MulWrappedI32 => (int)args[0] * (int)args[1],
-        OperatorKind.EqualsI32 => (int)args[0] == (int)args[1],
-        OperatorKind.LessThanI32 => (int)args[0] < (int)args[1],
-
-        OperatorKind.AddWrappedI64 => (long)args[0] + (long)args[1],
-        OperatorKind.SubWrappedI64 => (long)args[0] - (long)args[1],
-        OperatorKind.DivUncheckedI64 => (long)args[0] / (long)args[1],
-        OperatorKind.MulWrappedI64 => (long)args[0] * (long)args[1],
-        OperatorKind.EqualsI64 => (long)args[0] == (long)args[1],
-        OperatorKind.LessThanI64 => (long)args[0] < (long)args[1],
-
-        OperatorKind.NegF32 => -(float)args[0],
-        OperatorKind.AddF32 => (float)args[0] + (float)args[1],
-        OperatorKind.SubtractF32 => (float)args[0] - (float)args[1],
-        OperatorKind.DivideF32 => (float)args[0] / (float)args[1],
-        OperatorKind.MultiplyF32 => (float)args[0] * (float)args[1],
-        OperatorKind.EqualsF32 => (float)args[0] == (float)args[1],
-        OperatorKind.LessThanF32 => (float)args[0] < (float)args[1],
-
-        OperatorKind.NegF64 => -(double)args[0],
-        OperatorKind.AddF64 => (double)args[0] + (double)args[1],
-        OperatorKind.SubtractF64 => (double)args[0] - (double)args[1],
-        OperatorKind.DivideF64 => (double)args[0] / (double)args[1],
-        OperatorKind.MultiplyF64 => (double)args[0] * (double)args[1],
-        OperatorKind.EqualsF64 => (double)args[0] == (double)args[1],
-        OperatorKind.LessThanF64 => (double)args[0] < (double)args[1],
-
-        OperatorKind.NotBool => !(bool)args[0],
-        OperatorKind.EqualsBool => (bool)args[0] == (bool)args[1],
+        Operand.Const @const => ToMiriValue(@const.Value),
+        Operand.ConstEval constEval => EvaluateConstEval(constEval),
+        Operand.Copy copy => Copy(Read(copy.Place, frame)),
+        Operand.Ref @ref => PointerTo(@ref.Place, frame),
+        Operand.Unreachable or Operand.Error => throw new UnreachableException()
     };
     
+    private static object EvaluateOperator(OperatorKind opKind, object arg0, object? arg1)=> opKind switch
+    {
+        OperatorKind.WidenU8ToI32 => (int)(byte)arg0,
+        OperatorKind.TruncateI32ToU8 => (byte)((int)arg0 & 0xFF),
+        
+        OperatorKind.AddWrappedI32 => (int)arg0 + (int)arg1!,
+        OperatorKind.SubWrappedI32 => (int)arg0 - (int)arg1!,
+        OperatorKind.DivUncheckedI32 => (int)arg0 / (int)arg1!,
+        OperatorKind.MulWrappedI32 => (int)arg0 * (int)arg1!,
+        OperatorKind.EqualsI32 => (int)arg0 == (int)arg1!,
+        OperatorKind.LessThanI32 => (int)arg0 < (int)arg1!,
 
+        OperatorKind.AddWrappedI64 => (long)arg0 + (long)arg1!,
+        OperatorKind.SubWrappedI64 => (long)arg0 - (long)arg1!,
+        OperatorKind.DivUncheckedI64 => (long)arg0 / (long)arg1!,
+        OperatorKind.MulWrappedI64 => (long)arg0 * (long)arg1!,
+        OperatorKind.EqualsI64 => (long)arg0 == (long)arg1!,
+        OperatorKind.LessThanI64 => (long)arg0 < (long)arg1!,
+
+        OperatorKind.NegF32 => -(float)arg0,
+        OperatorKind.AddF32 => (float)arg0 + (float)arg1!,
+        OperatorKind.SubtractF32 => (float)arg0 - (float)arg1!,
+        OperatorKind.DivideF32 => (float)arg0 / (float)arg1!,
+        OperatorKind.MultiplyF32 => (float)arg0 * (float)arg1!,
+        OperatorKind.EqualsF32 => (float)arg0 == (float)arg1!,
+        OperatorKind.LessThanF32 => (float)arg0 < (float)arg1!,
+
+        OperatorKind.NegF64 => -(double)arg0,
+        OperatorKind.AddF64 => (double)arg0 + (double)arg1!,
+        OperatorKind.SubtractF64 => (double)arg0 - (double)arg1!,
+        OperatorKind.DivideF64 => (double)arg0 / (double)arg1!,
+        OperatorKind.MultiplyF64 => (double)arg0 * (double)arg1!,
+        OperatorKind.EqualsF64 => (double)arg0 == (double)arg1!,
+        OperatorKind.LessThanF64 => (double)arg0 < (double)arg1!,
+
+        OperatorKind.NotBool => !(bool)arg0,
+        OperatorKind.EqualsBool => (bool)arg0 == (bool)arg1!,
+    };
+    
     private object EvaluateVmCall(VmCallKind vmCallKind, ImmutableArray<object> args)
     {
         switch (vmCallKind)
         {
             case VmCallKind.BufferNew:
-            {
-                var buffer = new BufferValue(new object[(int)args[0]]);
-                return AllocateClass(buffer);
-            }
+                return new BufferValue(new object[(int)args[0]]);
 
             case VmCallKind.BufferAt:
-                return new Pointer(new BufferPointerRoot(((ClassHandle)args[0]).HeapPointerRoot, (int)args[1]), []);
+                return new Pointer(new PointerRoot.BufferAt((BufferValue)args[0], (int)args[1]));
             
             case VmCallKind.BufferLength:
-                return ((BufferValue)_heap[((ClassHandle)args[0]).HeapPointerRoot.Index]).Array.Length;
+                return ((BufferValue)args[0]).Array.Length;
             
             case VmCallKind.BufferCopy:
             {
                 // pub fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
                 // target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
                 
-                var source = ((BufferValue)_heap[((ClassHandle)args[0]).HeapPointerRoot.Index]).Array;
+                var source = ((BufferValue)args[0]).Array;
                 var sourceStart = (int)args[1];
-                var target = ((BufferValue)_heap[((ClassHandle)args[2]).HeapPointerRoot.Index]).Array;
+                var target = ((BufferValue)args[2]).Array;
                 var targetStart = (int)args[3];
                 var length = (int)args[4];
 
@@ -489,7 +432,7 @@ public sealed class Miri
             {
                 // fun WriteFile(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
                 var handle = (int)args[0];
-                var axlBuffer = ((BufferValue)_heap[((ClassHandle)args[1]).HeapPointerRoot.Index]).Array;
+                var axlBuffer = ((BufferValue)args[1]).Array;
                 var start = (int)args[2];
                 var length = (int)args[3];
 
@@ -513,7 +456,7 @@ public sealed class Miri
             {
                 // fun ReadFile(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
                 var handle = (int)args[0];
-                var axlBuffer = ((BufferValue)_heap[((ClassHandle)args[1]).HeapPointerRoot.Index]).Array;
+                var axlBuffer = ((BufferValue)args[1]).Array;
                 var offset = (int)args[2];
                 var length = (int)args[3];
 
@@ -541,7 +484,7 @@ public sealed class Miri
             case VmCallKind.Panic:
             {
                 // pub fun _Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
-                var axlBuffer = ((BufferValue)_heap[((ClassHandle)args[0]).HeapPointerRoot.Index]).Array;
+                var axlBuffer = ((BufferValue)args[0]).Array;
                 var start = (int)args[1];
                 var length = (int)args[2];
 
@@ -557,38 +500,26 @@ public sealed class Miri
             case VmCallKind.I64ToUtf8:
             {
                 var buffer = Encoding.UTF8.GetBytes(args[0].ToString()!);
-                var bufferValue = new BufferValue([.. buffer.Cast<object>()]);
-                return AllocateClass(bufferValue);
+                return new BufferValue([.. buffer.Cast<object>()]);
             }
 
             case VmCallKind.F32ToUtf8:
             {
                 var utf16Str = ((float)args[0]).ToString(CultureInfo.InvariantCulture);
                 var buffer = Encoding.UTF8.GetBytes(utf16Str);
-                var bufferValue = new BufferValue([.. buffer.Cast<object>()]);
-                return AllocateClass(bufferValue);
+                return new BufferValue([.. buffer.Cast<object>()]);
             }
             case VmCallKind.F64ToUtf8:
             {
                 var utf16Str = ((double)args[0]).ToString(CultureInfo.InvariantCulture);
                 var buffer = Encoding.UTF8.GetBytes(utf16Str);
-                var bufferValue = new BufferValue([.. buffer.Cast<object>()]);
-                return AllocateClass(bufferValue);
+                return new BufferValue([.. buffer.Cast<object>()]);
             }
 
             default:
                 throw new UnreachableException();
         }
     }
-
-    private object Evaluate(Operand operand, Frame frame) => operand switch
-    {
-        Operand.Const @const => ToMiriValue(@const.Value),
-        Operand.ConstEval constEval => EvaluateConstEval(constEval),
-        Operand.Copy copy => Copy(ReadPlace(copy.Place, frame)),
-        Operand.Ref @ref => PointerTo(@ref.Place, frame),
-        Operand.Unreachable or Operand.Error => throw new UnreachableException()
-    };
 
     private object EvaluateConstEval(Operand.ConstEval constEval)
     {

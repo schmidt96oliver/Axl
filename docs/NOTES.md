@@ -3,13 +3,38 @@
 
 # Now
 
-* Try interning in Miri with a "write to const memory" guard
+* Miri: Use const string values directly
+* Miri: ?? `_Vm.BufferFreeze` as a guard
 
-* MiriValue as union: MiriStackValue, MiriHeapValue
+* Accessibility: `_Name` = Visible to compilation. `IsInternal = name "_" || Owner.IsInternal`
+  * Taxl: `@internals-visible`
+  
+* Remove overloads!!! Keep only `-` by arity
+
+* => Target typed number literals
+
+* Miri optimizations:
+  * 2 args to intrinsic rather than array
+
+```
+//@run
+if (K.A) PrintLine("yes");
+struct K { pub const A: Bool = true; }
+```
+
+``` 
+//@run
+let list = MutList[I32].Empty();
+list.Add(1); 
+PrintLine(list.At(0));
+```
 
 # Questions / Little ones
 
-* How to test BaseLib. Test `MutList`
+* How to test BaseLib. Test `MutList`, `String`
+
+* ?? MiriValue as union: MiriStackValue, MiriHeapValue
+* ?? `interanl` accessibility via `_Name` and private via something else?
 
 * ?? Remove or rework fun overloads. Where they are used:
   * *arity*: Negate, Subtract

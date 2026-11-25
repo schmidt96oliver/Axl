@@ -1,27 +1,23 @@
-﻿using System.Runtime.InteropServices;
+﻿namespace AxlCompiler.Mir.Interpreter;
 
-namespace AxlCompiler.Mir.Interpreter;
-
-public sealed class Frame : IDisposable
+public sealed class Frame(int capacity) : IDisposable
 {
-    private readonly Dictionary<LocalId, object?> _locals = [];
+    private readonly object?[] _localValues = new object?[capacity];
     private bool _alive = true;
 
-    /// <summary>
-    /// Gets the ref to a local place. Returns ref to <c>null</c> object,
-    /// if it has not yet been initialized.
-    /// </summary>
-    public ref object? GetRef(Place.Local local)
+    public object Read(Place.Local local)
     {
-        if (!_alive)
-            throw new InvalidOperationException("Frame is not alive anymore.");
-
-        return ref CollectionsMarshal.GetValueRefOrAddDefault(_locals, local.Id, out _);
+        Guard.MustBe(_alive);
+        return _localValues[local.Id.Value] ?? throw new InvalidOperationException(
+            $"Local {local.Id} has not been assigned before read.");
     }
 
-    public bool IsDefined(Place.Local local)
-        => _locals.TryGetValue(local.Id, out var value) && value is not null;
-    
+    public void Store(Place.Local local, object value)
+    {
+        Guard.IsState(_alive);
+        _localValues[local.Id.Value] = value;
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

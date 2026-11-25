@@ -12,7 +12,7 @@ public sealed class MutMirFunction
     private int _nextLocal = 0;
     private int _nextBasicBlock = 0;
 
-    private readonly List<Place.Local> _locals = [];
+    private readonly List<Place.Local> _locals;
     private readonly List<MutBasicBlock> _basicBlocks = [];
 
     /// <summary>
@@ -47,6 +47,14 @@ public sealed class MutMirFunction
     public IReadOnlyList<MutBasicBlock> BasicBlocks => _basicBlocks.AsReadOnly();
     
     public MutBasicBlock Entry => BasicBlocks[0];
+
+    /// <summary>
+    /// Amount of slots an interpreter must reserve for locals. This might be
+    /// higher than the count of <see cref="Locals"/> when locals have been removed but
+    /// not renumbered. E.g. when it has _0 and _2 (because _1 has been removed),
+    /// this return 3.
+    /// </summary>
+    public int SlotCount => _nextLocal;
 
 
     public MutMirFunction(string displayName, Place.Local returnPlace, ImmutableArray<Place.Local> parameterPlaces)
