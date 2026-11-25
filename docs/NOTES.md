@@ -3,12 +3,18 @@
 
 # Now
 
-* Accessibility: `_Name` = Visible to compilation. `IsInternal = name "_" || Owner.IsInternal`
-  * Taxl: `@internals-visible`
-  
-* Remove overloads!!! Keep only `-` by arity
+```
+//@run
+const A: I32 = return 1;
+PrintLine(A);
+```
 
-* => Target typed number literals
+```
+//@run
+const Test: String [  = "Hello"true
+
+_Vm.BufferAt(Test._utf8, 0) = 0xFFu8;
+```
 
 ```
 //@run
@@ -16,43 +22,36 @@ if (K.A) PrintLine("yes");
 struct K { pub const A: Bool = true; }
 ```
 
-``` 
-//@run
-let list = MutList[I32].Empty();
-list.Add(1); 
-PrintLine(list.At(0));
 ```
+//@run
+const A: A.B = 1;
+```
+
+`const A: Unit = { let a = 1; }`
 
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`
 
-* ?? `interanl` accessibility via `_Name` and private via something else?
-
-* ?? Remove or rework fun overloads. Where they are used:
-  * *arity*: Negate, Subtract
-  * *type*:  `Vec2 * Vec2`, `Vec2 * F64`
-  * *type*:  Subscripts `a[1]`, `a[1..2]`
-  * *type*:  `MutString.Add(String)`, `.Add(Char)`, other string apis `IndexOf, Contains, Split`
-  * *type*:  Conversion `type.From(U8)`, `.From(I32)* 
-  * *type*:  Print/PrintLine, Assert, Panic, Unreachable
-  * Idea: Allow only for operators and subscript: After arity if multiple are left, require exact fit (no coercions)
- 
 * ?? BindLookupResult: Report WrongKind error before anything else; remove isThisField in BindFieldAccess
 
 * Mir: Validator
   * Phase.Monomorphized: Check that everything is concrete. No TypeParams
   * Call with mut return: ref is directly used and never again
 
-* ?? Fun: TokenSet iteration with `i & -i` trick
-
 * Separate IfStmt and IfExpr in syntax (-> SemanticModel.BoundNodeFor tests)
-
-* `const A: Unit = { let a = 1; }` crash
 
 # Milestones
 
-**MutString**: Interpolation lowers to that
+## Remove overloads
+    * Only based on arity
+
+## Target-typed literals
+
+## Accessibility through `_`
+  * `_Name` = Visible to compilation. 
+  * `IsInternal = name "_" || Owner.IsInternal`
+  * Taxl: `@internals-visible`
 
 # Loose Ends
 * Overload resolution specificity
@@ -83,10 +82,15 @@ PrintLine(list.At(0));
       * unecessary parameter 'mut' + self
       * unecessary assignment
 
+* LSP: Signature help, rename, different semantic tokens for struct and class, folding ranges
+
+* Default arguments
+  * Declaration error for `fun A()` and `fun A(a: I32 = 1)`, because they could match the same arity
+
+* Blocks that yield values
+
 # Ideas
 [Ideas](IDEAS.md)
-
-* LSP: Signature Help, Folding Ranges, Taxl Annotation completion, Rename
 
 * refactor: Split (Lex)Token and SyntaxToken
   * Id => .Text

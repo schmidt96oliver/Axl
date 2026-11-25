@@ -12,19 +12,21 @@ pub class MutList[T]
     pub static fun WithCapacity(capacity: I32): MutList[T]
     {
         Require(capacity > 0);
-        return MutList[T](_buffer = _Vm.BufferNew[T](capacity), _length = 0);
+        return MutList[T](_buffer = _Vm.BufferNew[T](capacity), 
+                          _length = 0);
     }
 
     fun EnsureCapacity(capacity: I32)
     {
-        Require(_Vm.BufferLength(_buffer) < capacity);
+        let currentCapacity = _Vm.BufferLength(_buffer);
+        if (currentCapacity <= capacity) return;
         
-        var newCapacity = _Vm.BufferLength(_buffer) * 2;
+        var newCapacity = currentCapacity * 2;
         while (newCapacity < capacity)
         { newCapacity = newCapacity * 2; }
 
         let newBuffer = _Vm.BufferNew[T](newCapacity);
-        _Vm.BufferCopy(_buffer, 0, newBuffer, 0, _Vm.BufferLength(_buffer));
+        _Vm.BufferCopy(_buffer, 0, newBuffer, 0, currentCapacity);
         _buffer = newBuffer;
     }
 
