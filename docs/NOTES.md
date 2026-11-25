@@ -16,12 +16,6 @@ const Test: String [  = "Hello"true
 _Vm.BufferAt(Test._utf8, 0) = 0xFFu8;
 ```
 
-```
-//@run
-if (K.A) PrintLine("yes");
-struct K { pub const A: Bool = true; }
-```
-
 
 `const A: Unit = { let a = 1; }`
 

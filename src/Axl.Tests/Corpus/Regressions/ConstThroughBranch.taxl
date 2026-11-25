@@ -1,0 +1,8 @@
+﻿//@run
+//= yes
+
+// Before, I forgot to handle `consteval` in branches, so this left
+// a stray consteval.
+
+if (K.A) PrintLine("yes");
+struct K { pub const A: Bool = true; }

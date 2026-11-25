@@ -88,8 +88,11 @@ public sealed class ConstEvaluator
     private void Evaluate(MutMirFunction mirFunction)
     {
         foreach (var block in mirFunction.BasicBlocks)
+        {
             for (var i = 0; i < block.Instructions.Count; i++)
                 block.ReplaceAt(i, ReplaceInstruction(block.Instructions[i]));
+            block.Terminator = block.Terminator is not null ? ReplaceTerminator(block.Terminator) : null;
+        }
     }
 
     private Instruction ReplaceInstruction(Instruction original) => original switch
@@ -104,6 +107,15 @@ public sealed class ConstEvaluator
             classInit.Target, classInit.FieldValues.ToFrozenDictionary(kvp => kvp.Key, kvp => ReplaceOperand(kvp.Value)), classInit.Syntax),
         Instruction.VmCall vmCall => new Instruction.VmCall(vmCall.Kind, vmCall.Target,
             [.. vmCall.Arguments.Select(ReplaceOperand)], vmCall.Syntax),
+    };
+
+    private Terminator ReplaceTerminator(Terminator original) => original switch
+    {
+        Terminator.Branch branch => new Terminator.Branch(ReplaceOperand(branch.Condition),
+            branch.True, branch.False, branch.Syntax),
+        Terminator.Goto or Terminator.Unreachable or
+            Terminator.Return or Terminator.MissingReturn
+            => original,
     };
 
     private Operand ReplaceOperand(Operand original)
