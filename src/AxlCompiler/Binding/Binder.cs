@@ -960,7 +960,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (bound is not BoundValue value)
             return BindError(syntax, new Diagnostic.NotAValue(bound));
 
-        if (value is BoundError || !CheckValueUsage(value, usage))
+        if (value is BoundError)
+            return value;
+        
+        if (!CheckValueUsage(value, usage))
             return new BoundError(ErrorType, syntax);
 
         return value;
@@ -1680,9 +1683,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
         
         var lookupResult = LookupName(syntax.Token.Identifier, lookupOptions);
-        var bound = BindLookupResult(lookupResult, left: null, syntax);
-            
-        return bound;
+        return BindLookupResult(lookupResult, left: null, syntax);
     }
 
 

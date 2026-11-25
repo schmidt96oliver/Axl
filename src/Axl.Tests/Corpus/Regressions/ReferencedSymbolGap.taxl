@@ -1,0 +1,4 @@
+﻿//@check
+
+let s = "{nope}";     //~error UndefinedName
+let s = "a{nope}";    //~error UndefinedName
