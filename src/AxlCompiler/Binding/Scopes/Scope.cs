@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Binding.Scopes;
@@ -41,6 +42,8 @@ public closed class Scope
     public bool IsStatic => OwnerAsFun?.SelfParameter is null;
 
     public bool IsInsideLoop => (Flags & BindingFlags.InsideLoop) != 0;
+
+    public bool IsOnConst => OwnerAsFun?.Owner is ConstSymbol;
 
 
     

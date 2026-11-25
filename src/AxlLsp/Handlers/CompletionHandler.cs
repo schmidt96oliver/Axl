@@ -272,6 +272,8 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
             return null;
         if (keywordKind is TokenKind.BreakKw or TokenKind.ContinueKw && !IsBreakOrContinueValid(context))
             return null;
+        if (keywordKind is TokenKind.ReturnKw && !IsReturnValid(context))
+            return null;
 
         return new CompletionItem
         {
@@ -313,5 +315,10 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
     {
         var scope = context.Compilation.SemanticModel.TryScopeAtUnmapped(context.SyntaxTree, context.Caret);
         return scope?.IsInsideLoop == true;
+    }
+
+    private static bool IsReturnValid(SyntaxContext context)
+    {
+        return context.TargetToken?.Ancestors().OfType<ConstDeclSyntax>().Any() is not true;
     }
 }

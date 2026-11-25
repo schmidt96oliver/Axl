@@ -3,22 +3,6 @@
 
 # Now
 
-```
-//@run
-const A: I32 = return 1;
-PrintLine(A);
-```
-
-```
-//@run
-const Test: String [  = "Hello"true
-
-_Vm.BufferAt(Test._utf8, 0) = 0xFFu8;
-```
-
-
-`const A: Unit = { let a = 1; }`
-
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`

@@ -902,5 +902,12 @@ public partial record Diagnostic
     }
 
 
-    
+    public sealed record ReturnOnConst(ReturnExprSyntax Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Children.FirstNonTriviaToken().Location];
+
+        /// <inheritdoc />
+        public override string Message => "'return' is not valid on constants.";
+    }
 }

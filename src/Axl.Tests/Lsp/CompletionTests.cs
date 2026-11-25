@@ -303,4 +303,15 @@ public sealed partial class CompletionTests
                 i => i.ShouldNotContain("break"), i => i.ShouldNotContain("continue"));
         }
     }
+
+    [Theory]
+    [InlineData("|", true)]
+    [InlineData("fun A() { | }", true)]
+    [InlineData("const A: I32 = |", false)]
+    [InlineData("const A: I32 = { | }", false)]
+    public void Return(string input, bool available)
+    {
+        if (available) ItemsWithBase(input).ShouldContain("return");
+        else ItemsWithBase(input).ShouldNotContain("return");
+    }
 }

@@ -210,13 +210,21 @@ public sealed class SemanticModel(Compilation compilation)
                         return sourceFunDefinition.Parameters.FirstOrDefault(param => param.NameSyntax.Contains(token));
                     }
 
-                    return TryDeclaredLocalInFunBody(sourceFun, token);
+                    return TryDeclaredLocalInside(sourceFun, token);
                 }
 
                 // Script funs only have a body
                 case FunSymbol { Definition: ScriptFunDefinition } scriptFun:
-                    return TryDeclaredLocalInFunBody(scriptFun, token);
+                    return TryDeclaredLocalInside(scriptFun, token);
 
+                // Constants have an expression
+                case ConstSymbol constSymbol
+                    when constSymbol.Definition.DeclarationSyntax.ValueExpr.Location.Contains(token.Location):
+                {
+                    // The value fun is bound through the symbol, so we must complete the constant.
+                    return TryDeclaredLocalInside(constSymbol, token);
+                }
+                
                 // Anything else (namespace e.g.), we can just search their members.
                 default:
                     symbol = symbol.Members.FirstOrDefault(member => member.DeclarationContains(token.Location));
@@ -227,7 +235,7 @@ public sealed class SemanticModel(Compilation compilation)
         return null;
     }
 
-    private static LocalSymbol? TryDeclaredLocalInFunBody(FunSymbol fun, Token idToken)
+    private static LocalSymbol? TryDeclaredLocalInside(Symbol symbol, Token idToken)
     {
         if ((idToken.Parent is not VarDeclSyntax varDeclSyntax || varDeclSyntax.Name != idToken) &&
             (idToken.Parent is not ForStmtSyntax forStmtSyntax || forStmtSyntax.IterationVariableName != idToken))
@@ -236,7 +244,7 @@ public sealed class SemanticModel(Compilation compilation)
         }
         
         var sideEffects = new BinderSideEffects();
-        fun.Complete(sideEffects);
+        symbol.Complete(sideEffects);
         if (!sideEffects.BoundNodes.TryGetValue(idToken.Parent, out var boundStmts) || boundStmts.Count == 0)
             return null;
 

@@ -1,0 +1,17 @@
+//@build
+// Build to run const evaluation
+
+// Return expressions are rejected on constants, because they have no
+// visible fun to return from. Even though they technically work, its
+// just confusing.
+
+let a = A;
+let b = B;
+let c = C;
+
+const A: I32 = return 1;        //~error ReturnOnConst
+const B: Unit = { return {}; };  //~error ReturnOnConst
+const C: Unit = 
+{ 
+    while (false) return {};       //~error ReturnOnConst
+};   

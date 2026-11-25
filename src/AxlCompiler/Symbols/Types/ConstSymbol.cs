@@ -52,7 +52,7 @@ public sealed class ConstSymbol : Symbol
     {
         get
         {
-            field ??= Definition.ValueFun.WithOwner(Owner);
+            field ??= Definition.ValueFun.WithOwner(this);
             return field;
         }
     }

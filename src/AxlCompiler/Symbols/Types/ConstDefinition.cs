@@ -56,16 +56,9 @@ public sealed class ConstDefinition(
                     throw new CycleException();
                 _isBindingValueFun = true;
 
-                var boundValue = new Binder(enclosingScope.WithOwner(Identity), _sideEffects)
-                    .BindConstInitializer(DeclarationSyntax.ValueExpr);
-                field = new SyntheticFunDefinition(Compilation, name: $"<const init>{Name}", Owner, isPublic: false);
-                field.SetSignature(selfParameter: null, parameters: [], returnType: Type);
-                field.SetBody(new BoundBlock(
-                    [
-                        new BoundReturn(boundValue, isMut: false, Compilation.BaseLibrary.Never)
-                    ],
-                    Compilation.BaseLibrary.Unit));
-
+                field = new Binder(enclosingScope.WithOwner(Identity), _sideEffects)
+                    .BindConstValueFun(DeclarationSyntax.ValueExpr);
+                
                 _isBindingValueFun = false;
             }
 

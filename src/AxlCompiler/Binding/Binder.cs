@@ -514,7 +514,24 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         
         return value;
     }
-    
+
+    public SyntheticFunDefinition BindConstValueFun(ExprSyntax syntax)
+    {
+        if (Scope.Owner is not ConstSymbol constOwner)
+            throw new InvalidOperationException("Const value fun can only be bound on consts.");
+
+        var valueFun = new SyntheticFunDefinition(Scope.Compilation, name: $"<const: {Scope.Owner.Name}>",
+            constOwner, isPublic: false);
+        valueFun.SetSignature(selfParameter: null, parameters: [], returnType: constOwner.Type);
+
+        var binder = EnterFunSignature(valueFun.Identity);
+        var value = binder.BindValue(syntax, ValueUsage.Read);
+        if (!CheckType(value, constOwner.Type))
+            value = new BoundError(ErrorType, syntax);
+
+        valueFun.SetBody(new BoundBlock([new BoundReturn(value, isMut: false, NeverType)], Unit));
+        return valueFun;
+    }
 
     public BoundAnnotation? BindAnnotation(AnnotationSyntax syntax)
     {
@@ -1505,6 +1522,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (Scope.OwnerAsFun is not FunSymbol fun)
             throw new InvalidOperationException("Values can only be bound on fun bodies.");
 
+        if (Scope.IsOnConst)
+        {
+            // Still bind the return value, so that everything gets a bound node.
+            if (syntax.Expr is not null)
+                BindReturnValue(syntax.Expr, syntax.MutKw);
+            SideEffects.ReportError(new Diagnostic.ReturnOnConst(syntax));
+            return new BoundError(ErrorType, syntax);
+        }
+        
         if (syntax.Expr is null)
         {
             if (fun.ReturnType != Unit)
