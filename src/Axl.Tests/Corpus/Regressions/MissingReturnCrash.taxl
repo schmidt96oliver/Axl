@@ -8,4 +8,4 @@
 fun F(c: Bool): I32 
 { if (c) { return 1; } else { return 2; } }
 
-PrintLine(F(true));
+PrintLine("{F(true)}");

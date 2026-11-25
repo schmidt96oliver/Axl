@@ -9,7 +9,7 @@
 
 let evil = Evil.Make();
 evil.GetMut() += evil.SetAndMutRet(2);
-Print(evil.GetMut());
+Print("{evil.GetMut()}");
 
 class Evil
 {

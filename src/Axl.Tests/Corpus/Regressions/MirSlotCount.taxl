@@ -11,4 +11,4 @@ if (false)
     let b = a;
 }
 let c = 2;
-PrintLine(c);
+PrintLine("{c}");

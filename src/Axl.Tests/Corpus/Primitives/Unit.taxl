@@ -11,13 +11,13 @@
 // explicitly through struct initializer. They are all
 // equal.
 
-PrintLine(Unit() == { });
-PrintLine(Impl() == { });
-PrintLine(Annotated() == Unit());
-PrintLine(Impl() == ExplA());
-PrintLine(ExplA() == Unit());
-PrintLine(ExplA() == ExplB());
-PrintLine(ExplB() == Annotated());
+PrintLine("{ Unit() == { } }");
+PrintLine("{ Impl() == { } }");
+PrintLine("{Annotated() == Unit()}");
+PrintLine("{Impl() == ExplA()}");
+PrintLine("{ExplA() == Unit()}");
+PrintLine("{ExplA() == ExplB()}");
+PrintLine("{ExplB() == Annotated()}");
 
 fun Impl() { }
 fun Annotated(): Unit { }

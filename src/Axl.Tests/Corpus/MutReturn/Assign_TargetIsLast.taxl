@@ -9,7 +9,7 @@
 
 var a = 0;
 Set(mut a, 10) = a;
-Print(a);
+Print("{a}");
 
 fun Set(mut a: I32, to: I32): mut I32
 {

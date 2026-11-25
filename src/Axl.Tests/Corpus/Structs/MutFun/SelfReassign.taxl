@@ -5,7 +5,7 @@
 
 var t = Test(X = 0);
 t.Reassign();
-Print(t.X);
+Print("{t.X}");
 
 struct Test 
 {

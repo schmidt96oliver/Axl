@@ -4,5 +4,5 @@
 
 let min = -2147483648;
 
-Print(min + 1);
-Print(min - 1);
+Print("{min + 1}");
+Print("{min - 1}");

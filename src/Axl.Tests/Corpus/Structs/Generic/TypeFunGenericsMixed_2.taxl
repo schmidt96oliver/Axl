@@ -5,11 +5,11 @@ PrintLine(w.Value);
 //= A
 
 let w = Wonder[String].Make[I32](1);
-PrintLine(w.Value);
+PrintLine("{w.Value}");
 //= 1
 
 let w = Wonder[Bool].Make[I32](1);
-PrintLine(w.Value);
+PrintLine("{w.Value}");
 //= 1
 
 struct Wonder[T]

@@ -1,11 +1,11 @@
 ﻿//@run
 
 var b = Box[I32].Make(1);
-PrintLine(b.Get());
+PrintLine("{b.Get()}");
 b.Set(2);
-PrintLine(b.Mut());
+PrintLine("{b.Mut()}");
 b.Mut() = 3;
-PrintLine(b.Get());
+PrintLine("{b.Get()}");
 //= 1
 //= 2
 //= 3
@@ -21,11 +21,11 @@ PrintLine(b.Get());
 //= C
 
 var b = Box[String].MakeI32(1);
-PrintLine(b.Get());
+PrintLine("{b.Get()}");
 b.Set(2);
-PrintLine(b.Mut());
+PrintLine("{b.Mut()}");
 b.Mut() = 3;
-PrintLine(b.Get());
+PrintLine("{b.Get()}");
 //= 1
 //= 2
 //= 3

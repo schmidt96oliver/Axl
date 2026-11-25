@@ -18,7 +18,7 @@ struct Test
 }
 
 var t = Test.Make(0);
-Print(t.Get());
+Print("{t.Get()}");
 t.Set(1);
-Print(t.Get());
-Print(t.Calc());
+Print("{t.Get()}");
+Print("{t.Calc()}");

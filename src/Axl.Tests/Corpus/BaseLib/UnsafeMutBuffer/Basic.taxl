@@ -9,4 +9,4 @@ for (i in 0.._Vm.BufferLength(buffer))
 
 // Print
 for (i in 0.._Vm.BufferLength(buffer))
-    Print(_Vm.BufferAt(buffer, i));
+    Print("{_Vm.BufferAt(buffer, i)}");

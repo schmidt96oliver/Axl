@@ -18,6 +18,6 @@ var t: Test = Test(X = 1);        //~error NotAccessible
 t.X = 10;           //~error NotAccessible
 t.Private();        //~error NotAccessible
 t.MutPrivate();     //~error NotAccessible
-Print(t.X);         //~error NotAccessible
+Print("{t.X}");         //~error NotAccessible
 
 Test.StaticPrivate();       //~error NotAccessible

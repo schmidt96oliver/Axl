@@ -1,17 +1,17 @@
 ﻿//@run
 
-PrintLine(First[I32, I32](1, 2));
-PrintLine(Second[I32, I32](1, 2));
+PrintLine("{First[I32, I32](1, 2)}");
+PrintLine("{Second[I32, I32](1, 2)}");
 //= 1
 //= 2
 
 PrintLine(First[String, I32]("A", 0));
-PrintLine(Second[String, I32]("A", 0));
+PrintLine("{Second[String, I32]("A", 0)}");
 //= A
 //= 0
 
 PrintLine(First[String, Bool]("A", true));
-PrintLine(Second[String, Bool]("A", true));
+PrintLine("{Second[String, Bool]("A", true)}");
 //= A
 //= true
 

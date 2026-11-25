@@ -6,6 +6,6 @@
 // literal together, ignoring anything in between. Now, it only puts
 // them together, if there is nothing between.
 
-PrintLine(- 1.5);
-PrintLine(- // bla
-          2.5);
+PrintLine("{- 1.5}");
+PrintLine("{- // bla
+          2.5}");

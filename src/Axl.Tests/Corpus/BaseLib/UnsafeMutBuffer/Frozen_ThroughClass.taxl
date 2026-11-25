@@ -8,6 +8,6 @@ _Vm.BufferAt(buffer, 0) = Item(Field = 0);
 _Vm.BufferFreeze(buffer);
 
 _Vm.BufferAt(buffer, 0).Field = 1;
-Print(_Vm.BufferAt(buffer, 0).Field);
+Print("{_Vm.BufferAt(buffer, 0).Field}");
 
 class Item { pub Field: I32; }

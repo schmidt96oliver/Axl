@@ -1,7 +1,7 @@
 ﻿//@check
 
 let a: Bool = true;
-Print(a);
+Print("{a}");
   
 A(true, 1, ""); 
 A("", 1, "");       //~error ArgumentTypeMismatch

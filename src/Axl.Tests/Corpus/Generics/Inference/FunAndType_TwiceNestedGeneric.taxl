@@ -5,9 +5,9 @@
 
 let p = Pair(First = 1, Scnd = Pair(First= "X", Scnd=true));
 
-PrintLine(First(p));
+PrintLine("{First(p)}");
 PrintLine(Scnd(p));
-PrintLine(Third(p));
+PrintLine("{Third(p)}");
 
 fun First[A, B, C](a: Pair[A,Pair[B,C]]): A
     = a.First;

@@ -3,7 +3,7 @@
 
 var t = Test(Field = 1);
 Pass(mut Pass(mut t).Field) = 2;
-Print(t.Field);
+Print("{t.Field}");
 
 fun Pass(mut x: Test): mut Test
     = mut x;

@@ -7,10 +7,10 @@ struct Test
 
     pub fun Test(Field: F64)
     {
-        Print(Field);
+        Print("{Field}");
         
         let Field = 1;
-        Print(Field);
+        Print("{Field}");
     }
 }
 

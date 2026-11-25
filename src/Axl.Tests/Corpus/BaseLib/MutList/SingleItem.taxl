@@ -3,4 +3,4 @@
 
 let list = MutList[I32].Empty();
 list.Add(1);
-Print(list.At(0));
+Print("{list.At(0)}");

@@ -1,12 +1,12 @@
 ﻿//@run
 
 let w = Wonder[I32](Value = 1);
-PrintLine(w.Field[String]("X"));
-PrintLine(w.Field[I32](2));
-PrintLine(w.Field[Bool](true));
+PrintLine("{w.Field[String]("X")}");
+PrintLine("{w.Field[I32](2)}");
+PrintLine("{w.Field[Bool](true)}");
 PrintLine(w.Param[String]("X"));
-PrintLine(w.Param[I32](10));
-PrintLine(w.Param[Bool](true));
+PrintLine("{w.Param[I32](10)}");
+PrintLine("{w.Param[Bool](true)}");
 //= 1
 //= 1
 //= 1
@@ -15,12 +15,12 @@ PrintLine(w.Param[Bool](true));
 //= true
 
 let w = Wonder[Bool](Value = false);
-PrintLine(w.Field[String]("X"));
-PrintLine(w.Field[I32](2));
-PrintLine(w.Field[Bool](true));
+PrintLine("{w.Field[String]("X")}");
+PrintLine("{w.Field[I32](2)}");
+PrintLine("{w.Field[Bool](true)}");
 PrintLine(w.Param[String]("X"));
-PrintLine(w.Param[I32](10));
-PrintLine(w.Param[Bool](true));
+PrintLine("{w.Param[I32](10)}");
+PrintLine("{w.Param[Bool](true)}");
 //= false
 //= false
 //= false

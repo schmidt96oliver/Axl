@@ -12,6 +12,6 @@ let b = _Vm.BufferNew[P](1);
 _Vm.BufferCopy(a, 0, b, 0, 1);
 
 _Vm.BufferAt(b, 0).X = 99;
-PrintLine(_Vm.BufferAt(a, 0).X);
+PrintLine("{_Vm.BufferAt(a, 0).X}");
 
 struct P { pub X: I32; }

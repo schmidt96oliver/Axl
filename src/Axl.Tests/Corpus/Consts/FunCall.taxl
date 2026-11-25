@@ -2,8 +2,8 @@
 //= 1
 //= 2
 
-PrintLine(Test.A);
-PrintLine(Test.B);
+PrintLine("{Test.A}");
+PrintLine("{Test.B}");
 
 fun Outer(): I32
 {

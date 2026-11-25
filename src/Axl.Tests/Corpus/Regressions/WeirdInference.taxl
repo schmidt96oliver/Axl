@@ -13,6 +13,6 @@ struct Box[T]
     {  
         let x = Box[T](Value = 1);  //~error TypeMismatch
         let y: I32 = x.Value;
-        PrintLine(y);
+        PrintLine("{y}");
     }
 }

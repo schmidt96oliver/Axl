@@ -4,5 +4,5 @@
 
 let max = 9223372036854775807_i64;
 
-Print(max - 1_i64);
-Print(max + 1_i64);
+Print("{max - 1_i64}");
+Print("{max + 1_i64}");

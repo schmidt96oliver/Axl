@@ -17,7 +17,7 @@ struct Test
 
     pub fun PrintAll()
     {
-        PrintLine(Color.Red.Value);
-        PrintLine(Color.Value);
+        PrintLine("{Color.Red.Value}");
+        PrintLine("{Color.Value}");
     }
 }

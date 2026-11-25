@@ -25,12 +25,12 @@ struct Test
         
         // Access of instance members interpret the left side
         // as the field, rather than the type.
-        PrintLine(Color.Field);
+        PrintLine("{Color.Field}");
         Color.MethodPrint();
          
         // Assignment is on the field as well.
         Color = Color(Field = 2);
-        PrintLine(Color.Field);
+        PrintLine("{Color.Field}");
     }  
     
     pub static fun Static()

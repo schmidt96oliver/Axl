@@ -7,10 +7,10 @@ let item = Item(Field = 1);
 _Vm.BufferAt(buffer, 1) = item;
 
 item.Field = 2;
-PrintLine(_Vm.BufferAt(buffer, 1).Field);
+PrintLine("{_Vm.BufferAt(buffer, 1).Field}");
 
 _Vm.BufferAt(buffer, 1).Field = 3;
-PrintLine(item.Field);
+PrintLine("{item.Field}");
 
 
 class Item { pub Field: I32; }
