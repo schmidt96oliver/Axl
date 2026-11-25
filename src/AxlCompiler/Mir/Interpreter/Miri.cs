@@ -11,8 +11,6 @@ namespace AxlCompiler.Mir.Interpreter;
 
 public sealed class Miri
 {
-    private sealed class PanicException : Exception;
-
     private sealed class OutOfFuelException : Exception;
 
     private sealed class CannotEvaluateConstException : Exception;
@@ -54,8 +52,12 @@ public sealed class Miri
             
             return new MiriResult.Ok(constReturnValue.Value);
         }
-        catch (PanicException)
+        catch (PanicException panic)
         {
+            var utf8 = Encoding.UTF8.GetBytes(panic.Message);
+            context.StdErr.Write("Miri panicked: "u8);
+            context.StdErr.Write(utf8, 0, utf8.Length);
+            context.StdErr.Write("\n"u8);
             return new MiriResult.Panicked();
         }
         catch (OutOfFuelException)
@@ -82,7 +84,7 @@ public sealed class Miri
     {
         if (!_literals.TryGetValue(u8Buffer, out var buffer))
         {
-            buffer = new BufferValue([.. u8Buffer.Array.Cast<object>()]);
+            buffer = new BufferValue([.. u8Buffer.Array.Cast<object>()], isFrozen: true);
             _literals[u8Buffer] = buffer;
         }
 
@@ -112,12 +114,16 @@ public sealed class Miri
         _ => throw new UnreachableException($"Unknown miri value type {miriValue.GetType().Name}.")
     };
 
-    private ConstValue? ToConstValue(BufferValue bufferValue)
+    private static ConstValue? ToConstValue(BufferValue bufferValue)
     {
-        if (!bufferValue.Array.All(e => e is byte))
-            return null;
-
-        return new ConstUnsafeMutBufferU8Value([.. bufferValue.Array.Cast<byte>()]);
+        var array = new byte[bufferValue.ReadOnly.Length];
+        for (var i = 0; i < array.Length; i++)
+        {
+            if (bufferValue.ReadOnly[i] is not byte b)
+                return null;
+            array[i] = b;
+        }
+        return new ConstUnsafeMutBufferU8Value(array);
     }
 
     private ConstValue? ToConstValue(StructValue structValue)
@@ -195,6 +201,9 @@ public sealed class Miri
     {
         // A pointer follows only struct fields after the root. It resets
         // at every class or buffer value.
+
+        if (pointer.Root.IsFrozen)
+            throw new PanicException("Store in frozen memory.");
 
         if (pointer.Path.Length == 0)
         {
@@ -413,26 +422,35 @@ public sealed class Miri
         switch (vmCallKind)
         {
             case VmCallKind.BufferNew:
-                return new BufferValue(new object[(int)args[0]]);
+                return new BufferValue(new object[(int)args[0]], isFrozen: false);
 
+            case VmCallKind.BufferFreeze:
+                ((BufferValue)args[0]).Freeze();
+                return _unitValue;
+            
             case VmCallKind.BufferAt:
-                return new Pointer(new PointerRoot.BufferAt((BufferValue)args[0], (int)args[1]));
+            {
+                var bufferValue = (BufferValue)args[0];
+                return new Pointer(new PointerRoot.BufferAt(bufferValue, (int)args[1]));
+            }
             
             case VmCallKind.BufferLength:
-                return ((BufferValue)args[0]).Array.Length;
+                return ((BufferValue)args[0]).Length;
             
             case VmCallKind.BufferCopy:
             {
                 // pub fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
                 // target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
                 
-                var source = ((BufferValue)args[0]).Array;
+                var source = ((BufferValue)args[0]).ReadOnly;
                 var sourceStart = (int)args[1];
-                var target = ((BufferValue)args[2]).Array;
+
+                var target = ((BufferValue)args[2]).Mutable;
+                
                 var targetStart = (int)args[3];
                 var length = (int)args[4];
 
-                Array.Copy(source, sourceStart, target, targetStart, length);
+                source.Slice(sourceStart, length).CopyTo(target.AsSpan(targetStart, length));
                 for (var i = targetStart; i < targetStart + length; i++)
                     target[i] = Copy(target[i]!);
                 
@@ -443,11 +461,11 @@ public sealed class Miri
             {
                 // fun WriteFile(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
                 var handle = (int)args[0];
-                var axlBuffer = ((BufferValue)args[1]).Array;
+                var axlBuffer = ((BufferValue)args[1]).ReadOnly;
                 var start = (int)args[2];
                 var length = (int)args[3];
 
-                var byteBuffer = axlBuffer[start..(start + length)].Cast<byte>().ToArray();
+                var byteBuffer = CastToByteArray(axlBuffer[start..(start + length)]);
                 
                 try
                 {
@@ -467,10 +485,11 @@ public sealed class Miri
             {
                 // fun ReadFile(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
                 var handle = (int)args[0];
-                var axlBuffer = ((BufferValue)args[1]).Array;
                 var offset = (int)args[2];
                 var length = (int)args[3];
 
+                var target = ((BufferValue)args[1]).Mutable;
+                
                 try
                 {
                     
@@ -479,7 +498,7 @@ public sealed class Miri
                     var read = file.Read(byteBuffer, 0, length);
 
                     for (var i = 0; i < read; i++)
-                        axlBuffer[i + offset] = byteBuffer[i];
+                        target[i + offset] = byteBuffer[i];
                     return read;
                 }
                 catch (IOException)
@@ -495,36 +514,32 @@ public sealed class Miri
             case VmCallKind.Panic:
             {
                 // pub fun _Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
-                var axlBuffer = ((BufferValue)args[0]).Array;
+                var axlBuffer = ((BufferValue)args[0]).ReadOnly;
                 var start = (int)args[1];
                 var length = (int)args[2];
 
-                var utf8Bytes = axlBuffer[start..(start + length)].Cast<byte>().ToArray();
-                _files[2].Write("Miri panicked: "u8);
-                _files[2].Write(utf8Bytes, 0, utf8Bytes.Length);
-                _files[2].Write("\n"u8);
-                
-                throw new PanicException();
+                var utf8Bytes = CastToByteArray(axlBuffer[start..(start + length)]);
+                throw new PanicException(Encoding.UTF8.GetString(utf8Bytes));
             }
 
             case VmCallKind.I32ToUtf8:
             case VmCallKind.I64ToUtf8:
             {
                 var buffer = Encoding.UTF8.GetBytes(args[0].ToString()!);
-                return new BufferValue([.. buffer.Cast<object>()]);
+                return new BufferValue([.. buffer.Cast<object>()], isFrozen: true);
             }
 
             case VmCallKind.F32ToUtf8:
             {
                 var utf16Str = ((float)args[0]).ToString(CultureInfo.InvariantCulture);
                 var buffer = Encoding.UTF8.GetBytes(utf16Str);
-                return new BufferValue([.. buffer.Cast<object>()]);
+                return new BufferValue([.. buffer.Cast<object>()], isFrozen: true);
             }
             case VmCallKind.F64ToUtf8:
             {
                 var utf16Str = ((double)args[0]).ToString(CultureInfo.InvariantCulture);
                 var buffer = Encoding.UTF8.GetBytes(utf16Str);
-                return new BufferValue([.. buffer.Cast<object>()]);
+                return new BufferValue([.. buffer.Cast<object>()], isFrozen: true);
             }
 
             default:
@@ -532,6 +547,14 @@ public sealed class Miri
         }
     }
 
+    private static byte[] CastToByteArray(ReadOnlySpan<object?> span)
+    {
+        var array = new byte[span.Length];
+        for (var i = 0; i < array.Length; i++)
+            array[i] = (byte)span[i]!;
+        return array;
+    }
+    
     private object EvaluateConstEval(Operand.ConstEval constEval)
     {
         if (_context.TryGetConstEvaluation is null)

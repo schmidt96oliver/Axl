@@ -3,18 +3,12 @@
 
 # Now
 
-* Miri: Use const string values directly
-* Miri: ?? `_Vm.BufferFreeze` as a guard
-
 * Accessibility: `_Name` = Visible to compilation. `IsInternal = name "_" || Owner.IsInternal`
   * Taxl: `@internals-visible`
   
 * Remove overloads!!! Keep only `-` by arity
 
 * => Target typed number literals
-
-* Miri optimizations:
-  * 2 args to intrinsic rather than array
 
 ```
 //@run
@@ -33,7 +27,6 @@ PrintLine(list.At(0));
 
 * How to test BaseLib. Test `MutList`, `String`
 
-* ?? MiriValue as union: MiriStackValue, MiriHeapValue
 * ?? `interanl` accessibility via `_Name` and private via something else?
 
 * ?? Remove or rework fun overloads. Where they are used:
@@ -58,6 +51,8 @@ PrintLine(list.At(0));
 * `const A: Unit = { let a = 1; }` crash
 
 # Milestones
+
+**MutString**: Interpolation lowers to that
 
 # Loose Ends
 * Overload resolution specificity

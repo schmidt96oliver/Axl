@@ -1,0 +1,6 @@
+//@run
+//@panic frozen memory
+
+const Test: String = "Hello";
+
+_Vm.BufferAt(Test._utf8, 0) = 0xFFu8;

@@ -1,0 +1,7 @@
+//@run
+//= 1 2 3
+//@panic frozen memory
+
+let a = "{1} 2 {3}";
+Print(a);
+_Vm.BufferAt(a._utf8, 0) = 0xAAu8;

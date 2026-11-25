@@ -5,7 +5,7 @@ namespace AxlCompiler.Mir.Interpreter;
 
 /// <summary>
 /// A pointer is a root plus the struct fields to follow. Conceptually, this
-/// represents root + offset. It is the closes thing to pointers we can get in C#.
+/// represents root + offset. It is the closest thing to pointers we can get in C#.
 /// </summary>
 public sealed class Pointer(PointerRoot root)
 {

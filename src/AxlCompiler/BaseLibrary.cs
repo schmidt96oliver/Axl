@@ -67,6 +67,7 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base._Vm.BufferAt[T]"] = Intrinsic.BufferAt,
         ["Base._Vm.BufferLength[T]"] = Intrinsic.BufferLength,
         ["Base._Vm.BufferCopy[T]"] = Intrinsic.BufferCopy,
+        ["Base._Vm.BufferFreeze[T]"] = Intrinsic.BufferFreeze,
         
         ["Base._Vm.WriteFile"] = Intrinsic.WriteFile,
         ["Base._Vm.ReadFile"] = Intrinsic.ReadFile,

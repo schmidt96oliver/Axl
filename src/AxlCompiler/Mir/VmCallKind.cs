@@ -15,6 +15,7 @@ public enum VmCallKind
     BufferAt,
     BufferLength,
     BufferCopy,
+    BufferFreeze,
     WriteFile,
     ReadFile,
 }
@@ -36,6 +37,7 @@ public static class VmCallExtensions
             Intrinsic.BufferAt => VmCallKind.BufferAt,
             Intrinsic.BufferLength => VmCallKind.BufferLength,
             Intrinsic.BufferCopy => VmCallKind.BufferCopy,
+            Intrinsic.BufferFreeze => VmCallKind.BufferFreeze,
 
             Intrinsic.WriteFile => VmCallKind.WriteFile,
             Intrinsic.ReadFile => VmCallKind.ReadFile,

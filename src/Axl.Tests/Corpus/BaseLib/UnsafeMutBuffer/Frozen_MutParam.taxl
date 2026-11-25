@@ -1,0 +1,14 @@
+//@run
+//@panic frozen memory
+
+let b = _Vm.BufferNew[P](1);
+_Vm.BufferAt(b, 0) = P(X = 1);
+F(mut _Vm.BufferAt(b, 0), b);
+
+fun F(mut p: P, b: _Vm.UnsafeMutBuffer[P])
+{
+    _Vm.BufferFreeze(b);
+    p.X = 2;
+}
+
+struct P { pub X: I32; }

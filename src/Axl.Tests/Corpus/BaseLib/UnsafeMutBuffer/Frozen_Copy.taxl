@@ -1,0 +1,10 @@
+//@run
+//@panic frozen memory
+
+let frozen = _Vm.BufferNew[I32](1);
+_Vm.BufferFreeze(frozen);
+
+let source = _Vm.BufferNew[I32](1);
+_Vm.BufferAt(source, 0) = 1;
+
+_Vm.BufferCopy(source, 0, frozen, 0, 1);

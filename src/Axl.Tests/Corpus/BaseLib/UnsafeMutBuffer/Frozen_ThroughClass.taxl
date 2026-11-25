@@ -1,0 +1,13 @@
+//@run
+//= 1
+
+// A class through a frozen buffer can be mutated normally.
+
+let buffer = _Vm.BufferNew[Item](1);
+_Vm.BufferAt(buffer, 0) = Item(Field = 0);
+_Vm.BufferFreeze(buffer);
+
+_Vm.BufferAt(buffer, 0).Field = 1;
+Print(_Vm.BufferAt(buffer, 0).Field);
+
+class Item { pub Field: I32; }

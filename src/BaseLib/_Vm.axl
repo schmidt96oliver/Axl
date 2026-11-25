@@ -42,3 +42,6 @@ pub fun BufferLength[T](buffer: UnsafeMutBuffer[T]): I32;
 @Intrinsic
 pub fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
     target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
+
+@Intrinsic
+pub fun BufferFreeze[T](buffer: UnsafeMutBuffer[T]);

@@ -1,0 +1,4 @@
+//@run
+//@panic frozen memory
+
+_Vm.BufferAt(1.0.ToString()._utf8, 0) = 0xAAu8;

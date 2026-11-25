@@ -9,6 +9,7 @@ public enum Intrinsic
     BufferAt,
     BufferLength,
     BufferCopy,
+    BufferFreeze,
     WriteFile,
     ReadFile,
     

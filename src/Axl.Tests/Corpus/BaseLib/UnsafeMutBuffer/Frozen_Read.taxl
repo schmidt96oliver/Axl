@@ -1,0 +1,6 @@
+//@run
+//@panic frozen memory
+
+let frozen = _Vm.BufferNew[U8](1);
+_Vm.BufferFreeze(frozen);
+_Vm.ReadFile(0, frozen, 0, 1);

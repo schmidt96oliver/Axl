@@ -34,6 +34,7 @@ pub struct String
 
         _Vm.BufferCopy(_utf8, 0, concatBuffer, 0, thisLength);
         _Vm.BufferCopy(right._utf8, 0, concatBuffer, thisLength, rightLength);
+        _Vm.BufferFreeze(concatBuffer);
 
         return String(_utf8 = concatBuffer);
     }

@@ -7,7 +7,7 @@ public sealed class Frame(int capacity) : IDisposable
 
     public object Read(Place.Local local)
     {
-        Guard.MustBe(_alive);
+        Guard.IsState(_alive);
         return _localValues[local.Id.Value] ?? throw new InvalidOperationException(
             $"Local {local.Id} has not been assigned before read.");
     }
