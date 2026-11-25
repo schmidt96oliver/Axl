@@ -17,13 +17,13 @@ public sealed class Miri
 
     private sealed class CannotEvaluateConstException : Exception;
 
-    
     private readonly MirProgram _program;
     private readonly MiriContext _context;
-    private int? _fuel;
 
+    private readonly Dictionary<ConstUnsafeMutBufferU8Value, BufferValue> _literals = [];
     private readonly List<Stream> _files = [];
     private readonly StructValue _unitValue;
+    private int? _fuel;
 
     private Miri(MirProgram program, MiriContext context)
     {
@@ -74,9 +74,20 @@ public sealed class Miri
     private object ToMiriValue(ConstValue constValue) => constValue switch
     {
         ConstStructValue constStructValue => ToMiriValue(constStructValue),
-        ConstUnsafeMutBufferU8Value u8Buffer => new BufferValue([.. u8Buffer.Array.Cast<object>()]),
+        ConstUnsafeMutBufferU8Value u8Buffer => ToMiriValue(u8Buffer),
         bool or double or float or byte or int or long  => constValue.Value,
     };
+
+    private BufferValue ToMiriValue(ConstUnsafeMutBufferU8Value u8Buffer)
+    {
+        if (!_literals.TryGetValue(u8Buffer, out var buffer))
+        {
+            buffer = new BufferValue([.. u8Buffer.Array.Cast<object>()]);
+            _literals[u8Buffer] = buffer;
+        }
+
+        return buffer;
+    }
  
     private StructValue ToMiriValue(ConstStructValue constStruct)
     {
