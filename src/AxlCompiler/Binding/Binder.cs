@@ -153,14 +153,20 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (!Scope.IsAccessible(symbol)) 
             return LookupViability.NotAccessible;
 
-        if (options is LookupOptions.OnlyType && symbol is not TypeSymbol)
-            return LookupViability.WrongKind;
-        if (options is LookupOptions.MustBeCallable && symbol is not (TypeSymbol or FunSymbol))
-            return LookupViability.WrongKind;
-        if (options is LookupOptions.OnlyNamespace && symbol is not NamespaceSymbol)
-            return LookupViability.WrongKind;
+        return options switch
+        {
+            LookupOptions.Any => LookupViability.Viable,
 
-        return LookupViability.Viable;
+            LookupOptions.OnlyType 
+                => symbol is TypeSymbol ? LookupViability.Viable : LookupViability.WrongKind,
+            LookupOptions.OnlyNamespace 
+                => symbol is NamespaceSymbol ? LookupViability.Viable : LookupViability.WrongKind,
+            LookupOptions.OnlyTypeOrNamespace
+                => symbol is TypeSymbol or NamespaceSymbol ? LookupViability.Viable : LookupViability.WrongKind,
+            
+            LookupOptions.OnlyCallable 
+                => symbol is TypeSymbol or FunSymbol ? LookupViability.Viable : LookupViability.WrongKind,
+        };
     }
 
     public LookupResult LookupName(string name, LookupOptions options)
@@ -366,7 +372,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (boundExpr is not BoundNamespaceRef nsRef)
         {
             if (boundExpr is not BoundError)
-                SideEffects.ReportError(new Diagnostic.NotANamespace(boundExpr));
+            {
+                // Nothing really lands here but if so, these would be values, because
+                // name and member lookup checks the lookup options.
+                SideEffects.ReportError(new Diagnostic.NotANamespace([], syntax));
+            }
             return null;
         }
 
@@ -1019,7 +1029,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (typeRef is null)
         {
             if (bound is not BoundError)
-                SideEffects.ReportError(new Diagnostic.NotAType(bound));
+            {
+                // Only values land here, because normal name and member lookups
+                // check the lookup options and return an error.
+                SideEffects.ReportError(new Diagnostic.NotAType([], syntax));
+            }
             return new BoundTypeRef(ErrorType, [], syntax);
         }
 
@@ -1578,6 +1592,19 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundLookupError([.. result.Symbols], UnresolvedSymbolReason.NotFound, ErrorType, syntax);
         }
 
+        if (result.Viability is LookupViability.WrongKind)
+        {
+            SideEffects.ReportError(result.Options switch
+            {
+                LookupOptions.OnlyCallable => new Diagnostic.CannotCall(syntax),
+                LookupOptions.OnlyType => new Diagnostic.NotAType(result.Symbols, syntax),
+                LookupOptions.OnlyNamespace => new Diagnostic.NotANamespace(result.Symbols, syntax),
+                LookupOptions.OnlyTypeOrNamespace => new Diagnostic.NotATypeOrNamespace(result.Symbols, syntax),
+                LookupOptions.Any => throw new UnreachableException()
+            });
+            return new BoundLookupError([.. result.Symbols], UnresolvedSymbolReason.NotUsable, ErrorType, syntax);
+        }
+        
         Debug.Assert(result.Symbols.Length >= 1);
 
         if (result.Viability is LookupViability.NotAccessible)
@@ -1611,20 +1638,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             FunSymbol => throw new UnreachableException("Handled above"),
         };
 
-        if (result.Viability is LookupViability.WrongKind && boundSymbol is not BoundError)
-        {
-            Diagnostic.Error error = result.Options switch
-            {
-                LookupOptions.MustBeCallable => new Diagnostic.CannotCall(boundSymbol),
-                LookupOptions.OnlyType => new Diagnostic.NotAType(boundSymbol),
-                LookupOptions.OnlyNamespace => new Diagnostic.NotANamespace(boundSymbol),
-                _ => throw new UnreachableException(
-                    $"{nameof(LookupOptions)}.{result.Options} is unknown to {nameof(BindLookupResult)}")
-            };
-            SideEffects.ReportError(error);
-            return new BoundLookupError([.. result.Symbols], UnresolvedSymbolReason.NotUsable, ErrorType, syntax);
-        }
-        
         return boundSymbol;
     }
     
@@ -1649,7 +1662,20 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundNode BindMemberAccess(MemberAccessExprSyntax syntax, LookupOptions options)
     {
-        var left = BindMemberAccessLeftSide(syntax);
+        // Pass the lookup options on so only valid things can come out. Mainly, this
+        // is to prevent nasty cycles where values get on the left side of a member
+        // access in type position. Like in `const A: A.Something`.
+        var left = BindMemberAccessLeftSide(syntax, options switch
+        {
+            LookupOptions.Any or LookupOptions.OnlyCallable
+                => LookupOptions.Any,
+            
+            LookupOptions.OnlyType or LookupOptions.OnlyTypeOrNamespace 
+                => LookupOptions.OnlyTypeOrNamespace,
+            
+            LookupOptions.OnlyNamespace 
+                => LookupOptions.OnlyNamespace,
+        });
         if (left is BoundError)
             return new BoundLookupError([], UnresolvedSymbolReason.NotFound, ErrorType, syntax);
 
@@ -1678,9 +1704,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return BindLookupResult(lookupResult, left, syntax);
     }
 
-    private BoundNode BindMemberAccessLeftSide(MemberAccessExprSyntax syntax)
+    private BoundNode BindMemberAccessLeftSide(MemberAccessExprSyntax syntax, LookupOptions lookupOptions)
     {
-        var left = BindExpr(syntax.Left, LookupOptions.Any);
+        var left = BindExpr(syntax.Left, lookupOptions);
 
         return left switch
         {
@@ -1722,17 +1748,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundNode BindFieldAccess(FieldSymbol field, BoundNode? receiver, ExprSyntax syntax)
     {
-        // We must not check the type, if we are currently binding the type of
-        // this field. So skip it if so.
-        var isBindingThisField = syntax.SelfAndAncestors().FirstOfTypeOrNull<FieldDeclSyntax>()
-            is { } fieldSyntax && field.DeclaringSyntax.Contains(fieldSyntax);
-        
         var nameSyntax = syntax as NameRefSyntax ?? ((MemberAccessExprSyntax)syntax).Member;
 
         // A field name could still be interpreted as a type ref if
         // the field is named after its type.
         BoundTypeRef? asTypeRef = null;
-        if (!isBindingThisField && nameSyntax.Text.SequenceEqual(field.Type.Name))
+        if (nameSyntax.Text.SequenceEqual(field.Type.Name))
         {
             // Try to bind it as type as well.
             var typeLookup = LookupName(nameSyntax.Text.ToString(), LookupOptions.OnlyType);
@@ -2175,7 +2196,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundValue BindCall(CallExprSyntax syntax)
     {
-        var callee = BindExpr(syntax.Callee, LookupOptions.MustBeCallable);
+        var callee = BindExpr(syntax.Callee, LookupOptions.OnlyCallable);
         
         var arguments = syntax.ArgList.Arguments.Select(BindArgument).ToImmutableArray();
         
@@ -2195,7 +2216,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundError(ErrorType, syntax);
         
         if (callee is not BoundFunGroup calleeFunGroup)
-            return BindError(syntax, new Diagnostic.CannotCall(callee));
+            return BindError(syntax, new Diagnostic.CannotCall(callee.Syntax!));
 
         return BindFunCall(new CallSite(calleeFunGroup, arguments, syntax));
     }

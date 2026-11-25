@@ -19,4 +19,4 @@ struct Test
 let f = Test.Field;     //~error InstanceMemberThroughType
 Test.Method();          //~error InstanceMemberThroughType
 
-fun Foo(a: Test.Field) { }      //~error InstanceMemberThroughType
+fun Foo(a: Test.Field) { }      //~error NotAType

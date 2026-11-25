@@ -1,0 +1,33 @@
+﻿//@check
+
+// All of those once crashed the compiler, because it would look up the type on
+// the left side and run into a cycle error. Now, lookup options are passed into
+// the left side of member binding :).
+
+const Fail1: Fail1.B = 1;       //~error NotATypeOrNamespace
+
+struct Test 
+{ pub Fail2: Fail2.A; }         //~error NotATypeOrNamespace
+
+const Fail3_A: Fail3_B.X = 1;   //~error NotATypeOrNamespace
+const Fail3_B: Fail3_A.X = 1;   //~error NotATypeOrNamespace
+
+struct S1 
+{ 
+    Fail4_A: Fail4_B;           //~error NotAType
+    Fail4_B: Fail4_A;           //~error NotAType
+} 
+
+const Fail5: S2 = S2(F = 1); 
+struct S2 
+{ pub F: Fail5.F.X; }           //~error NotATypeOrNamespace
+
+struct S3 {
+    Color: Color;               //~error NotAType
+}
+
+//---
+namespace N;
+using N.Fail6.X;                //~error NotANamespace
+
+pub const Fail6: I32 = 1;

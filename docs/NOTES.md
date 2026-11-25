@@ -22,18 +22,12 @@ if (K.A) PrintLine("yes");
 struct K { pub const A: Bool = true; }
 ```
 
-```
-//@run
-const A: A.B = 1;
-```
 
 `const A: Unit = { let a = 1; }`
 
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`
-
-* ?? BindLookupResult: Report WrongKind error before anything else; remove isThisField in BindFieldAccess
 
 * Mir: Validator
   * Phase.Monomorphized: Check that everything is concrete. No TypeParams

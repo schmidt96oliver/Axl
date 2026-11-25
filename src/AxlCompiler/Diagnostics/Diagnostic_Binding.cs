@@ -217,18 +217,11 @@ public partial record Diagnostic
             => number == 1 ? "1 was" : $"{number} were";
     }
     
-    public sealed record CannotCall(BoundNode BoundCallee) : Error
+    public sealed record CannotCall(SyntaxNode Syntax) : Error
     {
-        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(BoundCallee.Syntax!)];
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
 
-        public override string Message => BoundCallee switch
-        {
-            BoundValue value => $"A value of type ‘{value.Type.FullName}‘ cannot be called.",
-            
-            IBoundSymbolRef symbolRef => $"{symbolRef.Symbol.ShortDisplayText.Capitalize()} cannot be called.",
-            BoundFunGroup => "A fun group cannot be called.",
-            BoundStmt => "A statement cannot be called.",
-        };
+        public override string Message => $"'{Syntax.Text}' cannot be called.";
     }
 
     public sealed record InvalidNumber(TypeSymbol TargetType, SyntaxNode Syntax) : Error
@@ -344,34 +337,31 @@ public partial record Diagnostic
         };
     }
 
-    public sealed record NotAType(BoundNode BoundNode) : Error
+    public sealed record NotAType(ImmutableArray<Symbol> Candidates, SyntaxNode Syntax) : Error
     {
-        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(BoundNode.Syntax!)];
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
 
-        public override string Message => BoundNode switch
-        {
-            BoundValue value => $"Expected a type, but got value of type ‘{value.Type.FullName}‘.",
-            IBoundSymbolRef symbolRef => $"Expected a type, but got {symbolRef.Symbol.ShortDisplayText}.",
-            BoundFunGroup funGroup => $"Expected a type, but got fun ‘{funGroup.Candidates[0].FullNameWithoutOwnTypeArgs}‘.",
-            
-            BoundStmt => "Expected a type, but got a statement.",
-        };
+        public override string Message => Candidates.Length >= 1
+            ? $"{Candidates[0].ShortDisplayText.Capitalize()} is not a type."
+            : "Expected a type, got a value.";
+    }
 
+    public sealed record NotANamespace(ImmutableArray<Symbol> Candidates, SyntaxNode Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
+
+        public override string Message => Candidates.Length >= 1
+            ? $"{Candidates[0].ShortDisplayText.Capitalize()} is not a namespace."
+            : "Expected a namespace, got a value.";
     }
     
-    public sealed record NotANamespace(BoundNode BoundNode) : Error
+    public sealed record NotATypeOrNamespace(ImmutableArray<Symbol> Candidates, SyntaxNode Syntax) : Error
     {
-        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(BoundNode.Syntax!)];
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
 
-        public override string Message => BoundNode switch
-        {
-            BoundValue value => $"Expected a namespace, but got value of type ‘{value.Type.FullName}‘.",
-            IBoundSymbolRef symbolRef => $"Expected a namespace, but got {symbolRef.Symbol.ShortDisplayText}.",
-            BoundFunGroup => "Expected a namespace, but got a groups of funs.",
-            
-            BoundStmt => "Expected a namespace, but got a statement.",
-        };
-
+        public override string Message => Candidates.Length >= 1
+            ? $"{Candidates[0].ShortDisplayText.Capitalize()} is not a type or namespace."
+            : "Expected a type or namespace, got a value.";
     }
 
     public sealed record AlreadyDeclared(ImmutableArray<Symbol> OffendingSymbols) : Error
