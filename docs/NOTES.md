@@ -41,7 +41,6 @@
 
 # Loose Ends
 * Mut exclusivity check
-* RecursiveStructLayout: Only check type args/fields that store by value
 
 * SemanticModel and Scopes:
   * Record (Scope, LookupOptions) from Binder and removed Completion Probe

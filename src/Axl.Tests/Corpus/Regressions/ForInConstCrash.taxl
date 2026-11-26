@@ -1,0 +1,7 @@
+//@build
+
+// I forgot to remove a debug assert that for stmts
+// are only bound on fun bodies. Which is not true here.
+
+const A: Unit = { for (i in 1..2) { }  };
+let a = A;

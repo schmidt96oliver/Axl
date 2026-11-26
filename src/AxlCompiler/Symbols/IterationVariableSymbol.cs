@@ -5,7 +5,7 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class IterationVariableSymbol(FunSymbol owner, TypeSymbol type, ForStmtSyntax syntax)
+public sealed class IterationVariableSymbol(Symbol owner, TypeSymbol type, ForStmtSyntax syntax)
     : LocalSymbol(syntax.IterationVariableName.Text.ToString(), owner)
 {
     /// <inheritdoc />

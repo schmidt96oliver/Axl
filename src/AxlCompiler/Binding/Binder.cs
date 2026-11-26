@@ -836,7 +836,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             : ErrorType;
         
         var iterationVariable = new IterationVariableSymbol(
-            Scope.OwnerAsFun ?? throw new InvalidOperationException("For stmts can only be bound on fun bodies."),
+            Scope.Owner,
             type: iterationItemType,
             syntax);
 
