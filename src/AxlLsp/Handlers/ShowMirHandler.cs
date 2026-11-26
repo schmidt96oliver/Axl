@@ -1,5 +1,4 @@
-﻿using AxlCompiler.Binding.BoundTree;
-using AxlCompiler.Diagnostics;
+﻿using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 using AxlLsp.Projects;
@@ -38,8 +37,8 @@ public class ShowMirHandler : IShowMirHandler
     }
 
     private static string? LoweredMirAt(ProjectLocation location) =>
-        LowerableFunAt(location) is { } lowerableFun
-            ? location.Compilation.GetLoweredFunBody(lowerableFun.Definition).MirFunction.Print()
+        location.Compilation.SemanticModel.BodyAt(location.Location) is { } body
+            ? location.Compilation.LoweredBodyFor(body).MirFunction.Print()
             : null;
 
     private static string? BuiltMirAt(ProjectLocation location)
@@ -70,18 +69,6 @@ public class ShowMirHandler : IShowMirHandler
         }
     }
 
-    public static FunSymbol? LowerableFunAt(ProjectLocation location)
-    {
-        var enclosingSymbol = location.Compilation.SemanticModel.EnclosingSymbolAt(location.Location);
-        return enclosingSymbol switch
-        {
-            ScriptSymbol script => script.Fun,
-            FunSymbol { Definition.Body: BoundBlock } fun => fun,
-            ConstSymbol @const => @const.ValueFun,
-            _ => null
-        };
-    }
-    
     public static ScriptSymbol? BuildableScriptAt(ProjectLocation location)
         =>  location.Compilation.SemanticModel.EnclosingSymbolAt(location.Location) as ScriptSymbol;
          

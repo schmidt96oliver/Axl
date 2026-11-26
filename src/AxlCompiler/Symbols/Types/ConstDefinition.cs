@@ -16,7 +16,7 @@ public sealed class ConstDefinition(
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingType = false;
-    private bool _isBindingValueFun = false;
+    private bool _isBindingValue = false;
 
     public ConstDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
@@ -46,31 +46,31 @@ public sealed class ConstDefinition(
         }
     }
 
-    public SyntheticFunDefinition ValueFun
+    public BoundValue BoundValue
     {
         get
         {
             if (field is null)
             {
-                if (_isBindingValueFun)
+                if (_isBindingValue)
                     throw new CycleException();
-                _isBindingValueFun = true;
+                _isBindingValue = true;
 
                 field = new Binder(enclosingScope.WithOwner(Identity), _sideEffects)
-                    .BindConstValueFun(DeclarationSyntax.ValueExpr);
-                
-                _isBindingValueFun = false;
+                    .BindConstValue(DeclarationSyntax.ValueExpr);
+
+                _isBindingValue = false;
             }
 
             return field;
         }
     }
-
+    
     /// <inheritdoc />
     public override void Complete(BinderSideEffects sideEffects)
     {
         _ = Type;
-        _ = ValueFun;
+        _ = BoundValue;
         sideEffects.MergeWith(_sideEffects);
     }
 

@@ -89,7 +89,7 @@ public partial record Diagnostic
                     PlaceKind.ReadOnlyPlace => value.PlaceRoot switch
                     {
                         BoundLocal { Local: ParameterSymbol { IsSelf: true } selfParameter } 
-                            => selfParameter.Owner.Owner switch
+                            => selfParameter.Owner?.Owner switch
                             {
                                 NamedTypeSymbol { Definition: var definition } => definition switch
                                 {
@@ -903,7 +903,7 @@ public partial record Diagnostic
     }
 
 
-    public sealed record ReturnOnConst(ReturnExprSyntax Syntax) : Error
+    public sealed record ReturnOutsideFun(ReturnExprSyntax Syntax) : Error
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [Syntax.Children.FirstNonTriviaToken().Location];

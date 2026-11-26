@@ -9,9 +9,9 @@ let a = A;
 let b = B;
 let c = C;
 
-const A: I32 = return 1;        //~error ReturnOnConst
-const B: Unit = { return {}; };  //~error ReturnOnConst
+const A: I32 = return 1;        //~error ReturnOutsideFun
+const B: Unit = { return {}; };  //~error ReturnOutsideFun
 const C: Unit = 
 { 
-    while (false) return {};       //~error ReturnOnConst
+    while (false) return {};       //~error ReturnOutsideFun
 };   

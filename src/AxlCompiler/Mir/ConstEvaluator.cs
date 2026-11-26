@@ -1,6 +1,5 @@
 ﻿using System.Collections.Frozen;
 using System.Diagnostics;
-using System.Text;
 using AxlCompiler.Binding;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Interpreter;
@@ -56,7 +55,7 @@ public sealed class ConstEvaluator
             stderr,
             Fuel: 1000, 
             EvaluateConst);
-        var result = Miri.Run(_program.GetMirFunction(symbol.ValueFun), _program, miriContext);
+        var result = Miri.Run(_program.GetMirFunction(symbol), _program, miriContext);
         
         // If result is cannot evaluate const, that means we have already reported an 
         // error, because we handed it null for a const.

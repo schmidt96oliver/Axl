@@ -43,8 +43,6 @@ public closed class Scope
 
     public bool IsInsideLoop => (Flags & BindingFlags.InsideLoop) != 0;
 
-    public bool IsOnConst => OwnerAsFun?.Owner is ConstSymbol;
-
 
     
     protected Scope(Scope enclosingScope, Symbol? owner = null, BindingFlags? flags = null)

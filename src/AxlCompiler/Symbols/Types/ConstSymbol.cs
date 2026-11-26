@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
+using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Symbols;
@@ -48,14 +49,8 @@ public sealed class ConstSymbol : Symbol
         }
     }
 
-    public FunSymbol ValueFun
-    {
-        get
-        {
-            field ??= Definition.ValueFun.WithOwner(this);
-            return field;
-        }
-    }
+    // Value is specialized during monomorphization.
+    public BoundValue BoundValue => Definition.BoundValue;
 
     public override ConstSymbol Substitute(TypeMap map)
         => Definition.Specialize(Owner.Substitute(map), []);

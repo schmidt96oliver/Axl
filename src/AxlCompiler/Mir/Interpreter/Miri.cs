@@ -558,7 +558,7 @@ public sealed class Miri
     private object EvaluateConstEval(Operand.ConstEval constEval)
     {
         if (_context.TryGetConstEvaluation is null)
-            return Call(_program.GetMirFunction(constEval.ConstSymbol.ValueFun), []);
+            return Call(_program.GetMirFunction(constEval.ConstSymbol), []);
         
         if (_context.TryGetConstEvaluation(constEval.ConstSymbol) is { } eval)
             return ToMiriValue(eval);

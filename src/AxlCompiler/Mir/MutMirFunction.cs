@@ -1,5 +1,6 @@
 ﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
+using AxlCompiler.Binding;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Analysis;
 using AxlCompiler.Symbols;
@@ -78,9 +79,10 @@ public sealed class MutMirFunction
     /// <summary>
     /// Runs all checks that produce diagnostics.
     /// </summary>
-    public void Analyze(FunDefinition funDefinition, DiagnosticBag diagnosticBag)
+    public void Analyze(BodyOwner body, DiagnosticBag diagnosticBag)
     {
-        ReturnCheck.Check(funDefinition, this, diagnosticBag);
+        if (body is FunSymbol { Definition: var fun })
+            ReturnCheck.Check(fun, this, diagnosticBag);
     }
     
 

@@ -2,11 +2,9 @@
 
 namespace AxlCompiler.Symbols;
 
-public closed class LocalSymbol(string name, FunSymbol owner)
+public closed class LocalSymbol(string name, Symbol owner)
     : Symbol(owner.Compilation, name, owner)
 {
-    public override FunSymbol Owner => owner;
-    
     public abstract PlaceKind PlaceKind { get; }
     
     public abstract TypeSymbol Type { get; }

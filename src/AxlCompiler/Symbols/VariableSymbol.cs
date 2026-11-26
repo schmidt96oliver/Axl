@@ -13,7 +13,7 @@ public enum VariableKind
     Var,
 }
 
-public class VariableSymbol(string name, FunSymbol owner, VariableKind kind, TypeSymbol type, VarDeclSyntax declarationSyntax)
+public class VariableSymbol(string name, Symbol owner, VariableKind kind, TypeSymbol type, VarDeclSyntax declarationSyntax)
     : LocalSymbol(name, owner)
 {
     public VariableKind Kind { get; } = kind;

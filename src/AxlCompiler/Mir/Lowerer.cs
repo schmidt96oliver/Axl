@@ -11,17 +11,16 @@ namespace AxlCompiler.Mir;
 public class Lowerer
 {
     private readonly MutMirFunction _mirFun;
-    private readonly FunDefinition _funDefinition;
+    private readonly BaseLibrary _baseLibrary;
     
     private MutBasicBlock? _currentBlock;
     private readonly Dictionary<LocalSymbol, Place.Local> _locals = [];
-    private readonly Dictionary<TypeSymbol, RefTypeSymbol> _refTypeSymbols = [];
     private readonly Stack<(MutBasicBlock Break, MutBasicBlock Continue)> _loopLabels = [];
 
-    private TypeSymbol Unit => _funDefinition.Compilation.BaseLibrary.Unit;
-    private TypeSymbol Never => _funDefinition.Compilation.BaseLibrary.Never;
-    private TypeSymbol Error => _funDefinition.Compilation.BaseLibrary.Error;
-    private TypeSymbol Bool => _funDefinition.Compilation.BaseLibrary.Bool;
+    private TypeSymbol Unit => _baseLibrary.Unit;
+    private TypeSymbol Never => _baseLibrary.Never;
+    private TypeSymbol Error => _baseLibrary.Error;
+    private TypeSymbol Bool => _baseLibrary.Bool;
 
     private ConstStructValue UnitValue
     {
@@ -32,55 +31,59 @@ public class Lowerer
         }
     }
 
-    private Lowerer(FunDefinition funDefinition)
+    private Lowerer(BodyOwner body)
     {
-        _funDefinition = funDefinition;
+        _baseLibrary = body.Compilation.BaseLibrary;
+        _mirFun = body switch
+        {
+            FunSymbol fun => MakeMirFun(fun.Definition),
+            ConstSymbol @const => MakeMirFun(@const.Definition),
+        };
         
+        _currentBlock = _mirFun.Entry;
+    }
+
+    public static MutMirFunction Lower(BodyOwner bodyOwner)
+    {
+        var lowerer = new Lowerer(bodyOwner);
+
+        _ = bodyOwner switch
+        {
+            ConstSymbol @const => lowerer.LowerConst(@const.Definition),
+            FunSymbol fun => lowerer.LowerFun(fun.Definition),
+        };
+
+        Janitor.Clean(lowerer._mirFun);
+        return lowerer._mirFun;
+    }
+
+    private MutMirFunction MakeMirFun(FunDefinition fun)
+    {
         var returnPlace = new Place.Local(new LocalId(0), LocalKind.Return,
-            funDefinition.IsReturnMut ? GetRefType(funDefinition.ReturnType) : funDefinition.ReturnType);
+            fun.IsReturnMut ? new RefTypeSymbol(fun.ReturnType) : fun.ReturnType);
         var nextLocal = 1;
         var paramPlaces = ImmutableArray.CreateBuilder<Place.Local>();
-        foreach (var param in funDefinition.SelfAndParameters)
+        foreach (var param in fun.SelfAndParameters)
         {
             var local = new Place.Local(new LocalId(nextLocal++),
                 LocalKind.Parameter,
                 param.IsMut
-                    ? GetRefType(param.Type)
+                    ? new RefTypeSymbol(param.Type)
                     : param.Type,
                 param.DeclarationSyntax
             );
             _locals[param] = local;
             paramPlaces.Add(local);
         }
-        
-        _mirFun = new MutMirFunction(funDefinition.Identity.FullInternalName, returnPlace, paramPlaces.DrainToImmutable());
-        _currentBlock = _mirFun.Entry;
+
+        return new MutMirFunction(MirFacts.MirFunName(fun.Identity), returnPlace, paramPlaces.DrainToImmutable());
     }
 
-    public static MutMirFunction Lower(FunDefinition fun, Compilation compilation)
+    private MutMirFunction MakeMirFun(ConstDefinition @const)
     {
-        if (fun.Body is not BoundBlock body)
-            throw new ArgumentException("Cannot lower funs without blocks.", nameof(fun));
-
-        var lowerer = new Lowerer(fun);
-        lowerer.LowerStmt(body);
-        
-        if (lowerer._currentBlock is not null &&
-            lowerer._currentBlock.Terminator is null)
-        {
-            if (fun.ReturnType == compilation.BaseLibrary.Unit)
-            {
-                lowerer.Emit(new Instruction.Assign(lowerer._mirFun.ReturnPlace, new Operand.Const(lowerer.UnitValue, lowerer.Unit)));
-                lowerer.Terminate(new Terminator.Return());
-            }
-            else
-                lowerer.Terminate(new Terminator.MissingReturn());
-        }
-
-        Janitor.Clean(lowerer._mirFun);
-        return lowerer._mirFun;
+        var returnPlace = new Place.Local(new LocalId(0), LocalKind.Return, @const.Type);
+        return new MutMirFunction(MirFacts.MirFunName(@const.Identity), returnPlace, []);
     }
-
 
     private void Emit(Instruction instruction)
     {
@@ -101,22 +104,42 @@ public class Lowerer
         _currentBlock = block;
     }
 
+    private Operand.Ref MakeRef(Place place, SyntaxNode? syntax = null)
+        => new(place, new RefTypeSymbol(place.Type), syntax);
 
-    private RefTypeSymbol GetRefType(TypeSymbol type)
+
+    private Void LowerFun(FunDefinition fun)
     {
-        if (_refTypeSymbols.TryGetValue(type, out var refType))
-            return refType;
+        if (fun.Body is not BoundBlock body)
+            throw new ArgumentException("Cannot lower funs without blocks.", nameof(fun));
 
-        refType = new RefTypeSymbol(type);
-        _refTypeSymbols[type] = refType;
-        return refType;
+        LowerStmt(body);
+
+        if (_currentBlock is not null && _currentBlock.Terminator is null)
+        {
+            if (fun.ReturnType == Unit)
+            {
+                Emit(new Instruction.Assign(_mirFun.ReturnPlace,
+                    new Operand.Const(UnitValue, Unit)));
+                Terminate(new Terminator.Return());
+            }
+            else
+                Terminate(new Terminator.MissingReturn());
+        }
+        
+        return new Void();
     }
 
-    private Operand.Ref MakeRef(Place place, SyntaxNode? syntax = null)
-        => new(place, GetRefType(place.Type), syntax);
+    private Void LowerConst(ConstDefinition @const)
+    {
+        LowerInto(@const.BoundValue, _mirFun.ReturnPlace);
+        Terminate(new Terminator.Return());
+        
+        return new Void();
+    }
     
     
-    public void LowerStmt(BoundStmt stmt)
+    private void LowerStmt(BoundStmt stmt)
     {
         switch (stmt)
         {
@@ -210,7 +233,7 @@ public class Lowerer
         // --- Iterator
         Enter(iteratorBlock);
         Emit(new Instruction.Operator(OperatorKind.AddWrappedI32, Target: iterationVar,
-            [new Operand.Copy(iterationVar), new Operand.Const(1, _funDefinition.Compilation.BaseLibrary.I32)]));
+            [new Operand.Copy(iterationVar), new Operand.Const(1, _baseLibrary.I32)]));
         Terminate(new Terminator.Goto(conditionBlock));
         
         // --- Condition
@@ -278,7 +301,7 @@ public class Lowerer
             case BoundCall { IsMutReturn: true } call:
                 // Lower the call target into a temp with ref type
                 // and hand over the deref.
-                var refTemp = _mirFun.AddTemp(GetRefType(call.Type));
+                var refTemp = _mirFun.AddTemp(new RefTypeSymbol(call.Type));
                 LowerCallInstruction(call, refTemp);
 
                 return new Place.Deref(refTemp);
@@ -409,7 +432,7 @@ public class Lowerer
             // Call returns a reference. We need to store the ref
             // into a temp and deref it into target, since we are
             // in value position.
-            var refTarget = _mirFun.AddTemp(GetRefType(call.Type));
+            var refTarget = _mirFun.AddTemp(new RefTypeSymbol(call.Type));
             LowerCallInstruction(call, refTarget);
             Emit(new Instruction.Assign(target, new Operand.Copy(new Place.Deref(refTarget))));
         }

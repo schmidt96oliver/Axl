@@ -13,14 +13,14 @@ using Binder = AxlCompiler.Binding.Binder;
 
 namespace AxlCompiler;
 
-public sealed record LoweredFunBody(MutMirFunction MirFunction, ImmutableArray<Diagnostic> Diagnostics);
+public sealed record LoweredBody(MutMirFunction MirFunction, ImmutableArray<Diagnostic> Diagnostics);
 
 public class Compilation
 {
     public static string BaseLibraryDirectory
         => Path.Combine(AppContext.BaseDirectory, "BaseLib");
 
-    private readonly Dictionary<FunDefinition, LoweredFunBody> _loweredBodies = [];
+    private readonly Dictionary<BodyOwner, LoweredBody> _loweredBodies = [];
     
     
     /// <summary>
@@ -87,21 +87,25 @@ public class Compilation
     }
 
     /// <summary>
-    /// Enumerates all funs with a body contained in this compilation, excluding
+    /// Enumerates all symbols contained in this compilation that have a body, excluding
     /// those in <see cref="ReferencedCompilations"/> and excluding intrinsics.
     /// </summary>
-    public IEnumerable<FunDefinition> AllFuns
+    public IEnumerable<BodyOwner> BodyOwners
     {
         get
         {
             return [.. Inner(RootNamespace), .. Scripts.SelectMany(Inner)];
 
-            IEnumerable<FunDefinition> Inner(Symbol symbol) => symbol switch
+            IEnumerable<BodyOwner> Inner(Symbol symbol) => symbol switch
             {
-                FunSymbol { IsIdentity: true } funSymbol => [funSymbol.Definition],
+                FunSymbol { IsIdentity: true } funSymbol => funSymbol.Definition.Body switch
+                {
+                    BoundBlock => [funSymbol],
+                    Intrinsic => [],
+                },
                 FunSymbol => throw new UnreachableException("Specialized funs should not be on compilation."),
                 ScriptSymbol script => [.. Inner(script.Fun), .. script.Members.SelectMany(Inner)],
-                ConstSymbol constSymbol => [constSymbol.ValueFun.Definition],
+                ConstSymbol @const => [@const],
                 
                 NamespaceSymbol or TypeSymbol => symbol.Members.SelectMany(Inner),
                 LocalSymbol or FieldSymbol => [],
@@ -197,28 +201,23 @@ public class Compilation
         foreach (var script in Scripts)
             script.Complete(sideEffects);
 
-        sideEffects.DiagnosticBag.AddRange(AllFuns
-            .Where(f => f.Body is BoundBlock)
-            .SelectMany(fun => GetLoweredFunBody(fun).Diagnostics));
+        sideEffects.DiagnosticBag.AddRange(BodyOwners
+            .SelectMany(fun => LoweredBodyFor(fun).Diagnostics));
     }
 
-    public LoweredFunBody GetLoweredFunBody(FunDefinition fun)
+    public LoweredBody LoweredBodyFor(BodyOwner body)
     {
-        if (fun.Body is not BoundBlock)
-            throw new ArgumentException("Cannot lower fun without a bound block.", nameof(fun));
-
-        if (fun.Compilation != this)
-            return fun.Compilation.GetLoweredFunBody(fun);
-
-        if (_loweredBodies.TryGetValue(fun, out var loweredFun))
+        if (body.Compilation != this)
+            return body.Compilation.LoweredBodyFor(body);
+        if (_loweredBodies.TryGetValue(body, out var loweredFun))
             return loweredFun;
 
-        var mirFun = Lowerer.Lower(fun, this);
+        var mirFun = Lowerer.Lower(body);
         var bag = new DiagnosticBag();
-        mirFun.Analyze(fun, bag);
+        mirFun.Analyze(body, bag);
 
-        var loweredBody = new LoweredFunBody(mirFun, bag.Drain());
-        _loweredBodies[fun] = loweredBody;
+        var loweredBody = new LoweredBody(mirFun, bag.Drain());
+        _loweredBodies[body] = loweredBody;
         return loweredBody;
     }
 
@@ -237,7 +236,7 @@ public class Compilation
             return new BuildResult(null, globalSideEffects.DiagnosticBag.Drain());
         
         var program = Monomorphizer.TryMonomorphize(entryScript.Fun,
-            funDefinition => GetLoweredFunBody(funDefinition).MirFunction,
+            body => LoweredBodyFor(body).MirFunction,
             globalSideEffects.DiagnosticBag);
         
         if (program is not null)

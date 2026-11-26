@@ -1,4 +1,5 @@
-﻿using AxlCompiler.Symbols;
+﻿using AxlCompiler.Mir;
+using AxlCompiler.Symbols;
 using AxlLsp.Projects;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
@@ -33,8 +34,8 @@ public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandler
     {
         if (clientName?.Contains("Visual Studio Code", StringComparison.InvariantCultureIgnoreCase) == false)
             yield break;
-        
-        if (ShowMirHandler.LowerableFunAt(axlLocation) is { } lowerableFun)
+
+        if (axlLocation.Compilation.SemanticModel.BodyAt(axlLocation.Location) is { } body)
         {
             yield return new Command
             {
@@ -45,7 +46,7 @@ public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandler
                     lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
                     (int)ShowMirKind.Lowered
                 ],
-                Title = $"Show Mir: Lowered for '{lowerableFun.FullInternalName}'"
+                Title = $"Show Mir: Lowered for '{MirFacts.MirFunName(body)}'"
             };
         }
 

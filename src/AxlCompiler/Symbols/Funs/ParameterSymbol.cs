@@ -20,7 +20,10 @@ public sealed class ParameterSymbol : LocalSymbol
     {
         Definition = definition;
         _isIdentity = isIdentity;
+        Owner = owner;
     }
+
+    public override FunSymbol Owner { get; }
 
     public ParameterDefinition Definition { get; }
 

@@ -500,37 +500,16 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new ConstDefinition(constDecl, Scope, Scope.Owner).Identity;
     }
 
-    public BoundValue BindConstInitializer(ExprSyntax syntax)
-    {
-        if (Scope.Owner is not ConstSymbol constSymbol)
-            throw new InvalidOperationException("Const initializer can only be bound on const.");
-
-        var value = BindValue(syntax, ValueUsage.Read);
-        if (value is BoundError)
-            return value;
-
-        if (!CheckType(value, constSymbol.Type))
-            return new BoundError(ErrorType, syntax);
-        
-        return value;
-    }
-
-    public SyntheticFunDefinition BindConstValueFun(ExprSyntax syntax)
+    public BoundValue BindConstValue(ExprSyntax syntax)
     {
         if (Scope.Owner is not ConstSymbol constOwner)
             throw new InvalidOperationException("Const value fun can only be bound on consts.");
 
-        var valueFun = new SyntheticFunDefinition(Scope.Compilation, name: $"<const: {Scope.Owner.Name}>",
-            constOwner, isPublic: false);
-        valueFun.SetSignature(selfParameter: null, parameters: [], returnType: constOwner.Type);
-
-        var binder = EnterFunSignature(valueFun.Identity);
-        var value = binder.BindValue(syntax, ValueUsage.Read);
+        var value = BindValue(syntax, ValueUsage.Read);
         if (!CheckType(value, constOwner.Type))
             value = new BoundError(ErrorType, syntax);
 
-        valueFun.SetBody(new BoundBlock([new BoundReturn(value, isMut: false, NeverType)], Unit));
-        return valueFun;
+        return value;
     }
 
     public BoundAnnotation? BindAnnotation(AnnotationSyntax syntax)
@@ -808,7 +787,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         var variable = new VariableSymbol(
             syntax.Name.Identifier, 
-            Scope.OwnerAsFun ?? throw new InvalidOperationException("Values can only be bound on fun bodies."),
+            Scope.Owner,
             kind: syntax.VarOrLetKwToken.Kind is TokenKind.LetKw ? VariableKind.Let : VariableKind.Var, 
             variableType,
             syntax);
@@ -1472,14 +1451,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundValue BindReturn(ReturnExprSyntax syntax)
     {
         if (Scope.OwnerAsFun is not FunSymbol fun)
-            throw new InvalidOperationException("Values can only be bound on fun bodies.");
-
-        if (Scope.IsOnConst)
         {
             // Still bind the return value, so that everything gets a bound node.
             if (syntax.Expr is not null)
-                BindReturnValue(syntax.Expr, syntax.MutKw);
-            SideEffects.ReportError(new Diagnostic.ReturnOnConst(syntax));
+                BindValue(syntax.Expr, ValueUsage.Read);
+            SideEffects.ReportError(new Diagnostic.ReturnOutsideFun(syntax));
             return new BoundError(ErrorType, syntax);
         }
         

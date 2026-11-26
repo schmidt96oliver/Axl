@@ -3,6 +3,12 @@
 
 # Now
 
+* Overloads:
+  * [x] Declaration by arity
+  * [ ] Remove overload resolution
+  * [ ] Move operator resolution
+  * [ ] Add FunDefinition.Arity and use it; It can be derived from Syntax alone
+
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`
@@ -15,15 +21,17 @@
 
 # Milestones
 
-## Remove overloads
-    * Only based on arity
-
 ## Target-typed literals
 
 ## Accessibility through `_`
   * `_Name` = Visible to compilation. 
   * `IsInternal = name "_" || Owner.IsInternal`
   * Taxl: `@internals-visible`
+    `name`	the fun (locals and parameters)
+    `_name`	the type
+    `_Name`	the compilation
+    `Name`	everywhere
+  * With lints/naming errors
 
 # Loose Ends
 * Overload resolution specificity

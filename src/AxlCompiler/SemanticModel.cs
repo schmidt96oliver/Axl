@@ -3,6 +3,7 @@ using System.Diagnostics;
 using AxlCompiler.Binding;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Binding.Scopes;
+using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
@@ -29,8 +30,18 @@ public sealed class SemanticModel(Compilation compilation)
             symbol = next;
         }
     }
-    
-    
+
+    public BodyOwner? BodyAt(SourceLocation location)
+    {
+        // Bodies might be overlapping when a script contains funs or whenever
+        // I add local funs again or similar. In that case, take the most specific
+        // one, i.e. the one with the smallest declaration.
+        return compilation.BodyOwners.Where(owner => owner.Symbol.DeclarationContains(location))
+            .OrderBy(owner => owner.Symbol.DeclaringSyntax.Sum(s => s.Location.Length))
+            .Select(BodyOwner? (owner) => owner)
+            .FirstOrDefault();
+    }
+
     public BoundNode BoundNodeFor(ExprSyntax syntax) 
         => TryBoundNodeFor(syntax) ?? new BoundError(compilation.BaseLibrary.Error, syntax);
 
@@ -264,7 +275,8 @@ public sealed class SemanticModel(Compilation compilation)
         // Narrow scope if possible
         var scopeLocation = symbol switch
         {
-            LocalSymbol local => local.Owner.DeclaringSyntax.FirstOrDefault(s => s.Tree == scope)?.Location,
+            LocalSymbol { Owner: not null } local 
+                => local.Owner!.DeclaringSyntax.FirstOrDefault(s => s.Tree == scope)?.Location,
 
             _ => new SourceLocation(scope.SourceText, scope.SourceText.Range)
         };

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Frozen;
 using System.Diagnostics;
+using AxlCompiler.Binding;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 
@@ -8,12 +9,12 @@ namespace AxlCompiler.Mir;
 public class Monomorphizer
 {
     private readonly DiagnosticBag _diagnosticBag;
-    private readonly Queue<FunSymbol> _worklist = [];
-    private readonly Dictionary<FunSymbol, MutMirFunction> _instantiatedMirFuns = [];
-    private readonly Func<FunDefinition, MutMirFunction> _lowerDefinition;
+    private readonly Queue<BodyOwner> _worklist = [];
+    private readonly Dictionary<BodyOwner, MutMirFunction> _instantiatedMirFuns = [];
+    private readonly Func<BodyOwner, MutMirFunction> _lowerDefinition;
 
     
-    private Monomorphizer(Func<FunDefinition, MutMirFunction> lowerDefinition, DiagnosticBag diagnosticBag)
+    private Monomorphizer(Func<BodyOwner, MutMirFunction> lowerDefinition, DiagnosticBag diagnosticBag)
     {
         _lowerDefinition = lowerDefinition;
         _diagnosticBag = diagnosticBag;
@@ -21,57 +22,58 @@ public class Monomorphizer
 
     /// <summary>
     /// Instantiates every seen concrete fun and type symbols. Starts at entry.
-    /// <paramref name="lowerDefinition"/> lowers each definition fun symbol and is expected to cache its result.
+    /// <paramref name="lowerBodyDefinition"/> lowers each definition fun symbol and is expected to cache its result.
     /// Return <c>null</c>, if monomorphization failed and reports it error into <paramref name="diagnosticBag"/>.
     /// </summary>
-    public static MirProgram? TryMonomorphize(FunSymbol entryFunSymbol, Func<FunDefinition, MutMirFunction> lowerDefinition, DiagnosticBag diagnosticBag)
+    public static MirProgram? TryMonomorphize(FunSymbol entry,
+        Func<BodyOwner, MutMirFunction> lowerBodyDefinition, 
+        DiagnosticBag diagnosticBag)
     {
-        Guard.MustBe(entryFunSymbol.IsConcrete, "Cannot monomorphize generic script symbols.");
-        
-        var monomorphizer = new Monomorphizer(lowerDefinition, diagnosticBag);
-        monomorphizer._worklist.Enqueue(entryFunSymbol);
-        
+        Guard.MustBe(entry.IsConcrete, "Cannot monomorphize generic, unspecialized funs.");
+
+        var monomorphizer = new Monomorphizer(lowerBodyDefinition, diagnosticBag);
+        monomorphizer._worklist.Enqueue(entry);
+
         while (monomorphizer._worklist.Count > 0)
         {
-            var fun = monomorphizer._worklist.Dequeue();
-            if (!monomorphizer.Instantiate(fun))
+            var instance = monomorphizer._worklist.Dequeue();
+            if (!monomorphizer.Instantiate(instance))
                 return null;
         }
 
-        return new MirProgram(monomorphizer._instantiatedMirFuns[entryFunSymbol],
-            monomorphizer._instantiatedMirFuns);
+        return new MirProgram(monomorphizer._instantiatedMirFuns[entry], monomorphizer._instantiatedMirFuns);
     }
 
-    private void AddToWorklist(FunSymbol funSymbol)
+    private void AddToWorklist(BodyOwner instance)
     {
-        Debug.Assert(funSymbol.IsConcrete, "Generic fun symbol enqueued for monomorphization.");
-        if (_instantiatedMirFuns.ContainsKey(funSymbol) || _worklist.Contains(funSymbol))
+        Debug.Assert(instance.Symbol.IsConcrete, "Generic fun symbol enqueued for monomorphization.");
+        if (_instantiatedMirFuns.ContainsKey(instance) || _worklist.Contains(instance))
             return;
-        _worklist.Enqueue(funSymbol);
+        _worklist.Enqueue(instance);
     }
 
-    private bool Instantiate(FunSymbol funSymbol)
+    private bool Instantiate(BodyOwner instance)
     {
-        Debug.Assert(funSymbol.IsConcrete, "Generic fun symbol enqueued for monomorphization.");
-        if (!CheckTypeArgumentDepth(funSymbol))
+        Debug.Assert(instance.Symbol.IsConcrete, "Generic fun symbol enqueued for monomorphization.");
+        if (instance is FunSymbol fun && !CheckTypeArgumentDepth(fun))
             return false;
         
         // If the fun and its owners have no type parameters, we don't need to instantiate it.
         // But just to test the monomorphizer, we do it anyway and bugs
         // will appear in any corpus test.
         
-        if (_instantiatedMirFuns.ContainsKey(funSymbol))
+        if (_instantiatedMirFuns.ContainsKey(instance))
             return true;
         
-        var originalMirFun = _lowerDefinition(funSymbol.Definition);
-        var typeMap = TypeMap.For(funSymbol, strict: true);
-        
-        var instantiatedMirFun = new MutMirFunction(funSymbol.FullInternalName,
+        var originalMirFun = _lowerDefinition(instance);
+        var typeMap = TypeMap.For(instance.Symbol, strict: true);
+
+        var instantiatedMirFun = new MutMirFunction(MirFacts.MirFunName(instance),
             InstantiateLocal(originalMirFun.ReturnPlace, null, typeMap),
             [.. originalMirFun.ParameterPlaces.Select(p => InstantiateLocal(p, null, typeMap))]
         );
         
-        _instantiatedMirFuns[funSymbol] = instantiatedMirFun;
+        _instantiatedMirFuns[instance] = instantiatedMirFun;
 
         foreach (var originalBlock in originalMirFun.BasicBlocks)
             InstantiateBlock(originalBlock, instantiatedMirFun, typeMap);
@@ -260,7 +262,7 @@ public class Monomorphizer
     private Operand InstantiateConstExpr(Operand.ConstEval original, TypeMap map)
     {
         var substitutedConstSymbol = original.ConstSymbol.Substitute(map);
-        AddToWorklist(substitutedConstSymbol.ValueFun);
+        AddToWorklist(substitutedConstSymbol);
 
         return new Operand.ConstEval(substitutedConstSymbol, original.Syntax);
 
