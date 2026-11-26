@@ -110,7 +110,6 @@ public sealed class TaxlProject : IProject
             return null;
 
         var locationInTestFile = new SourceLocation(TestFile.SourceText, rangeInTestFile);
-        var locationInFragment = TestFile.MapToFragment(locationInTestFile);
-        return locationInFragment;
+        return TestFile.TryMapToFragment(locationInTestFile);
     }
 }

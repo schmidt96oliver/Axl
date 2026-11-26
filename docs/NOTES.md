@@ -3,8 +3,6 @@
 
 # Now
 
-* Mapping crash
-
 * Operators:
   * Reject type parameters
   * Reject mut

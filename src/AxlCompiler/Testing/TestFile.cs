@@ -122,22 +122,20 @@ public sealed class TestFile
 
     /// <summary>
     /// Returns the given <paramref name="location"/> relative to the
-    /// appropriate fragment. Expects that <paramref name="location"/>
-    /// refers to this test file or one of its fragments.
+    /// appropriate fragment. Return <c>null</c>, if <paramref name="location"/>
+    /// does not refer to this test file or one of its fragments.
     /// </summary>
-    public SourceLocation MapToFragment(SourceLocation location)
+    public SourceLocation? TryMapToFragment(SourceLocation location)
     {
         if (Fragments.Any(f => f.SourceText == location.SourceText))
             return location;
-        
-        if (location.SourceText != SourceText)
-        {
-            throw new ArgumentException(
-                $"The given {nameof(location)} does not reference this {nameof(TestFile)} or a fragment thereof.",
-                nameof(location));
-        }
 
-        var fragment = Fragments.First(f => f.Location.Contains(location));
+        if (location.SourceText != SourceText)
+            return null;
+
+        var fragment = Fragments.FirstOrDefault(f => f.Location.Contains(location));
+        if (fragment is null)
+            return null;
         var range = SourceRange.FromLength(location.Start - fragment.Location.Start, location.Length);
         return new SourceLocation(fragment.SourceText, range);
     }
