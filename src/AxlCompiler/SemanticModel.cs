@@ -63,17 +63,17 @@ public sealed class SemanticModel(Compilation compilation)
     public SymbolReference SymbolFor(Token idToken)
     {
         if (idToken.Kind is not TokenKind.Identifier || idToken.Text is "")
-            return new SymbolReference.Unresolved([], UnresolvedSymbolReason.NotFound, idToken.Location);
+            return new SymbolReference.Unresolved([], idToken.Location);
 
         if (idToken.Parent is NameRefSyntax nameRef)
         {
             return TryReferencedSymbolFor(nameRef) ??
-                   new SymbolReference.Unresolved([], UnresolvedSymbolReason.NotFound, idToken.Location);
+                   new SymbolReference.Unresolved([], idToken.Location);
         }
 
         return TryDeclaredSymbolFor(idToken) is { } symbol
             ? new SymbolReference.Resolved(symbol, idToken.Location)
-            : new SymbolReference.Unresolved([], UnresolvedSymbolReason.NotFound, idToken.Location);
+            : new SymbolReference.Unresolved([], idToken.Location);
     }
 
     /// <summary>
@@ -84,7 +84,7 @@ public sealed class SemanticModel(Compilation compilation)
     internal SymbolReference? TryReferencedSymbolFor(NameRefSyntax syntax)
     {
         if (syntax.Parent is AnnotationSyntax)
-            return new SymbolReference.Unresolved([], UnresolvedSymbolReason.NotFound, syntax.Location);
+            return new SymbolReference.Unresolved([], syntax.Location);
 
         if (syntax.Parent is ArgSyntax arg && arg.Name == syntax)
             return ReferencedSymbolForNamedArgument(arg);
@@ -107,7 +107,7 @@ public sealed class SemanticModel(Compilation compilation)
             BoundUnspecializedTypeRef unspecializedTypeRef => ReferencedSymbolFor(unspecializedTypeRef, bindableSyntax, syntax),
             IBoundSymbolRef symbolRef => new SymbolReference.Resolved(symbolRef.Symbol, syntax.Location),
             BoundFunGroup funGroup => ReferencedSymbolFor(funGroup, bindableSyntax, syntax),
-            BoundLookupError lookupError => new SymbolReference.Unresolved(lookupError.Candidates, lookupError.Reason,
+            BoundLookupError lookupError => new SymbolReference.Unresolved(lookupError.Candidates,
                 syntax.Location),
             _ => null
         };
@@ -128,24 +128,26 @@ public sealed class SemanticModel(Compilation compilation)
                 return new SymbolReference.Resolved(error.Symbol, nameSyntax.Location);
         }
 
-        return new SymbolReference.Unresolved([unspecializedTypeRef.Type], UnresolvedSymbolReason.NoTypeArguments, nameSyntax.Location);
+        return new SymbolReference.Unresolved([unspecializedTypeRef.Type], nameSyntax.Location);
     }
 
     private SymbolReference ReferencedSymbolFor(BoundFunGroup funGroup, ExprSyntax bindableSyntax, NameRefSyntax nameSyntax)
     {
         var callSyntax = bindableSyntax.Ancestors().OfType<CallExprSyntax>().FirstOrDefault();
         if (callSyntax is null || callSyntax.Callee != bindableSyntax)
-            return new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(), UnresolvedSymbolReason.NotUsable,
+            return new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(),
                 nameSyntax.Location);
 
-        if (BoundNodeFor(callSyntax) is not BoundCall boundCall)
+        return BoundNodeFor(callSyntax) switch
         {
-            // The fun group is not part of a call or it had an error.
-            return new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(),
-                UnresolvedSymbolReason.NoApplicableOverload, nameSyntax.Location);
-        }
-
-        return new SymbolReference.Resolved(boundCall.Fun, nameSyntax.Location);
+            BoundCall boundCall 
+                => new SymbolReference.Resolved(boundCall.Fun, nameSyntax.Location),
+            BoundLookupError lookupError
+                => new SymbolReference.Unresolved(lookupError.Candidates, nameSyntax.Location),
+            
+            // Otherwise, just return everything the fun group had.
+            _ => new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(), nameSyntax.Location)
+        };
     }
 
     private SymbolReference? ReferencedSymbolForNamedArgument(ArgSyntax syntax)
@@ -161,7 +163,7 @@ public sealed class SemanticModel(Compilation compilation)
         var bound = TryBoundNodeFor(callSyntax);
         if (bound is null) return null;
         if (bound is not BoundStructInit structInit)
-            return new SymbolReference.Unresolved([], UnresolvedSymbolReason.NotFound, syntax.Name!.Location);
+            return new SymbolReference.Unresolved([], syntax.Name!.Location);
 
         Debug.Assert(syntax.Name is not null);
         var name = syntax.Name.Text.ToString();

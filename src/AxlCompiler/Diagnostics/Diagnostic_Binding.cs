@@ -89,7 +89,7 @@ public partial record Diagnostic
                     PlaceKind.ReadOnlyPlace => value.PlaceRoot switch
                     {
                         BoundLocal { Local: ParameterSymbol { IsSelf: true } selfParameter } 
-                            => selfParameter.Owner?.Owner switch
+                            => selfParameter.Owner.Owner switch
                             {
                                 NamedTypeSymbol { Definition: var definition } => definition switch
                                 {
@@ -107,7 +107,7 @@ public partial record Diagnostic
                     _ => "it is not mutable",
 
                 },
-                BoundFunGroup => "it is a group of overloaded funs",
+                BoundFunGroup => "it is a fun",
                 BoundNamespaceRef => "it is a namespace",
                 BoundTypeRef or BoundUnspecializedTypeRef => "it is a type",
                 BoundStmt => "it is a statement",
@@ -246,7 +246,7 @@ public partial record Diagnostic
         public override string LocationLabel => "Also declared here.";
 
         public override string Message =>
-            $"‘{Duplicates[0].FullNameWithoutOwnTypeArgs}‘ with the number of parameters is already declared.";
+            $"‘{Duplicates[0].FullNameWithoutOwnTypeArgs}‘ with the same number of parameters is already declared.";
     }
 
     public sealed record DuplicateParameters(ImmutableArray<ParameterSymbol> Duplicates) : Error
@@ -260,26 +260,6 @@ public partial record Diagnostic
         public override string Message => $"Duplicate parameter ‘{Duplicates[0].Name}‘.";
     }
 
-    public sealed record NoMatchingOverload(
-        ImmutableArray<FunSymbol> Candidates,
-        ImmutableArray<BoundArgument> Arguments,
-        SyntaxNode Syntax) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations =>
-            [SyntaxLocations.InsideArgList(Syntax)];
-
-        public override string Message => $"""
-                                           No overload of ‘{Candidates[0].FullName}‘ accepts ({ Arguments.ArgumentTypesDisplayText })‘. Candidates:
-                                           {CandidateString}
-                                           """;
-
-        private string CandidateString =>
-            string.Join('\n', Candidates
-                .Take(5)
-                .Select(fun => fun.ShortDisplayTextWithParameterTypes))
-            + (Candidates.Length > 5 ? $"... and { Candidates.Length - 5 } more." : "");
-    }
-
     public sealed record AmbiguousCall(
         ImmutableArray<FunSymbol> Candidates,
         SyntaxNode Syntax) : Error
@@ -288,7 +268,7 @@ public partial record Diagnostic
             [SyntaxLocations.Callee(Syntax)];
 
         public override string Message => $"""
-                                           Call to ‘{Candidates[0].FullName}‘ is ambiguous between:
+                                           Call to ‘{SyntaxLocations.Callee(Syntax).Text}‘ is ambiguous between:
                                            {CandidateString}
                                            """;
 
@@ -442,8 +422,8 @@ public partial record Diagnostic
         public override string Message => Symbols.Length == 1
             ? $"{Symbols[0].ShortDisplayText.Capitalize()} is private and cannot be accessed here."
             : Symbols.All(s => s is FunSymbol)
-                ? $"All overloads of {Symbols[0].ShortDisplayText} are private and cannot be accessed here."
-                : $"‘{Symbols[0].ShortDisplayText}‘ is private and cannot be accessed here.";
+                ? $"All overloads of fun ‘{Symbols[0].Name}‘ are private and cannot be accessed here."
+                : $"‘{Symbols[0].Name}‘ is private and cannot be accessed here.";
     }
 
 
@@ -780,26 +760,19 @@ public partial record Diagnostic
             $"Type parameter ‘{HiddenParameter.Name}‘ hides the type parameter of ‘{HiddenParameter.Owner?.Name ?? "???"}‘.";
     }
 
-    public sealed record WrongTypeArgumentCount(ImmutableArray<Symbol> Candidates, int ArgCount, SyntaxNode Syntax) : Error
+    public sealed record WrongTypeArgumentCount(Symbol Symbol, int ArgCount, SyntaxNode Syntax) : Error
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.TypeArgList(Syntax)];
 
-        public override string Message => Candidates.Length == 1
-            ? $"‘{Candidates[0].FullName}‘ takes {TypeArgCountText(Candidates[0])}, but {ArgCountWasOrWere(ArgCount)} given."
-            : $"No { KindName(Candidates[0]) } of ‘{Candidates[0].FullNameWithoutOwnTypeArgs}‘ takes {GetArgCountText(ArgCount)}.";
+        public override string Message 
+            => $"‘{Symbol.FullName}‘ takes {TypeArgCountText(Symbol)}, but {ArgCountWasOrWere(ArgCount)} given.";
 
         private static string GetArgCountText(int number)
             => number == 1 ? "1 type argument" : $"{number} type arguments";
 
         private static string ArgCountWasOrWere(int number)
             => number == 1 ? "1 was" : $"{number} were";
-
-        private static string KindName(Symbol symbol) => symbol switch
-        {
-            FunSymbol => "overload",
-            _ => "variant",
-        };
 
         private static int TypeArgCount(Symbol symbol) => symbol switch
         {
@@ -813,42 +786,25 @@ public partial record Diagnostic
     }
 
     public sealed record MissingTypeArguments(
-        ImmutableArray<Symbol> Candidates,
+        TypeSymbol Symbol,
         SyntaxNode Syntax) : Error
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.Callee(Syntax)];
 
-        public override string Message => Candidates.Length == 1
-            ? $"‘{Candidates[0].FullName}‘ requires {TypeArgCountText(Candidates[0])}."
-            : $"‘{Candidates[0].FullNameWithoutOwnTypeArgs}‘ requires type arguments.";
+        public override string Message => $"‘{Symbol.FullName}‘ requires {TypeArgCountText(Symbol)}.";
 
-        private static int TypeArgCount(Symbol symbol) => symbol switch
-        {
-            TypeSymbol type => type.TypeArguments.Length,
-            FunSymbol fun => fun.TypeArguments.Length,
-            _ => throw new UnreachableException(),
-        };
-
-        private static string TypeArgCountText(Symbol symbol)
-            => TypeArgCount(symbol) == 1 ? "1 type argument" : $"{TypeArgCount(symbol)} type arguments";
+        private static string TypeArgCountText(TypeSymbol symbol)
+            => symbol.TypeArguments.Length == 1 ? "1 type argument" : $"{symbol.TypeArguments.Length} type arguments";
     }
 
-    public sealed record NotGeneric(ImmutableArray<Symbol> Candidates, SyntaxNode Syntax) : Error
+    public sealed record NotGeneric(Symbol Symbol, SyntaxNode Syntax) : Error
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.TypeArgList(Syntax)];
 
         /// <inheritdoc />
-        public override string Message => Candidates.Length == 1
-            ? $"‘{Candidates[0].Name}‘ is not generic, so it cannot take type arguments."
-            : $"No { KindName(Candidates[0]) } of ‘{Candidates[0].Name}‘ is generic, so it cannot take type arguments.";
-
-        private static string KindName(Symbol symbol) => symbol switch
-        {
-            FunSymbol => "overload",
-            _ => "variant",
-        };
+        public override string Message => $"‘{Symbol.Name}‘ is not generic, so it cannot take type arguments.";
     }
 
     public sealed record TypeParameterHasOwnerName(TypeParameterSymbol TypeParameter, Symbol Owner) : Error
@@ -873,23 +829,14 @@ public partial record Diagnostic
         public override string Message => $"Type parameter ‘{TypeParameter.Name}‘ hides the type ‘{Type.Name}‘.";
     }
 
-    public sealed record CannotInferTypeArguments(ImmutableArray<Symbol> Candidates, SyntaxNode Syntax) : Error
+    public sealed record CannotInferTypeArguments(Symbol Symbol, SyntaxNode Syntax) : Error
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.Callee(Syntax)];
 
         /// <inheritdoc />
-        public override string Message => Candidates.Length == 1
-            ? $"Cannot infer type arguments for ‘{Candidates[0].ShortDisplayText}‘ from usage. Specify them explicitly."
-            : $"Cannot infer type arguments from usage. Specify them explicitly. Candidates are:\n{CandidateString}";
-
-        private string CandidateString =>
-            string.Join('\n', Candidates
-                .Take(5)
-                .Select(symbol => symbol is FunSymbol fun 
-                    ? fun.ShortDisplayTextWithParameterTypes 
-                    : symbol.ShortDisplayText))
-            + (Candidates.Length > 5 ? $"... and {Candidates.Length - 5} more." : "");
+        public override string Message =>
+             $"Cannot infer type arguments for {Symbol.ShortDisplayText} from usage. Specify them explicitly.";
     }
 
     public sealed record UnexpectedMutInTypeInit(ArgSyntax ArgSyntax) : Error

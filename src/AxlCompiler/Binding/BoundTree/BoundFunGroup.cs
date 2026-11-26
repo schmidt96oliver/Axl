@@ -4,10 +4,6 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-/// <summary>
-/// Candidate fun symbols that go into overload resolution. They are all accessible
-/// but have not been checked, for callability.
-/// </summary>
 public sealed class BoundFunGroup(
     ImmutableArray<FunSymbol> candidates,
     BoundNode? receiver,

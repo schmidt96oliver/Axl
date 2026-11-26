@@ -1,0 +1,10 @@
+//@check
+
+// This should only show the undefined name error and not
+// also CannotInferTypeArguments.
+
+Id(nope);       //~error UndefinedName
+fun Id[T](t: T): T = t;
+
+let b = Box(Value = nope);  //~error UndefinedName
+struct Box[T] { pub Value: T; }

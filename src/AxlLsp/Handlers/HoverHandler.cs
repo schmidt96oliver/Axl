@@ -1,12 +1,10 @@
 ﻿using AxlCompiler;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
-using AxlCompiler.Syntax.Tree;
 using AxlLsp.Projects;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
-using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace AxlLsp.Handlers;
 
@@ -60,11 +58,11 @@ public class HoverHandler : HoverHandlerBase
 
     private static MarkupContent? HoverTextFor(SemanticModel model, SymbolReference.Unresolved unresolved)
     {
-        if (unresolved.Reason is UnresolvedSymbolReason.NotFound || unresolved.Candidates.Length == 0)
+        if (unresolved.Candidates.Length == 0)
             return null;
 
         var candidatesText = string.Join('\n', unresolved.Candidates.Select(s => s.MinimalDisplayText(model, unresolved.ReferenceLocation)));
-        return new MarkupContent { Kind = MarkupKind.Markdown, Value = $"{unresolved.Reason}:\n```axl\n{candidatesText}\n```" };
+        return new MarkupContent { Kind = MarkupKind.Markdown, Value = $"Could mean any of:\n```axl\n{candidatesText}\n```" };
     }
 
 }

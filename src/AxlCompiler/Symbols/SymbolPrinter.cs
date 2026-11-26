@@ -234,17 +234,5 @@ public static class SymbolPrinter
     {
         public string ArgumentTypeFullDisplayText
             => argument.IsMut ? $"mut {argument.Type.FullName}" : argument.Type.FullName;
-
-
-        public string ArgumentTypeMinimalDisplayText(SemanticModel model, SourceLocation location)
-            => argument.IsMut
-                ? $"mut {argument.Type.MinimalDisplayName(model, location)}"
-                : argument.Type.MinimalDisplayName(model, location);
-    }
-
-    extension(ImmutableArray<BoundArgument> args)
-    {
-        public string ArgumentTypesDisplayText
-            => string.Join(", ", args.Select(get_ArgumentTypeFullDisplayText));
     }
 }

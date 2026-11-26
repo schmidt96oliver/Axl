@@ -966,7 +966,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var bound = BindExpr(syntax, LookupOptions.OnlyType);
         if (bound is BoundUnspecializedTypeRef unspecializedTypeRef)
         {
-            SideEffects.ReportError(new Diagnostic.MissingTypeArguments([unspecializedTypeRef.Type], syntax));
+            SideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax));
             return new BoundTypeRef(ErrorType, [], syntax);
         }
         
@@ -1524,7 +1524,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             else if (bound is BoundFunGroup funGroup)
             {
                 Debug.Assert(funGroup.Candidates.Length == 1);
-                if (binder.BindCallReceiver(funGroup.Candidates[0], funGroup) is not BoundError)
+                if (binder.BindFunReceiver(funGroup.Candidates[0], funGroup.Receiver, funGroup.Syntax!) is not BoundError)
                     symbols.Add(funGroup.Candidates[0]);
             }
         }
@@ -1543,7 +1543,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SideEffects.ReportError(left is null
                 ? new Diagnostic.UndefinedName(syntax)
                 : new Diagnostic.UndefinedMember(left, syntax));
-            return new BoundLookupError([.. result.Symbols], UnresolvedSymbolReason.NotFound, ErrorType, syntax);
+            return new BoundLookupError([.. result.Symbols], ErrorType, syntax);
         }
 
         if (result.Viability is LookupViability.WrongKind)
@@ -1556,7 +1556,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 LookupOptions.OnlyTypeOrNamespace => new Diagnostic.NotATypeOrNamespace(result.Symbols, syntax),
                 LookupOptions.Any => throw new UnreachableException()
             });
-            return new BoundLookupError([.. result.Symbols], UnresolvedSymbolReason.NotUsable, ErrorType, syntax);
+            return new BoundLookupError([.. result.Symbols], ErrorType, syntax);
         }
         
         Debug.Assert(result.Symbols.Length >= 1);
@@ -1564,7 +1564,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (result.Viability is LookupViability.NotAccessible)
         {
             SideEffects.ReportError(new Diagnostic.NotAccessible(result.Symbols, syntax));
-            return new BoundLookupError([.. result.Symbols], UnresolvedSymbolReason.NotAccessible, ErrorType, syntax);
+            return new BoundLookupError([.. result.Symbols], ErrorType, syntax);
         }
 
         if (result.Symbols.All(s => s is FunSymbol))
@@ -1573,7 +1573,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (result.Symbols.Length > 1)
         {
             SideEffects.ReportError(new Diagnostic.AmbiguousReference(result, syntax));
-            return new BoundLookupError([.. result.Symbols], UnresolvedSymbolReason.Ambiguous, ErrorType, syntax);
+            return new BoundLookupError([.. result.Symbols], ErrorType, syntax);
         }
 
         var symbol = result.Symbols[0];
@@ -1598,7 +1598,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundNode BindNameRef(NameRefSyntax syntax, LookupOptions lookupOptions)
     {
         if (syntax.Token.IsMissing)
-            return new BoundLookupError([], UnresolvedSymbolReason.NotFound, ErrorType, syntax);
+            return new BoundLookupError([], ErrorType, syntax);
 
         if (syntax.Token == Scope.Compilation.Probe)
         {
@@ -1629,7 +1629,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 => LookupOptions.OnlyNamespace,
         });
         if (left is BoundError)
-            return new BoundLookupError([], UnresolvedSymbolReason.NotFound, ErrorType, syntax);
+            return new BoundLookupError([], ErrorType, syntax);
 
         Symbol lookupOn = left switch
         {
@@ -1639,7 +1639,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             _ => throw new UnreachableException()
         };
         if (lookupOn is ErrorTypeSymbol)
-            return new BoundLookupError([], UnresolvedSymbolReason.NotFound, ErrorType, syntax);
+            return new BoundLookupError([], ErrorType, syntax);
         
         if (syntax.Member.Token == Scope.Compilation.Probe)
         {
@@ -1649,7 +1649,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         
         var memberName = syntax.Member.Text.ToString();
         if (memberName is "")
-            return new BoundLookupError([], UnresolvedSymbolReason.NotFound, ErrorType, syntax);
+            return new BoundLookupError([], ErrorType, syntax);
         
         var lookupResult = LookupMembers(lookupOn, memberName, options);
 
@@ -1665,7 +1665,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             BoundValue or BoundTypeRef or BoundNamespaceRef => left,
             
             BoundUnspecializedTypeRef unspecializedTypeRef 
-                => BindError(syntax.Left, new Diagnostic.MissingTypeArguments([unspecializedTypeRef.Type], syntax.Left)),
+                => BindError(syntax.Left, new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax.Left)),
             BoundFunGroup funGroup 
                 => BindError(syntax.Left, new Diagnostic.FunHasNoMembers(funGroup, syntax)),
 
@@ -1722,7 +1722,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 if (asTypeRef is null)
                 {
                     SideEffects.ReportError(new Diagnostic.InstanceMemberInStaticContext(field, Scope.Owner, syntax));
-                    return new BoundLookupError([field], UnresolvedSymbolReason.NotUsable, ErrorType, syntax);
+                    return new BoundLookupError([field], ErrorType, syntax);
                 }
 
                 return asTypeRef;
@@ -1734,7 +1734,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 {
                     SideEffects.ReportError(
                         new Diagnostic.MemberOfEnclosingType(field, Scope.OwnerAsFun.SelfParameter.Type, syntax));
-                    return new BoundLookupError([field], UnresolvedSymbolReason.NotUsable, ErrorType, syntax);
+                    return new BoundLookupError([field], ErrorType, syntax);
                 }
 
                 return asTypeRef;
@@ -1746,7 +1746,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (receiver is not BoundValue valueReceiver)
         {
             SideEffects.ReportError(new Diagnostic.InstanceMemberThroughType(field, syntax));
-            return new BoundLookupError([field], UnresolvedSymbolReason.NotUsable, ErrorType, syntax);
+            return new BoundLookupError([field], ErrorType, syntax);
         }
 
         var asField = new BoundField(valueReceiver, field, syntax);
@@ -1758,7 +1758,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (receiver is BoundValue)
         {
             SideEffects.ReportError(new Diagnostic.StaticMemberThroughInstance(constSymbol, syntax));
-            return new BoundLookupError([constSymbol], UnresolvedSymbolReason.NotUsable, ErrorType, syntax);
+            return new BoundLookupError([constSymbol], ErrorType, syntax);
         }
         
         return new BoundConstAccess(constSymbol, syntax);
@@ -1787,15 +1787,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             {
                 if (typeArgs.Any(a => a.Type is ErrorTypeSymbol))
                 {
-                    return new BoundLookupError([unspecializedTypeRef.Type], UnresolvedSymbolReason.NoTypeArguments,
+                    return new BoundLookupError([unspecializedTypeRef.Type],
                         ErrorType, syntax);
                 }
                 
                 if (unspecializedTypeRef.Type.TypeParameters.Length != typeArgs.Length)
                 {
                     SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
-                        [unspecializedTypeRef.Type], typeArgs.Length, syntax));
-                    return new BoundLookupError([unspecializedTypeRef.Type], UnresolvedSymbolReason.NoTypeArguments,
+                        unspecializedTypeRef.Type, typeArgs.Length, syntax));
+                    return new BoundLookupError([unspecializedTypeRef.Type],
                         ErrorType, syntax);
                 }
 
@@ -1804,7 +1804,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             }
             
             case BoundTypeRef { Type.TypeParameters.Length: 0 } nonGenericTypeRef:
-                return BindError(syntax, new Diagnostic.NotGeneric([nonGenericTypeRef.Type], syntax));
+                return BindError(syntax, new Diagnostic.NotGeneric(nonGenericTypeRef.Type, syntax));
 
             default:
                 return BindError(syntax, new Diagnostic.SubscriptNotAllowed(syntax));
@@ -1816,287 +1816,133 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     
     #region Call and Type Initializer
 
-    /// <summary>
-    /// How far a fun overload candidate got before it stopped matching the call.
-    /// A higher value is a better match.
-    /// </summary>
-    private enum FunApplicability
+    private BoundValue BindCall(CallExprSyntax syntax)
     {
-        WrongTypeArgumentCount,
-        WrongArgumentCount,
-        CannotInferTypeArguments,
-        ArgumentMismatch,
-        Applicable,
+        var callee = BindExpr(syntax.Callee, LookupOptions.OnlyCallable);
+
+        var arguments = syntax.ArgList.Arguments.Select(BindArgument).ToImmutableArray();
+
+        if (callee is BoundTypeRef typeRef)
+            return BindStructOrClassCall(typeRef, arguments, syntax);
+        if (callee is BoundUnspecializedTypeRef unspecializedTypeRef)
+            return BindStructOrClassCall(unspecializedTypeRef, arguments, syntax);
+
+        //TODO: Implement named arguments
+        if (syntax.ArgList.Arguments.Any(argSyntax => argSyntax.IsNamed))
+        {
+            return BindError(syntax,
+                new Diagnostic.UnsupportedFeature(syntax.ArgList, "Named arguments are not yet implemented."));
+        }
+
+        if (callee is BoundError)
+            return new BoundError(ErrorType, syntax);
+
+        if (callee is not BoundFunGroup calleeFunGroup)
+            return BindError(syntax, new Diagnostic.CannotCall(callee.Syntax!));
+
+        return BindFunCall(calleeFunGroup, arguments, syntax);
     }
 
-    /// <summary>
-    /// Everything overload resolution needs to know about one call.
-    /// <see cref="Syntax"/> is the <see cref="CallExprSyntax"/> for calls written in source.
-    /// For synthesized calls (operators, string interpolation), it's the syntax
-    /// the call was synthesized for.
-    /// </summary>
-    private sealed record CallSite(
-        BoundFunGroup Callee,
-        ImmutableArray<BoundArgument> Arguments,
-        SyntaxNode Syntax)
+    private BoundArgument BindArgument(ArgSyntax syntax)
     {
-        public bool HasErrorArgument => Arguments.Any(a => a.Type is ErrorTypeSymbol);
+        if (syntax.MutKw is not null)
+        {
+            var value = BindValue(syntax.Expr, ValueUsage.PassAsMut);
+            return new BoundArgument(syntax.Name, value, isMut: true, syntax);
+        }
+
+        return new BoundArgument(syntax.Name, BindValue(syntax.Expr, ValueUsage.Read), isMut: false, syntax);
     }
-
-    /// <summary>
-    /// The result of checking one candidate against a call.
-    /// <see cref="Fun"/> is specialized if the candidate got past the type argument check.
-    /// <see cref="SideEffects"/> belongs to this candidate only: it holds the diagnostics
-    /// explaining why it doesn't fit, and is only merged if this candidate is the
-    /// single best one.
-    /// </summary>
-    private sealed record Candidate(FunSymbol Fun, FunApplicability Applicability, BinderSideEffects SideEffects);
-
-    /// <summary>
-    /// Binds a call written in source. Reports every error.
-    /// </summary>
-    private BoundValue BindFunCall(CallSite site)
+    
+    
+    private BoundValue BindFunCall(BoundFunGroup callee, ImmutableArray<BoundArgument> arguments, CallExprSyntax syntax)
     {
-        var best = ResolveOverloads(site);
-
-        // One best candidate: either the winner, or the closest miss.
-        // Either way its own diagnostics are the most specific ones we have.
-        if (best is [var only])
+        // --- Resolve overloads by arity
+        var matchingArity = callee.Candidates.Where(f => f.Arity == arguments.Length).ToImmutableArray();
+        if (matchingArity.Length == 0)
         {
-            SideEffects.MergeWith(only.SideEffects);
-            return only.Applicability is FunApplicability.Applicable
-                ? CompleteCall(only.Fun, site)
-                : new BoundError(ErrorType, site.Syntax);
+            SideEffects.ReportError(new Diagnostic.WrongArgumentCount(callee.Candidates, arguments.Length, syntax));
+            return new BoundLookupError(callee.Candidates.CastArray<Symbol>(), ErrorType, syntax);
         }
 
-        // Several candidates are equally good (or equally bad).
-        // With an error argument we can't tell them apart, so stay silent.
-        var applicability = best[0].Applicability;
-        if (!site.HasErrorArgument || applicability < FunApplicability.ArgumentMismatch)
-            SideEffects.ReportError(MakeResolutionError(applicability, [.. best.Select(c => c.Fun)], site));
-
-        return new BoundError(ErrorType, site.Syntax);
-    }
-
-    /// <summary>
-    /// Checks every candidate on its own throwaway side effects and returns
-    /// the ones that got furthest. Reports nothing to this binder.
-    /// </summary>
-    private ImmutableArray<Candidate> ResolveOverloads(CallSite site)
-    {
-        Debug.Assert(site.Callee.Candidates.Length > 0);
-
-        var best = ImmutableArray.CreateBuilder<Candidate>();
-        foreach (var fun in site.Callee.Candidates)
+        if (matchingArity.Length > 1)
         {
-            var candidate = WithSideEffects(new BinderSideEffects()).CheckFunCandidate(fun, site);
-
-            if (best.Count > 0)
-            {
-                if (candidate.Applicability < best[0].Applicability)
-                    continue;
-                if (candidate.Applicability > best[0].Applicability)
-                    best.Clear();
-            }
-
-            best.Add(candidate);
+            SideEffects.ReportError(new Diagnostic.AmbiguousCall(matchingArity, syntax));
+            return new BoundLookupError(matchingArity.CastArray<Symbol>(), ErrorType, syntax);
         }
 
-        return best.DrainToImmutable();
-    }
+        var fun = matchingArity[0];
 
-    /// <summary>
-    /// Checks one candidate against the call. Diagnostics go into this binder's
-    /// side effects, which belong to the candidate (see <see cref="ResolveOverloads"/>).
-    /// </summary>
-    private Candidate CheckFunCandidate(FunSymbol fun, CallSite site)
-    {
-        var typeArguments = site.Callee.TypeArguments.Select(t => t.Type).ToImmutableArray();
-
-        if (typeArguments.Length == 0 && fun.TypeParameters.Length > 0)
-        {
-            // Infer type arguments only if arity matches, otherwise
-            // it doesn't make sense.
-            if (fun.Parameters.Length != site.Arguments.Length)
-                return Fail(FunApplicability.WrongArgumentCount);
-
-            var inferred = InferTypeArguments(fun.TypeParameters,
-                [.. fun.Parameters.Select(p => p.Type)], 
-                [.. site.Arguments.Select(a => a.Type)]);
-            if (inferred is null)
-                return Fail(FunApplicability.CannotInferTypeArguments);
-            typeArguments = inferred.Value;
-        }
-        else if (fun.TypeParameters.Length != typeArguments.Length)
-            return Fail(FunApplicability.WrongTypeArgumentCount);
-        
-        fun = fun.Specialize(typeArguments);
-
-        if (fun.Parameters.Length != site.Arguments.Length)
-            return Fail(FunApplicability.WrongArgumentCount);
-
-        var applicability = FunApplicability.Applicable;
-        for (var i = 0; i < site.Arguments.Length; i++)
-        {
-            var argument = site.Arguments[i];
-            var parameter = fun.Parameters[i];
-            if (!IsAssignableTo(argument.Type, parameter.Type) || argument.IsMut != parameter.IsMut)
-            {
-                SideEffects.ReportError(new Diagnostic.ArgumentTypeMismatch(argument, parameter));
-                applicability = FunApplicability.ArgumentMismatch;
-            }
-        }
-
-        return new Candidate(fun, applicability, SideEffects);
-
-        Candidate Fail(FunApplicability reason)
-        {
-            SideEffects.ReportError(MakeResolutionError(reason, [fun], site));
-            return new Candidate(fun, reason, SideEffects);
-        }
-    }
-
-    /// <summary>
-    /// Tries to fill all <paramref name="typeParameters"/> by collecting hints from
-    /// <paramref name="arguments"/> that are assigned to <paramref name="parameters"/>.
-    /// Expected that <paramref name="arguments"/> and <paramref name="parameters"/> have
-    /// the same length. Returns an array of same length as <paramref name="typeParameters"/>
-    /// if inference was successful, otherwise <c>null</c>.
-    /// </summary>
-    private ImmutableArray<TypeSymbol>? InferTypeArguments(
-        ImmutableArray<TypeParameterSymbol> typeParameters,
-        ImmutableArray<TypeSymbol> parameters, 
-        ImmutableArray<TypeSymbol> arguments)
-    {
-        var hints = Enumerable
-            .Range(0, Math.Min(parameters.Length, arguments.Length))
-            .SelectMany(i =>
-                CollectTypeArgumentHints(
-                    target: parameters[i],
-                    argument: arguments[i]));
-
-        var hintsByParam = new Dictionary<TypeParameterSymbol, TypeSymbol>();
-        foreach (var hint in hints)
-        {
-            if (!typeParameters.Contains(hint.Param))
-            {
-                // The hint belongs to a different type param.
-                continue;
-            }
-
-            // Don't infer never or error
-            if (hint.Type is ErrorTypeSymbol || hint.Type == NeverType)
-                continue;
-
-            if (!hintsByParam.TryAdd(hint.Param, hint.Type))
-            {
-                // It's already there, they must be assignable.
-                // Swap if this hint is better.
-                var lastHintArgument = hintsByParam[hint.Param];
-                if (IsAssignableTo(hint.Type, lastHintArgument))
-                    continue;
-                if (IsAssignableTo(lastHintArgument, hint.Type))
-                    hintsByParam[hint.Param] = hint.Type;
-                else
-                    return null;
-            }
-        }
-        
-        var typeArgs = ImmutableArray.CreateBuilder<TypeSymbol>();
-        foreach (var param in typeParameters)
-        {
-            if (!hintsByParam.TryGetValue(param, out var argumentHint))
-                return null;
-            typeArgs.Add(argumentHint);
-        }
-        
-        return typeArgs.DrainToImmutable();
-    }
-
-    private IEnumerable<(TypeParameterSymbol Param, TypeSymbol Type)> CollectTypeArgumentHints(
-        TypeSymbol target, TypeSymbol argument)
-    {
-        // These could be T <- I32, Pair[T, U] <- Pair[I32, F64]
-        // or don't match at all.
-        if (target is TypeParameterSymbol targetParam)
-            return [(targetParam, argument)];
-
-        if (Equals(target.OriginalDefinition, argument.OriginalDefinition))
-        {
-            return Enumerable.Range(0, target.TypeArguments.Length)
-                .SelectMany(i => CollectTypeArgumentHints(target.TypeArguments[i], argument.TypeArguments[i]));
-        }
-
-        return [];
-    }
-
-
-    /// <summary>
-    /// The error for one or more candidates that all stopped at the same step.
-    /// Used for a single candidate as well as for a tie, so each error lives in one place.
-    /// For <see cref="FunApplicability.Applicable"/> it's the ambiguity error.
-    /// </summary>
-    private static Diagnostic.Error? MakeResolutionError(FunApplicability applicability,
-        ImmutableArray<FunSymbol> funs, CallSite site) => applicability switch
-    {
-        FunApplicability.WrongTypeArgumentCount => MakeTypeArgumentCountError(funs, site),
-        FunApplicability.WrongArgumentCount => new Diagnostic.WrongArgumentCount(
-            [.. funs], site.Arguments.Length, site.Syntax),
-
-        FunApplicability.CannotInferTypeArguments => site.Arguments.All(a => a.Type is not ErrorTypeSymbol)
-            ? new Diagnostic.CannotInferTypeArguments([.. funs], site.Syntax)
-            : null,
-
-        FunApplicability.ArgumentMismatch => site.Arguments.All(a => a.Type is not ErrorTypeSymbol)
-            ? funs.Length > 1
-                ? new Diagnostic.NoMatchingOverload([.. funs], site.Arguments, site.Syntax)
-                : throw new UnreachableException("Single argument mismatches are reported in candidate checking.")
-            : null,
-
-        FunApplicability.Applicable => new Diagnostic.AmbiguousCall([.. funs], site.Syntax),
-        _ => throw new UnreachableException(),
-    };
-
-    private static Diagnostic.Error MakeTypeArgumentCountError(ImmutableArray<FunSymbol> funs, CallSite site)
-    {
-        var count = site.Callee.TypeArguments.Length;
-        if (count == 0)
-        {
-            Debug.Assert(funs.All(f => f.TypeParameters.Length > 0));
-            return new Diagnostic.MissingTypeArguments([.. funs], site.Syntax);
-        }
-
-        if (funs.All(f => f.TypeParameters.Length == 0))
-            return new Diagnostic.NotGeneric([.. funs], site.Syntax);
-
-        return new Diagnostic.WrongTypeArgumentCount([.. funs], count, site.Syntax);
-    }
-
-    /// <summary>
-    /// Binds the receiver for the chosen fun and builds the call. Runs after
-    /// overload resolution, so receiver errors never decide which fun wins.
-    /// </summary>
-    private BoundValue CompleteCall(FunSymbol fun, CallSite site)
-    {
-        var receiver = BindCallReceiver(fun, site.Callee);
+        // --- Bind receiver
+        var receiver = BindFunReceiver(fun, callee.Receiver, callee.Syntax!);
         if (receiver is BoundError)
-            return new BoundError(ErrorType, site.Syntax);
+            return new BoundLookupError([fun], ErrorType, syntax);
 
         var receiverArgument = receiver is not null
             ? new BoundArgument(null, receiver, isMut: fun.SelfParameter!.IsMut, null)
             : null;
-        return new BoundCall(fun, receiverArgument, site.Arguments, site.Syntax);
-    }
+        
+        // --- Specialize and infer type arguments if necessary
+        if (!callee.HasTypeArguments && fun.TypeParameters.Length > 0)
+        {
+            var inferred = InferTypeArguments(fun.TypeParameters,
+                [.. fun.Parameters.Select(p => p.Type)],
+                [.. arguments.Select(a => a.Type)]);
+            if (inferred is null)
+            {
+                // If any argument had an error, be silent.
+                if (arguments.All(a => a.Type is not ErrorTypeSymbol))
+                    SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(fun, syntax));
+                return new BoundLookupError([fun], ErrorType, syntax);
+            }
+            fun = fun.Specialize(inferred.Value);
+        }
+        else if (callee.TypeArguments.Length != fun.TypeParameters.Length)
+        {
+            if (fun.TypeParameters.Length == 0)
+            {
+                SideEffects.ReportError(new Diagnostic.NotGeneric(fun, syntax));
+                return new BoundLookupError([fun], ErrorType, syntax);
+            }
+            else
+            {
+                SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
+                    fun, callee.TypeArguments.Length, syntax));
+                return new BoundLookupError([fun], ErrorType, syntax);
+            }
+        }
+        else
+        {
+            fun = fun.Specialize([.. callee.TypeArguments.Select(a => a.Type)]);
+        }
+        
+        // --- Type-check arguments
+        var hasArgumentTypeMismatch = false;
+        for (var i = 0; i < arguments.Length; i++)
+        {
+            var argument = arguments[i];
+            var parameter = fun.Parameters[i];
+            if (!IsAssignableTo(argument.Type, parameter.Type) || argument.IsMut != parameter.IsMut)
+            {
+                SideEffects.ReportError(new Diagnostic.ArgumentTypeMismatch(argument, parameter));
+                hasArgumentTypeMismatch = true;
+            }
+        }
+        
+        if (hasArgumentTypeMismatch)
+            return new BoundLookupError([fun], ErrorType, syntax);
 
+        // --- Done :)
+        return new BoundCall(fun, receiverArgument, arguments, syntax);
+    }
+    
     /// <summary>
     /// Returns the value receiver for <paramref name="fun"/>, <c>null</c> for static funs,
     /// or a <see cref="BoundError"/> (after reporting) if the receiver doesn't fit.
     /// Uses an implicit self if no receiver is given and the fun is an instance fun.
     /// </summary>
-    private BoundValue? BindCallReceiver(FunSymbol fun, BoundFunGroup callee)
+    private BoundValue? BindFunReceiver(FunSymbol fun, BoundNode? receiverNode, SyntaxNode calleeSyntax)
     {
-        var calleeSyntax = callee.Syntax!;
-        var receiverNode = callee.Receiver;
         if (receiverNode is not null)
             receiverNode = ReplaceBoundValueOrTypeRef(receiverNode, fun);
 
@@ -2145,44 +1991,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return valueReceiver;
     }
 
-
-    private BoundValue BindCall(CallExprSyntax syntax)
-    {
-        var callee = BindExpr(syntax.Callee, LookupOptions.OnlyCallable);
-        
-        var arguments = syntax.ArgList.Arguments.Select(BindArgument).ToImmutableArray();
-        
-        if (callee is BoundTypeRef typeRef)
-            return BindTypeInit(typeRef, arguments, syntax);
-        if (callee is BoundUnspecializedTypeRef unspecializedTypeRef)
-            return BindTypeInit(unspecializedTypeRef, arguments, syntax);
-        
-        //TODO: Implement named arguments
-        if (syntax.ArgList.Arguments.Any(argSyntax => argSyntax.IsNamed))
-        {
-            return BindError(syntax,
-                new Diagnostic.UnsupportedFeature(syntax.ArgList, "Named arguments are not yet implemented."));
-        }
-
-        if (callee is BoundError)
-            return new BoundError(ErrorType, syntax);
-        
-        if (callee is not BoundFunGroup calleeFunGroup)
-            return BindError(syntax, new Diagnostic.CannotCall(callee.Syntax!));
-
-        return BindFunCall(new CallSite(calleeFunGroup, arguments, syntax));
-    }
-
-    private BoundArgument BindArgument(ArgSyntax syntax)
-    {
-        if (syntax.MutKw is not null)
-        {
-            var value = BindValue(syntax.Expr, ValueUsage.PassAsMut);
-            return new BoundArgument(syntax.Name, value, isMut: true, syntax);
-        }
-        return new BoundArgument(syntax.Name, BindValue(syntax.Expr, ValueUsage.Read), isMut: false, syntax);
-    }
-
+    
     /// <summary>
     /// Looks up <paramref name="methodName"/> on <paramref name="receiver"/> and tries
     /// to bind a synthesized call to it (operators, string concat, ToString).
@@ -2196,39 +2005,33 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return null;
 
         var lookup = LookupMembers(receiver.Type, methodName, LookupOptions.Any);
-        if (lookup.Viability is LookupViability.NotFound or LookupViability.NotAccessible)
+        if (lookup.Viability is not LookupViability.Viable)
             return null;
 
-        var funCandidates = lookup.Symbols.OfType<FunSymbol>().ToImmutableArray();
-        if (funCandidates.Length == 0)
+        if (lookup.Symbols.OfType<FunSymbol>().Where(f => f.Arity == arguments.Length).ToImmutableArray()
+            is not [var fun])
+        {
             return null;
+        }
 
-        // Synthesized calls have no callee or argument list syntax of their own,
-        // and never pass anything as mut.
-        var site = new CallSite(
-            new BoundFunGroup(funCandidates, receiver, syntax),
-            [.. arguments.Select(a => new BoundArgument(null, a, isMut: false, null))],
+        if (fun.TypeParameters.Length > 0 ||
+            fun.SelfParameter is null || fun.SelfParameter.IsMut ||
+            !IsAssignableTo(receiver.Type, fun.SelfParameter.Type) ||
+            fun.Parameters.Zip(arguments, (p, a) => p.IsMut || !IsAssignableTo(a.Type, p.Type)).Any(x => x))
+        {
+            return null;
+        }
+
+        return new BoundCall(fun,
+            receiver: new BoundArgument(null, receiver, isMut: false, null),
+            arguments: [.. arguments.Select(v => new BoundArgument(null, v, isMut: false, null))],
             syntax);
-
-        if (ResolveOverloads(site) is not [{ Applicability: FunApplicability.Applicable } winner])
-            return null;
-
-        // Receiver checks still report, so run them on a scratch binder
-        // and only keep the result if they pass.
-        var receiverBinder = WithSideEffects(new BinderSideEffects());
-        if (receiverBinder.CompleteCall(winner.Fun, site) is not BoundCall call)
-            return null;
-
-        SideEffects.MergeWith(winner.SideEffects);
-        SideEffects.MergeWith(receiverBinder.SideEffects);
-        return call;
     }
-
 
     
     private union BoundMaybeUnspecializedTypeRef(BoundTypeRef, BoundUnspecializedTypeRef);
     
-    private BoundValue BindTypeInit(BoundMaybeUnspecializedTypeRef maybeUnspecializedTypeRef, ImmutableArray<BoundArgument> arguments,
+    private BoundValue BindStructOrClassCall(BoundMaybeUnspecializedTypeRef maybeUnspecializedTypeRef, ImmutableArray<BoundArgument> arguments,
         CallExprSyntax syntax)
     {
         var type = maybeUnspecializedTypeRef switch
@@ -2278,7 +2081,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 arguments: [.. arguments.Select(a => a.Type)]);
             if (inferred is null)
             {
-                SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments([type], syntax));
+                // If any argument had an error, be silent.
+                if (arguments.All(a => a.Type is not ErrorTypeSymbol))
+                    SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(type, syntax));
                 return new BoundTypeInitError(type, arguments, ErrorType, syntax);
             }
             
@@ -2360,5 +2165,81 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundFieldInit(field, argument.Value, argument.Syntax);
     }
 
+    
+     /// <summary>
+    /// Tries to fill all <paramref name="typeParameters"/> by collecting hints from
+    /// <paramref name="arguments"/> that are assigned to <paramref name="parameters"/>.
+    /// Expected that <paramref name="arguments"/> and <paramref name="parameters"/> have
+    /// the same length. Returns an array of same length as <paramref name="typeParameters"/>
+    /// if inference was successful, otherwise <c>null</c>.
+    /// </summary>
+    private ImmutableArray<TypeSymbol>? InferTypeArguments(
+        ImmutableArray<TypeParameterSymbol> typeParameters,
+        ImmutableArray<TypeSymbol> parameters, 
+        ImmutableArray<TypeSymbol> arguments)
+    {
+        Debug.Assert(parameters.Length == arguments.Length);
+        var hints = Enumerable
+            .Range(0, parameters.Length)
+            .SelectMany(i =>
+                CollectTypeArgumentHints(
+                    target: parameters[i],
+                    argument: arguments[i]));
+
+        var hintsByParam = new Dictionary<TypeParameterSymbol, TypeSymbol>();
+        foreach (var hint in hints)
+        {
+            if (!typeParameters.Contains(hint.Param))
+            {
+                // The hint belongs to a different type param.
+                continue;
+            }
+
+            // Don't infer never or error
+            if (hint.Type is ErrorTypeSymbol || hint.Type == NeverType)
+                continue;
+
+            if (!hintsByParam.TryAdd(hint.Param, hint.Type))
+            {
+                // It's already there, they must be assignable.
+                // Swap if this hint is better.
+                var lastHintArgument = hintsByParam[hint.Param];
+                if (IsAssignableTo(hint.Type, lastHintArgument))
+                    continue;
+                if (IsAssignableTo(lastHintArgument, hint.Type))
+                    hintsByParam[hint.Param] = hint.Type;
+                else
+                    return null;
+            }
+        }
+        
+        var typeArgs = ImmutableArray.CreateBuilder<TypeSymbol>();
+        foreach (var param in typeParameters)
+        {
+            if (!hintsByParam.TryGetValue(param, out var argumentHint))
+                return null;
+            typeArgs.Add(argumentHint);
+        }
+        
+        return typeArgs.DrainToImmutable();
+    }
+
+    private IEnumerable<(TypeParameterSymbol Param, TypeSymbol Type)> CollectTypeArgumentHints(
+        TypeSymbol target, TypeSymbol argument)
+    {
+        // These could be T <- I32, Pair[T, U] <- Pair[I32, F64]
+        // or don't match at all.
+        if (target is TypeParameterSymbol targetParam)
+            return [(targetParam, argument)];
+
+        if (Equals(target.OriginalDefinition, argument.OriginalDefinition))
+        {
+            return Enumerable.Range(0, target.TypeArguments.Length)
+                .SelectMany(i => CollectTypeArgumentHints(target.TypeArguments[i], argument.TypeArguments[i]));
+        }
+
+        return [];
+    }
+    
     #endregion
 }

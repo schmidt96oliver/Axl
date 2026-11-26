@@ -3,11 +3,19 @@
 
 # Now
 
-* Overloads:
-  * [x] Declaration by arity
-  * [ ] Remove overload resolution
-  * [ ] Move operator resolution
-  * [ ] Add FunDefinition.Arity and use it; It can be derived from Syntax alone
+* Mapping crash
+
+* Operators:
+  * Reject type parameters
+  * Reject mut
+
+```
+var s = S();
+s += s;
+struct S { pub mut fun +(o: S): S = o; }
+``` 
+* Don't declare operator mut
+* Also add: FunKind { Fun, Operator, ... }
 
 # Questions / Little ones
 
@@ -23,6 +31,9 @@
 
 ## Target-typed literals
 
+## Named Arguments
+  * Makes transition to `init` funs easier
+
 ## Accessibility through `_`
   * `_Name` = Visible to compilation. 
   * `IsInternal = name "_" || Owner.IsInternal`
@@ -33,10 +44,15 @@
     `Name`	everywhere
   * With lints/naming errors
 
+## Maybe: Struct init 
+  * `init` and `_init`. See Claude for details
+
+## Maybe: `@Make(init)`
+  * See Claude for details.
+
+## Getters: `get Length: I32 = ...`
+
 # Loose Ends
-* Overload resolution specificity
-   `fun A[T](t: T){} fun A[T](t: I32){}   A[I32](1);`
-* Operators and generics: `pub fun +[T](t: T)` how do they interact?
 * Mut exclusivity check
 * RecursiveStructLayout: Only check type args/fields that store by value
 

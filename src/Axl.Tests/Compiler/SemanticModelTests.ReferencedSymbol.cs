@@ -1,8 +1,5 @@
-﻿using System.Diagnostics;
-using AxlCompiler;
-using AxlCompiler.Diagnostics;
+﻿using AxlCompiler;
 using AxlCompiler.Symbols;
-using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 using AxlCompiler.Testing;
 using AxlCompiler.Text;
@@ -15,20 +12,18 @@ public partial class SemanticModelTests
     public sealed class ReferencedSymbol
     {
         /// <summary>
-        /// Each input is its own file. Carets can be placed in any of them.
+        ///     Each input is its own file. Carets can be placed in any of them.
         /// </summary>
         private string Info(params string[] inputs)
         {
             List<(int File, int Caret)> carets = [];
             for (var file = 0; file < inputs.Length; file++)
-            {
                 while (true)
                 {
                     inputs[file] = inputs[file].RemoveCaret(out var caret);
                     if (caret < 0) break;
                     carets.Add((file, caret));
                 }
-            }
 
             var compilation = Compilation.From(inputs.Select(input => SourceText.From(input))).WithBaseLibrary();
             var texts = carets
@@ -46,7 +41,7 @@ public partial class SemanticModelTests
             {
                 null => "<NULL>",
                 SymbolReference.Resolved(var symbol, _) => $"Resolved: {symbol.FullDisplayText}",
-                SymbolReference.Unresolved(var candidates, var reason, _) => $"Unresolved ({reason}):\n   {
+                SymbolReference.Unresolved(var candidates, _) => $"Unresolved:\n   {
                     string.Join("\n   ", candidates.Select(c => c.FullDisplayText))}"
             };
         }
@@ -58,20 +53,18 @@ public partial class SemanticModelTests
             var compilation = Compilation.From(TestFile.From(SourceText.LoadFile(path))).WithBaseLibrary();
             var nameRefs = compilation.SyntaxTrees
                 .SelectMany(tree => tree.FileSyntax.Traverse()
-                .OfType<NameRefSyntax>())
+                    .OfType<NameRefSyntax>())
                 .ToList();
-            
+
             var wrongSymbols = nameRefs
                 .Select(nameRef => (Ref: nameRef, Fail: CheckInfoAgainstNameRef(
                     compilation.SemanticModel.TryReferencedSymbolFor(nameRef),
                     nameRef)))
                 .Where(pair => pair.Fail is not null)
-                .Select(pair => $"\'{pair.Ref.Text}\' in \'{pair.Ref.Parent?.Location.Text.ToString().Replace("\n", " ") ?? ""}\':\n   {pair.Fail}")
+                .Select(pair =>
+                    $"\'{pair.Ref.Text}\' in \'{pair.Ref.Parent?.Location.Text.ToString().Replace("\n", " ") ?? ""}\':\n   {pair.Fail}")
                 .ToList();
-            if (wrongSymbols.Count > 0)
-            {
-                Assert.Fail($"$Invalid references:\n{ string.Join("\n", wrongSymbols) }");
-            }
+            if (wrongSymbols.Count > 0) Assert.Fail($"$Invalid references:\n{string.Join("\n", wrongSymbols)}");
         }
 
         private string? CheckInfoAgainstNameRef(SymbolReference? info, NameRefSyntax nameRef)
@@ -82,24 +75,12 @@ public partial class SemanticModelTests
             var symbols = info switch
             {
                 SymbolReference.Resolved(var s, _) => [s],
-                SymbolReference.Unresolved(var c, _, _) => c
+                SymbolReference.Unresolved(var c, _) => c
             };
             var wrongName = symbols.Where(s => s.Name != nameRef.Text.ToString()).ToList();
             if (wrongName.Count > 0)
                 return "Unexpected name on " + string.Join(", ", wrongName.Select(s => s.ShortDisplayText));
 
-            if (info is SymbolReference.Unresolved(var candidates, var reason, _))
-            {
-                return (reason, candidates.Length) switch
-                {
-                    (UnresolvedSymbolReason.NotFound, > 0) => $"Unresolved {reason} but has candidates",
-                    (UnresolvedSymbolReason.NotFound, 0) => null,
-                    (UnresolvedSymbolReason.Ambiguous, < 2) => $"Unresolved {reason} but with less than 2 candidates",
-                    (_, 0) => $"Unresolved {reason}, but no candidates",
-                    _ => null
-                };
-            }
-            
             return null;
         }
 
@@ -108,102 +89,115 @@ public partial class SemanticModelTests
 
         [Fact]
         public void Locals()
-            => InlineSnapshot.Validate(Info("""
-                                            fun A[T](p: I32) {
-                                                let a = p;
-                                                |a;   // Resolved: let a
-                                                |p;   // Resolved: parameter p
-                                                |T;   // Resolved: type parameter T
-                                            }
-                                            """), """
-                'a' Resolved: let a: Base.I32
-                'p' Resolved: parameter p: Base.I32
-                'T' Resolved: type parameter T
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         fun A[T](p: I32) {
+                                             let a = p;
+                                             |a;   // Resolved: let a
+                                             |p;   // Resolved: parameter p
+                                             |T;   // Resolved: type parameter T
+                                         }
+                                         """), """
+                                               'a' Resolved: let a: Base.I32
+                                               'p' Resolved: parameter p: Base.I32
+                                               'T' Resolved: type parameter T
+                                               """);
+        }
 
         [Fact]
         public void Locals_Shadowing()
-            => InlineSnapshot.Validate(Info("""
-                                            struct T;
-                                            fun A[T](a: I32) {
-                                                let a = "";
-                                                |a;          // Resolved: the String local, not the parameter
-                                                let b: |T;   // Resolved: the type parameter, not the struct
-                                            }
-                                            let c: I32 = 1;
-                                            let c: String = "";
-                                            let d = |c;      // Resolved: the String c
-                                            """), """
-                'a' Resolved: let a: Base.String
-                'T' Resolved: type parameter T
-                'c' Resolved: let c: Base.String
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct T;
+                                         fun A[T](a: I32) {
+                                             let a = "";
+                                             |a;          // Resolved: the String local, not the parameter
+                                             let b: |T;   // Resolved: the type parameter, not the struct
+                                         }
+                                         let c: I32 = 1;
+                                         let c: String = "";
+                                         let d = |c;      // Resolved: the String c
+                                         """), """
+                                               'a' Resolved: let a: Base.String
+                                               'T' Resolved: type parameter T
+                                               'c' Resolved: let c: Base.String
+                                               """);
+        }
 
         // --- Types and namespaces
 
         [Fact]
         public void Types_InDeclarations()
-            => InlineSnapshot.Validate(Info("""
-                                            struct S[T] {
-                                                A: |T;               // Resolved: type parameter T of S
-                                                B: |I32;             // Resolved: Base.I32
-                                                C: B|ase.I|32;       // Resolved: namespace Base, then Base.I32
-                                            }
-                                            fun F(p: |S[|I32]): |I32 = 1;   // Resolved: S[I32] (specialized), I32, I32
-                                            """), """
-                'T' Resolved: type parameter T
-                'I32' Resolved: struct Base.I32
-                'Base' Resolved: namespace Base
-                'I32' Resolved: struct Base.I32
-                'S' Resolved: struct S[Base.I32]
-                'I32' Resolved: struct Base.I32
-                'I32' Resolved: struct Base.I32
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct S[T] {
+                                             A: |T;               // Resolved: type parameter T of S
+                                             B: |I32;             // Resolved: Base.I32
+                                             C: B|ase.I|32;       // Resolved: namespace Base, then Base.I32
+                                         }
+                                         fun F(p: |S[|I32]): |I32 = 1;   // Resolved: S[I32] (specialized), I32, I32
+                                         """), """
+                                               'T' Resolved: type parameter T
+                                               'I32' Resolved: struct Base.I32
+                                               'Base' Resolved: namespace Base
+                                               'I32' Resolved: struct Base.I32
+                                               'S' Resolved: struct S[Base.I32]
+                                               'I32' Resolved: struct Base.I32
+                                               'I32' Resolved: struct Base.I32
+                                               """);
+        }
 
         [Fact]
         public void Types_NamespaceQualified()
-            => InlineSnapshot.Validate(Info("""
-                                            namespace A.B;
-                                            struct Type;
-                                            fun Test(p: |A.|B.|Type) {}   // Resolved: namespace A, namespace A.B, struct A.B.Type
-                                            """), """
-                'A' Resolved: namespace A
-                'B' Resolved: namespace A.B
-                'Type' Resolved: struct A.B.Type
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         namespace A.B;
+                                         struct Type;
+                                         fun Test(p: |A.|B.|Type) {}   // Resolved: namespace A, namespace A.B, struct A.B.Type
+                                         """), """
+                                               'A' Resolved: namespace A
+                                               'B' Resolved: namespace A.B
+                                               'Type' Resolved: struct A.B.Type
+                                               """);
+        }
 
         [Fact]
         public void Types_GenericWithoutArguments()
-            => InlineSnapshot.Validate(Info("""
-                                            struct Box[T] { pub Value: T; }
-                                            let a: |Box;
-                                            |Box.Value; 
-                                            """), """
-                'Box' Unresolved (NoTypeArguments):
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct Box[T] { pub Value: T; }
+                                         let a: |Box;
+                                         |Box.Value; 
+                                         """), """
+                'Box' Unresolved:
                    struct Box[T]
-                'Box' Unresolved (NoTypeArguments):
+                'Box' Unresolved:
                    struct Box[T]
                 """);
+        }
 
         [Fact]
         public void Types_Subscripts()
-            => InlineSnapshot.Validate(Info("""
-                                            let x = 1;
-                                            |x[I32];         // Resolved: let x, only the subscript is wrong
-                                            |I32[Bool];      // Resolved: Base.I32, NotGeneric is about the subscript
-                                            Base[|I32];      // Resolved: Base.I32
-                                            Nope[|I32];      // Resolved: Base.I32, the type argument is fine
-                                            """), """
-                'x' Resolved: let x: Base.I32
-                'I32' Resolved: struct Base.I32
-                'I32' Resolved: struct Base.I32
-                'I32' Resolved: struct Base.I32
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         let x = 1;
+                                         |x[I32];
+                                         |I32[Bool]; 
+                                         Base[|I32];
+                                         Nope[|I32];
+                                         """), """
+                                               'x' Resolved: let x: Base.I32
+                                               'I32' Resolved: struct Base.I32
+                                               'I32' Resolved: struct Base.I32
+                                               'I32' Resolved: struct Base.I32
+                                               """);
+        }
 
 
         [Fact]
         public void Types_ThroughUsings()
-            => InlineSnapshot.Validate(Info(
+        {
+            InlineSnapshot.Validate(Info(
                 """
                 using |Lib;              // Resolved: namespace Lib
                 using |Lib.|Inner;       // Resolved: namespace Lib, namespace Lib.Inner
@@ -228,269 +222,289 @@ public partial class SemanticModelTests
                 'Lib' Resolved: namespace Lib
                 'Lib' Resolved: namespace Lib
                 'Inner' Resolved: namespace Lib.Inner
-                'Nope' Unresolved (NotFound):
+                'Nope' Unresolved:
 
                 'Thing' Resolved: struct Lib.Thing
                 'Deep' Resolved: struct Lib.Inner.Deep
-                'Same' Unresolved (Ambiguous):
+                'Same' Unresolved:
                    struct Lib.Same
                    struct Lib.Inner.Same
-                'Hidden' Unresolved (NotAccessible):
+                'Hidden' Unresolved:
                    struct Lib.Hidden
                 """);
+        }
 
 
         // --- Struct initialization
 
         [Fact]
         public void StructInit_Inference()
-            => InlineSnapshot.Validate(Info("""
-                                            struct Box[T] { pub Value: T; }
-                                            let b = |Box(Value = 1);
-                                            let d = |Box(Bla = 1);
-                                            let e = |Box();
-                                            """), """
-                'Box' Resolved: struct Box[Base.I32]
-                'Box' Resolved: struct Box[T]
-                'Box' Resolved: struct Box[T]
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct Box[T] { pub Value: T; }
+                                         let b = |Box(Value = 1);
+                                         let d = |Box(Bla = 1);
+                                         let e = |Box();
+                                         """), """
+                                               'Box' Resolved: struct Box[Base.I32]
+                                               'Box' Resolved: struct Box[T]
+                                               'Box' Resolved: struct Box[T]
+                                               """);
+        }
+
         [Fact]
         public void StructInit_FieldNames()
-            => InlineSnapshot.Validate(Info("""
-                                            struct Box { pub Val1: I32; }
-                                            let a = Box(Va|l1 = 1);
-                                            """), "'Val1' Resolved: field Box.Val1: Base.I32");
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct Box { pub Val1: I32; }
+                                         let a = Box(Va|l1 = 1);
+                                         """), "'Val1' Resolved: field Box.Val1: Base.I32");
+        }
 
 
         // --- Calls
 
         [Fact]
         public void Calls_Overloads()
-            => InlineSnapshot.Validate(Info("""
-                                            fun Over(a: I32) {}
-                                            fun Over(a: String) {}
-                                            |Over(1);      // Resolved: Over(a: I32)
-                                            |Over("");     // Resolved: Over(a: String)
-                                            |Over(true);   // Unresolved (NoApplicableOverload): both
-                                            """), """
-                'Over' Resolved: fun Over(a: Base.I32)
+        {
+            InlineSnapshot.Validate(Info("""
+                                         fun Over() {}
+                                         fun Over(a: String) {}
+                                         |Over();
+                                         |Over("");
+                                         |Over(true);
+                                         |Over(1, 2);
+                                         """), """
+                'Over' Resolved: fun Over()
                 'Over' Resolved: fun Over(a: Base.String)
-                'Over' Unresolved (NoApplicableOverload):
-                   fun Over(a: Base.I32)
+                'Over' Unresolved:
+                   fun Over(a: Base.String)
+                'Over' Unresolved:
+                   fun Over()
                    fun Over(a: Base.String)
                 """);
-
-        [Fact]
-        public void Calls_MutOverloads()
-            => InlineSnapshot.Validate(Info("""
-                                            fun M(a: I32) {}
-                                            fun M(mut a: I32) {}
-                                            var v = 1;
-                                            |M(v);         // Resolved: M(a: I32)
-                                            |M(mut v);     // Resolved: M(mut a: I32)
-                                            """), """
-                'M' Resolved: fun M(a: Base.I32)
-                'M' Resolved: fun M(a: mut Base.I32)
-                """);
+        }
 
         [Fact]
         public void Calls_GenericFun()
-            => InlineSnapshot.Validate(Info("""
-                                            fun Id[T](t: T): T = t;
-                                            |Id(1);              // Resolved: Id[I32], inferred
-                                            |Id[I32](1);         // Resolved: Id[I32], explicit
-                                            |Id[I32, I32](1);    // Unresolved (NoApplicableOverload): Id[T]
-                                            |Id();               // Unresolved (NoApplicableOverload): Id[T], nothing to infer from
-                                            """), """
+        {
+            InlineSnapshot.Validate(Info("""
+                                         fun Id[T](t: T): T = t;
+                                         |Id(1);              // Resolved: Id[I32], inferred
+                                         |Id[I32](1);         // Resolved: Id[I32], explicit
+                                         |Id[I32, I32](1);    // Unresolved (NoApplicableOverload): Id[T]
+                                         |Id();               // Unresolved (NoApplicableOverload): Id[T], nothing to infer from
+                                         """), """
                 'Id' Resolved: fun Id[Base.I32](t: Base.I32)
                 'Id' Resolved: fun Id[Base.I32](t: Base.I32)
-                'Id' Unresolved (NoApplicableOverload):
+                'Id' Unresolved:
                    fun Id[T](t: T)
-                'Id' Unresolved (NoApplicableOverload):
+                'Id' Unresolved:
                    fun Id[T](t: T)
                 """);
+        }
 
         [Fact]
         public void Calls_FunAsValue()
-            => InlineSnapshot.Validate(Info("""
-                                            fun F() {}
-                                            let f = |F;    // Unresolved (NotUsable): F, a fun used as a value
-                                            """), """
-                'F' Unresolved (NotUsable):
+        {
+            InlineSnapshot.Validate(Info("""
+                                         fun F() {}
+                                         let f = |F;    // Unresolved (NotUsable): F, a fun used as a value
+                                         """), """
+                'F' Unresolved:
                    fun F()
                 """);
+        }
 
 
         // --- Members and receivers
 
         [Fact]
         public void Members_ImplicitSelf()
-            => InlineSnapshot.Validate(Info("""
-                                            struct Q {
-                                                X: I32;
-                                                fun Len(): I32 = 1;
-                                                fun F() { |X; |Len(); }          // Resolved: field X, fun Len
-                                                static fun G() { |X; |Len(); }   // Unresolved (NotUsable): X, Len, no self here
-                                            }
-                                            """), """
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct Q {
+                                             X: I32;
+                                             fun Len(): I32 = 1;
+                                             fun F() { |X; |Len(); }          // Resolved: field X, fun Len
+                                             static fun G() { |X; |Len(); }   // Unresolved (NotUsable): X, Len, no self here
+                                         }
+                                         """), """
                 'X' Resolved: field Q.X: Base.I32
                 'Len' Resolved: fun Q.Len()
-                'X' Unresolved (NotUsable):
+                'X' Unresolved:
                    field Q.X: Base.I32
-                'Len' Unresolved (NoApplicableOverload):
+                'Len' Unresolved:
                    fun Q.Len()
                 """);
+        }
 
         [Fact]
         public void Members_Receivers()
-            => InlineSnapshot.Validate(Info("""
-                                            struct P {
-                                                pub X: I32;
-                                                pub fun Len(): I32 = X;
-                                                pub mut fun Bump() { X = X + 1; }
-                                                pub static fun Make(): P = P(X = 1);
-                                            }
-                                            let p = P.Make();
-                                            var q = P.Make();
-                                            |P.|Make();    // Resolved: struct P, fun Make
-                                            p.|Len();      // Resolved: fun Len
-                                            q.|Bump();     // Resolved: fun Bump
-                                            p.|Make();     // Unresolved (NotUsable): Make, static through instance
-                                            P.|Len();      // Unresolved (NotUsable): Len, instance through type
-                                            p.|Bump();     // Unresolved (NotUsable): Bump, p is not mutable
-                                            P.|X;          // Unresolved (NotUsable): X, instance field through type
-                                            """), """
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct P {
+                                             pub X: I32;
+                                             pub fun Len(): I32 = X;
+                                             pub mut fun Bump() { X = X + 1; }
+                                             pub static fun Make(): P = P(X = 1);
+                                         }
+                                         let p = P.Make();
+                                         var q = P.Make();
+                                         |P.|Make();    // Resolved: struct P, fun Make
+                                         p.|Len();      // Resolved: fun Len
+                                         q.|Bump();     // Resolved: fun Bump
+                                         p.|Make();     // Unresolved (NotUsable): Make, static through instance
+                                         P.|Len();      // Unresolved (NotUsable): Len, instance through type
+                                         p.|Bump();     // Unresolved (NotUsable): Bump, p is not mutable
+                                         P.|X;          // Unresolved (NotUsable): X, instance field through type
+                                         """), """
                 'P' Resolved: struct P
                 'Make' Resolved: fun P.Make()
                 'Len' Resolved: fun P.Len()
                 'Bump' Resolved: fun P.Bump()
-                'Make' Unresolved (NoApplicableOverload):
+                'Make' Unresolved:
                    fun P.Make()
-                'Len' Unresolved (NoApplicableOverload):
+                'Len' Unresolved:
                    fun P.Len()
-                'Bump' Unresolved (NoApplicableOverload):
+                'Bump' Unresolved:
                    fun P.Bump()
-                'X' Unresolved (NotUsable):
+                'X' Unresolved:
                    field P.X: Base.I32
-                """); //TODO!
+                """);
+        }
 
         [Fact]
         public void Members_Specialized()
-            => InlineSnapshot.Validate(Info("""
-                                            struct Box[T] {
-                                                pub Value: T;
-                                                fun Get(): |T = |Value;                    // Resolved: T, field Box[T].Value
-                                                fun Copy(): |Box[T] = Box(Value = Value);  // Resolved: Box[T]
-                                            }
-                                            let b = Box(Value = 1);
-                                            b.|Value;      // Resolved: field Box[I32].Value
-                                            """), """
-                'T' Resolved: type parameter T
-                'Value' Resolved: field Box[T].Value: T
-                'Box' Resolved: struct Box[T]
-                'Value' Resolved: field Box[Base.I32].Value: Base.I32
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct Box[T] {
+                                             pub Value: T;
+                                             fun Get(): |T = |Value;                    // Resolved: T, field Box[T].Value
+                                             fun Copy(): |Box[T] = Box(Value = Value);  // Resolved: Box[T]
+                                         }
+                                         let b = Box(Value = 1);
+                                         b.|Value;      // Resolved: field Box[I32].Value
+                                         """), """
+                                               'T' Resolved: type parameter T
+                                               'Value' Resolved: field Box[T].Value: T
+                                               'Box' Resolved: struct Box[T]
+                                               'Value' Resolved: field Box[Base.I32].Value: Base.I32
+                                               """);
+        }
 
         [Fact]
         public void Members_ColorColor()
-            => InlineSnapshot.Validate(Info("""
-                                            struct Color { pub R: I32; pub static fun Red(): Color = Color(R = 1); }
-                                            struct S {
-                                                pub Color: Color;
-                                                fun F() { |Color.|R; }             // Resolved: field Color (value), field R
-                                                fun G() { |Color.|Red(); }         // Resolved: struct Color (static access), fun Red
-                                                fun H() { |Color; }                // Resolved: field Color (implicit self)
-                                                static fun K() { |Color.|Red(); }  // Resolved: struct Color, no self to read a field from
-                                                fun L(c: |Color) {}                // Resolved: struct Color
-                                            }
-                                            """), """
-                'Color' Resolved: field S.Color: Color
-                'R' Resolved: field Color.R: Base.I32
-                'Color' Resolved: struct Color
-                'Red' Resolved: fun Color.Red()
-                'Color' Resolved: field S.Color: Color
-                'Color' Resolved: struct Color
-                'Red' Resolved: fun Color.Red()
-                'Color' Resolved: struct Color
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct Color { pub R: I32; pub static fun Red(): Color = Color(R = 1); }
+                                         struct S {
+                                             pub Color: Color;
+                                             fun F() { |Color.|R; }             // Resolved: field Color (value), field R
+                                             fun G() { |Color.|Red(); }         // Resolved: struct Color (static access), fun Red
+                                             fun H() { |Color; }                // Resolved: field Color (implicit self)
+                                             static fun K() { |Color.|Red(); }  // Resolved: struct Color, no self to read a field from
+                                             fun L(c: |Color) {}                // Resolved: struct Color
+                                         }
+                                         """), """
+                                               'Color' Resolved: field S.Color: Color
+                                               'R' Resolved: field Color.R: Base.I32
+                                               'Color' Resolved: struct Color
+                                               'Red' Resolved: fun Color.Red()
+                                               'Color' Resolved: field S.Color: Color
+                                               'Color' Resolved: struct Color
+                                               'Red' Resolved: fun Color.Red()
+                                               'Color' Resolved: struct Color
+                                               """);
+        }
 
 
         // --- Lookup errors
 
         [Fact]
         public void Errors_Lookup()
-            => InlineSnapshot.Validate(Info("""
-                                            struct Test { Secret: I32; }
-                                            struct T;
-                                            struct T;
-                                            let t: Test = Test(Secret = 1);
-                                            Bl|aa;           // Unresolved (NotFound)
-                                            Base.Blla|aa;    // Unresolved (NotFound)
-                                            t.Se|cret;       // Unresolved (NotAccessible): Secret
-                                            let u: |T;       // Unresolved (Ambiguous): T, T
-                                            |Nope.|X;        // Unresolved (NotFound) twice, X only cascades
-                                            """), """
-                'Blaa' Unresolved (NotFound):
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct Test { Secret: I32; }
+                                         struct T;
+                                         struct T;
+                                         let t: Test = Test(Secret = 1);
+                                         Bl|aa;           // Unresolved (NotFound)
+                                         Base.Blla|aa;    // Unresolved (NotFound)
+                                         t.Se|cret;       // Unresolved (NotAccessible): Secret
+                                         let u: |T;       // Unresolved (Ambiguous): T, T
+                                         |Nope.|X;        // Unresolved (NotFound) twice, X only cascades
+                                         """), """
+                'Blaa' Unresolved:
 
-                'Bllaaa' Unresolved (NotFound):
+                'Bllaaa' Unresolved:
 
-                'Secret' Unresolved (NotAccessible):
+                'Secret' Unresolved:
                    field Test.Secret: Base.I32
-                'T' Unresolved (Ambiguous):
+                'T' Unresolved:
                    struct T
                    struct T
-                'Nope' Unresolved (NotFound):
+                'Nope' Unresolved:
 
-                'X' Unresolved (NotFound):
+                'X' Unresolved:
 
                 """);
+        }
 
         [Fact]
         public void Errors_MixedKinds()
-            => InlineSnapshot.Validate(Info("""
-                                            struct F;
-                                            fun F() {}
-                                            |F();            // Unresolved (Ambiguous): struct F, fun F
-                                            """), """
-                'F' Unresolved (Ambiguous):
+        {
+            InlineSnapshot.Validate(Info("""
+                                         struct F;
+                                         fun F() {}
+                                         |F();            // Unresolved (Ambiguous): struct F, fun F
+                                         """), """
+                'F' Unresolved:
                    struct F
                    fun F()
                 """);
+        }
 
         [Fact]
         public void Errors_WrongKind()
-            => InlineSnapshot.Validate(Info("""
-                                            let x = 1;
-                                            let a: |x = 1;   // Unresolved (NotUsable): x, not a type
-                                            |x();            // Unresolved (NotUsable): x, not callable
-                                            """), """
-                'x' Unresolved (NotUsable):
+        {
+            InlineSnapshot.Validate(Info("""
+                                         let x = 1;
+                                         let a: |x = 1;   // Unresolved (NotUsable): x, not a type
+                                         |x();            // Unresolved (NotUsable): x, not callable
+                                         """), """
+                'x' Unresolved:
                    let x: Base.I32
-                'x' Unresolved (NotUsable):
+                'x' Unresolved:
                    let x: Base.I32
                 """);
+        }
 
         [Fact]
         public void Errors_UsingNotANamespace()
-            => InlineSnapshot.Validate(Info("""
-                                            using |Base.|I32;   // Resolved: namespace Base; Unresolved (NotUsable): I32, not a namespace
-                                            """), """
+        {
+            InlineSnapshot.Validate(Info("""
+                                         using |Base.|I32;   // Resolved: namespace Base; Unresolved (NotUsable): I32, not a namespace
+                                         """), """
                 'Base' Resolved: namespace Base
-                'I32' Unresolved (NotUsable):
+                'I32' Unresolved:
                    struct Base.I32
                 """);
+        }
 
 
         // --- Mut returns
 
         [Fact]
         public void MutReturn_Mismatch()
-            => InlineSnapshot.Validate(Info("""
-                                            fun A(mut a: I32): mut I32 = |a;      // Resolved: parameter a, only the missing mut is wrong
-                                            fun B(mut b: I32): I32 = mut |b;      // Resolved: parameter b, only the unexpected mut is wrong
-                                            """), """
-                'a' Resolved: parameter a: mut Base.I32
-                'b' Resolved: parameter b: mut Base.I32
-                """);
+        {
+            InlineSnapshot.Validate(Info("""
+                                         fun A(mut a: I32): mut I32 = |a;      // Resolved: parameter a, only the missing mut is wrong
+                                         fun B(mut b: I32): I32 = mut |b;      // Resolved: parameter b, only the unexpected mut is wrong
+                                         """), """
+                                               'a' Resolved: parameter a: mut Base.I32
+                                               'b' Resolved: parameter b: mut Base.I32
+                                               """);
+        }
     }
 }

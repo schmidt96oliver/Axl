@@ -34,7 +34,7 @@ public partial class SemanticModelTests
                 {
                     SymbolReference.Resolved resolved
                         => resolved.Symbol.MinimalDisplayText(model, resolved.ReferenceLocation),
-                    SymbolReference.Unresolved unresolved => $"Unresolved ({unresolved.Reason}):\n   {
+                    SymbolReference.Unresolved unresolved => $"Unresolved:\n   {
                         string.Join("\n   ", unresolved.Candidates.Select(s => s.MinimalDisplayText(model, unresolved.ReferenceLocation)))}"
                 });
 

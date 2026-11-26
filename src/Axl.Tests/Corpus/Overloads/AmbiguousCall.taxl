@@ -1,0 +1,16 @@
+//@check
+
+using A;
+using B;
+
+F();            //~error AmbiguousCall
+
+//---
+namespace A;
+
+pub fun F() { }
+
+//---
+namespace B;
+
+pub fun F() { }
