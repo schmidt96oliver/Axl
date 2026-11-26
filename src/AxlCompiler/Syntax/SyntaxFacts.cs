@@ -142,9 +142,9 @@ public static class SyntaxFacts
         => kind is TokenKind.DoubleEqual or TokenKind.BangEqual or TokenKind.LessThan or TokenKind.LessThanEqual
             or TokenKind.GreaterThan or TokenKind.GreaterThanEqual;
 
-    public static bool IsOperator(string text)
-        => text is "+" or "-" or "*" or "/" or "!" or "==" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||";
-
+    public static bool IsOperator(TokenKind kind)
+        => PrefixOperators.Contains(kind) || InfixOperators.Contains(kind) || PostfixOperators.Contains(kind);
+    
     public static bool IsIdentifier(ReadOnlySpan<char> name)
     {
         if (name.Length == 0) return false;

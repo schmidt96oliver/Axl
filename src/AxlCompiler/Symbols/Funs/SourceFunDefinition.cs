@@ -10,9 +10,10 @@ namespace AxlCompiler.Symbols;
 public sealed class SourceFunDefinition(
     FunDeclSyntax declarationSyntax,
     Scope enclosingScope,
+    FunRole role,
     bool isPublic,
     BoundAnnotation? intrinsicAnnotation)
-    : FunDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), owner: enclosingScope.Owner, isPublic: isPublic)
+    : FunDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), role, owner: enclosingScope.Owner, isPublic: isPublic)
 {
     public override FunDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
@@ -75,7 +76,7 @@ public sealed class SourceFunDefinition(
 
                 _isBindingParameters = false;
 
-                if (IsOperator)
+                if (Role is FunRole.Operator)
                     binder.CheckOperatorSignature(this);
             }
 
@@ -90,11 +91,7 @@ public sealed class SourceFunDefinition(
         {
             if (!_isSelfParameterBound)
             {
-                var type = DeclarationSyntax.StaticKw is not null ? null : (Owner as TypeSymbol);
-                var isMut = DeclarationSyntax.MutKw is not null && Owner is NamedTypeSymbol { Definition: StructDefinition };
-                field = type is not null
-                    ? new ParameterDefinition(Names.Self, owner: Identity, type, isMut, isSelf: true).Identity
-                    : null;
+                field = MakeSignatureBinder().BindFunSelfParameter(DeclarationSyntax, this);
                 _isSelfParameterBound = true;
             }
 
@@ -171,6 +168,7 @@ public sealed class SourceFunDefinition(
     {
         _ = TypeParameters;
         _ = Parameters;
+        _ = SelfParameter;
         _ = ReturnType;
         _ = Body;
 

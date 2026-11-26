@@ -542,6 +542,16 @@ public partial record Diagnostic
             $"Operator ‘{FunName}’ cannot be ‘mut’.";
     }
 
+    public sealed record OperatorCannotDeclareTypeParameters(string FunName, SyntaxNode Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        /// <inheritdoc />
+        public override string Message =>
+            $"Operator ‘{FunName}’ cannot declare type parameters.";
+    }
+
     public sealed record WrongOperatorParameterCount(FunDefinition Fun) : Error
     {
         /// <inheritdoc />
@@ -858,4 +868,6 @@ public partial record Diagnostic
         /// <inheritdoc />
         public override string Message => "'return' is not valid on constants.";
     }
+
+    
 }

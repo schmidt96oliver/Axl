@@ -20,8 +20,11 @@ public static class SymbolPrinter
             FieldSymbol => "field",
             ConstSymbol => "const",
 
-            FunSymbol { IsOperator: false } => "fun",
-            FunSymbol { IsOperator: true } => "operator",
+            FunSymbol fun => fun.Role switch
+            {
+                FunRole.None => "fun",
+                FunRole.Operator => "operator"
+            },
 
             TypeSymbol type => type switch
             {

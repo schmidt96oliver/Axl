@@ -4,8 +4,8 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class SyntheticFunDefinition(Compilation compilation, string name, Symbol? owner, bool isPublic)
-    : FunDefinition(compilation, name, owner, isPublic)
+public sealed class SyntheticFunDefinition(Compilation compilation, string name, FunRole role, Symbol? owner, bool isPublic)
+    : FunDefinition(compilation, name, role, owner, isPublic)
 {
     /// <inheritdoc />
     public override bool CanBeReferencedByName => SyntaxFacts.IsIdentifier(Name);

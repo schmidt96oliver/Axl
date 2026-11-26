@@ -1,0 +1,6 @@
+//@check
+
+struct Test 
+{
+    pub fun +[T](a: Test) { }   //~error OperatorCannotDeclareTypeParameters
+}

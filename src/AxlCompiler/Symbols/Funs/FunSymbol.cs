@@ -40,7 +40,7 @@ public sealed class FunSymbol : Symbol
     /// <inheritdoc />
     public override ImmutableArray<Token> NameSyntax => Definition.NameSyntax;
 
-    public bool IsOperator => SyntaxFacts.IsOperator(Name);
+    public FunRole Role => Definition.Role;
 
     public bool IsStatic => Definition.SelfParameter is null;
 

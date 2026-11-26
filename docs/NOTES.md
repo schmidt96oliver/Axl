@@ -3,17 +3,6 @@
 
 # Now
 
-* Operators:
-  * Reject type parameters
-  * Reject mut
-
-```
-var s = S();
-s += s;
-struct S { pub mut fun +(o: S): S = o; }
-``` 
-* Don't declare operator mut
-* Also add: FunKind { Fun, Operator, ... }
 
 # Questions / Little ones
 

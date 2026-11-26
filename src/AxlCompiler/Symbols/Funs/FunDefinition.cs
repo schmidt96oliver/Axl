@@ -4,7 +4,7 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public closed class FunDefinition(Compilation compilation, string name, Symbol? owner, bool isPublic)
+public closed class FunDefinition(Compilation compilation, string name, FunRole role, Symbol? owner, bool isPublic)
     : Definition<FunSymbol>(compilation, name, owner, isPublic)
 {
     public abstract FunDeclSyntax? DeclarationSyntax { get; }
@@ -15,6 +15,8 @@ public closed class FunDefinition(Compilation compilation, string name, Symbol? 
     /// first.
     /// </summary>
     public abstract int Arity { get; }
+
+    public FunRole Role { get; } = role;
 
     /// <summary>
     /// Declared parameters as locals of the body. Excluding <see cref="SelfParameter"/>.
@@ -31,8 +33,6 @@ public closed class FunDefinition(Compilation compilation, string name, Symbol? 
     public abstract bool IsReturnMut { get; }
 
     public abstract FunBody Body { get; }
-
-    public bool IsOperator => SyntaxFacts.IsOperator(Name);
 
     protected override FunSymbol Create(Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)
         => new(this, owner, typeArguments);

@@ -413,7 +413,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         Debug.Assert(Scope.Owner is TypeSymbol or NamespaceSymbol);
         
-        // Primitive annotation
         var annotations = syntax.Annotations.Select(BindAnnotation);
         BoundAnnotation? intrinsicAnnotation = null;
         foreach (var annotation in annotations)
@@ -425,26 +424,56 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 SideEffects.ReportError(new Diagnostic.InvalidFunAnnotation(annotation));
         }
 
-        // ---
-        var name = syntax.Name.Text.ToString();
-        
         var isPublic = syntax.PubKw is not null;
-        var receiverType = syntax.StaticKw is not null ? null : Scope.OwnerAsType;
-        var isMutatingReceiver = syntax.MutKw is not null;
+        var role = SyntaxFacts.IsOperator(syntax.Name.Token.Kind)
+            ? FunRole.Operator
+            : FunRole.None;
 
-        if (isMutatingReceiver && Scope.Owner is NamedTypeSymbol { Definition: not StructDefinition })
-            SideEffects.ReportError(new Diagnostic.ClassFunCannotBeMut(syntax.MutKw!, name));
-        else if (receiverType is null && isMutatingReceiver)
-            SideEffects.ReportError(new Diagnostic.StaticFunCannotBeMut(syntax.MutKw!, name));
-        
-        var funSymbol = new SourceFunDefinition(syntax,
-            Scope,
-            isPublic,
-            intrinsicAnnotation).Identity;
+        if (role is FunRole.Operator && Scope.OwnerAsType is null)
+            SideEffects.ReportError(new Diagnostic.OperatorOutsideType(syntax.Name));
+
+        var funSymbol = new SourceFunDefinition(syntax, Scope, role, isPublic, intrinsicAnnotation).Identity;
 
         return funSymbol;
     }
 
+    public ParameterSymbol? BindFunSelfParameter(FunDeclSyntax syntax, FunDefinition fun)
+    {
+        // In namespaces or scripts, `static` is allowed to be written, even
+        // if it has no meaning there.
+        var isStatic = syntax.StaticKw is not null;
+        if (syntax.StaticKw is not null && fun.Role is FunRole.Operator)
+        {
+            SideEffects.ReportError(new Diagnostic.OperatorCannotBeStatic(fun.Name, syntax.StaticKw));
+            isStatic = false;
+        }
+        
+        var type = isStatic ? null : (fun.Owner as TypeSymbol);
+        isStatic = type is null;
+        
+        var isMut = syntax.MutKw is not null;
+        
+        if (syntax.MutKw is not null && fun.Role is FunRole.Operator)
+        {
+            SideEffects.ReportError(new Diagnostic.OperatorCannotBeMut(fun.Name, syntax.MutKw));
+            isMut = false;
+        }
+        if (syntax.MutKw is not null && fun.Owner is NamedTypeSymbol { Definition: not StructDefinition })
+        {
+            SideEffects.ReportError(new Diagnostic.ClassFunCannotBeMut(syntax.MutKw, fun.Name));
+            isMut = false;
+        }
+        else if (syntax.MutKw is not null && isStatic)
+        {
+            SideEffects.ReportError(new Diagnostic.StaticFunCannotBeMut(syntax.MutKw, fun.Name));
+            isMut = false;
+        }
+        
+        return type is not null
+            ? new ParameterDefinition(Names.Self, owner: fun.Identity, type, isMut, isSelf: true).Identity
+            : null;
+    }
+    
     public TypeSymbol BindStructOrClassDeclaration(StructOrClassDeclSyntax syntax)
     {
         // Primitive annotation
@@ -649,12 +678,17 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public ImmutableArray<TypeParameterSymbol> BindTypeParameters(TypeParamListSyntax syntax)
     {
+        if (Scope.OwnerAsFun?.Role is FunRole.Operator)
+        {
+            SideEffects.ReportError(new Diagnostic.OperatorCannotDeclareTypeParameters(
+                Scope.OwnerAsFun.Name, syntax));
+        }
+        
         var typeParameters = syntax.TypeParameters
             .Select(BindTypeParameter)
             .ToImmutableArray();
 
-        // Note: Duplication will be reported by Member duplication
-        //       check.
+        // Note: Duplication will be reported by Member duplication check.
         return typeParameters;
     }
 
@@ -694,27 +728,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public void CheckOperatorSignature(SourceFunDefinition funSymbol)
     {
-        if (funSymbol.Owner is not TypeSymbol)
-        {
-            SideEffects.ReportError(new Diagnostic.OperatorOutsideType(funSymbol.DeclarationSyntax.Name));
+        // Be silent, if the operator is not declared on a type.
+        if (Scope.Owner.Owner is not TypeSymbol)
             return;
-        }
-
-        if (funSymbol.SelfParameter is null)
-        {
-            SideEffects.ReportError(new Diagnostic.OperatorCannotBeStatic(funSymbol.Name,
-                funSymbol.DeclarationSyntax.StaticKw!));
-            return;
-        }
-
-        if (funSymbol.SelfParameter?.IsMut == true)
-        {
-            SideEffects.ReportError(
-                new Diagnostic.OperatorCannotBeMut(funSymbol.Name, funSymbol.DeclarationSyntax.MutKw!));
-            return;
-        }
-
-
+        
         var opToken = funSymbol.DeclarationSyntax.Name.Token;
         var isUnary = SyntaxFacts.IsUnaryOperator(opToken.Kind);
         var isBinary = SyntaxFacts.IsBinaryOperator(opToken.Kind);
