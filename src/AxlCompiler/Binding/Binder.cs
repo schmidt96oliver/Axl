@@ -539,7 +539,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             {
                 // Funs can still be declared with differing arity.
                 var withSameArity = duplicateArray.OfType<FunSymbol>()
-                    .GroupBy(f => f.Parameters.Length)
+                    .GroupBy(f => f.Arity)
                     .Select(grp => grp.ToImmutableArray())
                     .Where(grp => grp.Length > 1);
                 foreach (var sameArityGroup in withSameArity)

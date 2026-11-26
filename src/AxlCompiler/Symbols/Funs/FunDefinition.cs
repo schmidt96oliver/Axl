@@ -10,6 +10,13 @@ public closed class FunDefinition(Compilation compilation, string name, Symbol? 
     public abstract FunDeclSyntax? DeclarationSyntax { get; }
 
     /// <summary>
+    /// Number of parameters. Can be derived from syntax and is therefore faster
+    /// to access than <see cref="Parameters"/>.Length, which needs to bind parameters
+    /// first.
+    /// </summary>
+    public abstract int Arity { get; }
+
+    /// <summary>
     /// Declared parameters as locals of the body. Excluding <see cref="SelfParameter"/>.
     /// </summary>
     public abstract ImmutableArray<ParameterSymbol> Parameters { get; }

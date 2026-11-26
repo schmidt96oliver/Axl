@@ -63,6 +63,13 @@ public sealed class FunSymbol : Symbol
     }
 
     /// <summary>
+    /// Number of parameters. Can be derived from syntax and is therefore faster
+    /// to access than <see cref="Parameters"/>.Length, which needs to bind parameters
+    /// first.
+    /// </summary>
+    public int Arity => Definition.Arity;
+
+    /// <summary>
     /// Declared parameters. Excluding <see cref="SelfParameter"/>.
     /// </summary>
     public ImmutableArray<ParameterSymbol> Parameters

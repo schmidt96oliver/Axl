@@ -25,6 +25,9 @@ public sealed class ScriptFunDefinition(
     /// <inheritdoc />
     public override ImmutableArray<Token> NameSyntax => [];
 
+    /// <inheritdoc />
+    public override int Arity => 0;
+
     public override ImmutableArray<ParameterSymbol> Parameters => [];
 
     /// <inheritdoc />

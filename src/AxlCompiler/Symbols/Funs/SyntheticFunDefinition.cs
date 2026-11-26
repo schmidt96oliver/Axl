@@ -25,6 +25,9 @@ public sealed class SyntheticFunDefinition(Compilation compilation, string name,
     private FunBody? _body;
 
     /// <inheritdoc />
+    public override int Arity => Parameters.Length;
+    
+    /// <inheritdoc />
     public override ImmutableArray<ParameterSymbol> Parameters
     {
         get

@@ -24,6 +24,9 @@ public sealed class SourceFunDefinition(
     private bool _isSelfParameterBound = false;
 
     /// <inheritdoc />
+    public override int Arity => DeclarationSyntax.ParameterList.Parameters.Count();
+    
+    /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [DeclarationSyntax];
 
     /// <inheritdoc />
