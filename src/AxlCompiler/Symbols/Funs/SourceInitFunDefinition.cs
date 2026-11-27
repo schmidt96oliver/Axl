@@ -10,7 +10,7 @@ public sealed class SourceInitFunDefinition(
     Compilation compilation,
     Scope enclosingScope,
     InitDeclSyntax declarationSyntax)
-    : FunDefinition(compilation, name: declarationSyntax.InitToken.Text.ToString(), FunRole.Init, enclosingScope.Owner)
+    : FunDefinition(compilation, name: $"<{ declarationSyntax.InitToken.Text }>", FunRole.Init, enclosingScope.Owner)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingParameters = false;
