@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Syntax;
-using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
@@ -14,9 +13,6 @@ public sealed class SyntheticFunDefinition(Compilation compilation, string name,
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [];
 
     /// <inheritdoc />
-    public override FunDeclSyntax? DeclarationSyntax => null;
-
-    /// <inheritdoc />
     public override ImmutableArray<Token> NameSyntax => [];
 
     private ImmutableArray<ParameterSymbol> _parameters;
@@ -26,7 +22,7 @@ public sealed class SyntheticFunDefinition(Compilation compilation, string name,
 
     /// <inheritdoc />
     public override int Arity => Parameters.Length;
-    
+
     /// <inheritdoc />
     public override ImmutableArray<ParameterSymbol> Parameters
     {

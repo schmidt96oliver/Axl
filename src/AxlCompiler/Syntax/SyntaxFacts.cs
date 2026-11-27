@@ -1,11 +1,12 @@
 using System.Collections.Frozen;
 using System.Diagnostics;
+
 namespace AxlCompiler.Syntax;
 
 public static class SyntaxFacts
 {
     public static readonly FrozenDictionary<string, NumberLiteralSuffix> NumberLiteralSuffixes =
-        new Dictionary<string, NumberLiteralSuffix>()
+        new Dictionary<string, NumberLiteralSuffix>
         {
             ["u8"] = NumberLiteralSuffix.U8,
             ["i32"] = NumberLiteralSuffix.I32,
@@ -13,7 +14,7 @@ public static class SyntaxFacts
             ["f32"] = NumberLiteralSuffix.F32,
             ["f64"] = NumberLiteralSuffix.F64,
         }.ToFrozenDictionary();
-    
+
     public static string? GetText(TokenKind kind) => kind switch
     {
         // --- Keywords
@@ -36,13 +37,15 @@ public static class SyntaxFacts
         TokenKind.ClassKw => "class",
         TokenKind.ForKw => "for",
         TokenKind.InKw => "in",
-    
+        TokenKind.InitKw => "init",
+        TokenKind.UnderscoreInitKw => "_init",
+
         // --- Literals
         TokenKind.StringStart => "\"",
         TokenKind.StringEnd => "\"",
         TokenKind.TrueKw => "true",
         TokenKind.FalseKw => "false",
-    
+
         // --- Symbols
         TokenKind.Dot => ".",
         TokenKind.DoubleDot => "..",
@@ -53,14 +56,14 @@ public static class SyntaxFacts
         TokenKind.DoubleVerticalBar => "||",
         TokenKind.Bang => "!",
         TokenKind.At => "@",
-    
+
         // --- Assignment Symbols
         TokenKind.Equal => "=",
         TokenKind.PlusEqual => "+=",
         TokenKind.MinusEqual => "-=",
         TokenKind.StarEqual => "*=",
         TokenKind.SlashEqual => "/=",
-    
+
         // --- Bracket Symbols
         TokenKind.OpenParen => "(",
         TokenKind.CloseParen => ")",
@@ -68,7 +71,7 @@ public static class SyntaxFacts
         TokenKind.CloseBrace => "}",
         TokenKind.OpenBracket => "[",
         TokenKind.CloseBracket => "]",
-    
+
         // --- Mathematical Symbols
         TokenKind.Plus => "+",
         TokenKind.Minus => "-",
@@ -80,8 +83,8 @@ public static class SyntaxFacts
         TokenKind.LessThanEqual => "<=",
         TokenKind.GreaterThan => ">",
         TokenKind.GreaterThanEqual => ">=",
-            
-        _ => null
+
+        _ => null,
     };
 
     public static TokenKind? GetKeywordKind(ReadOnlySpan<char> text)
@@ -91,7 +94,7 @@ public static class SyntaxFacts
         // Longest keyword is 8 chars (continue)
         if (text.Length is < 2 or > 9)
             return null;
-        
+
         // --- Keyword?
         return text switch
         {
@@ -116,8 +119,10 @@ public static class SyntaxFacts
             "class" => TokenKind.ClassKw,
             "for" => TokenKind.ForKw,
             "in" => TokenKind.InKw,
+            "init" => TokenKind.InitKw,
+            "_init" => TokenKind.UnderscoreInitKw,
 
-            _ => null
+            _ => null,
         };
     }
 
@@ -146,28 +151,30 @@ public static class SyntaxFacts
     /// </summary>
     public static bool IsDeclarableOperator(TokenKind kind)
         => DeclarableOperators.Contains(kind);
-    
+
     public static bool IsIdentifier(ReadOnlySpan<char> name)
     {
         if (name.Length == 0) return false;
         if (!char.IsAsciiLetter(name[0]) && name[0] is not '_') return false;
         foreach (var c in name)
-        {
-            if (!char.IsAsciiLetterOrDigit(c) && c is not '_') return false;
-        }
+            if (!char.IsAsciiLetterOrDigit(c) && c is not '_')
+                return false;
 
         return true;
     }
 
     public static readonly TokenSet PrefixOperators = TokenSet.Of(TokenKind.Minus, TokenKind.Bang);
+
     public static readonly TokenSet InfixOperators = TokenSet.Of(
         TokenKind.Star, TokenKind.Slash, TokenKind.Plus, TokenKind.Minus,
         TokenKind.LessThan, TokenKind.LessThanEqual, TokenKind.GreaterThan, TokenKind.GreaterThanEqual,
         TokenKind.DoubleEqual, TokenKind.BangEqual,
-        TokenKind.DoubleAmpersand, TokenKind.DoubleVerticalBar, 
+        TokenKind.DoubleAmpersand, TokenKind.DoubleVerticalBar,
         TokenKind.Equal, TokenKind.PlusEqual, TokenKind.MinusEqual, TokenKind.StarEqual, TokenKind.SlashEqual,
         TokenKind.DoubleDot);
-    public static readonly TokenSet PostfixOperators = TokenSet.Of(TokenKind.Dot, TokenKind.OpenParen, TokenKind.OpenBracket);
+
+    public static readonly TokenSet PostfixOperators =
+        TokenSet.Of(TokenKind.Dot, TokenKind.OpenParen, TokenKind.OpenBracket);
 
     /// <summary>
     /// All operators that can be declared in source text.
@@ -176,16 +183,16 @@ public static class SyntaxFacts
         TokenKind.Plus, TokenKind.Minus, TokenKind.Star, TokenKind.Slash, TokenKind.Bang,
         TokenKind.LessThan, TokenKind.LessThanEqual, TokenKind.GreaterThan, TokenKind.GreaterThanEqual,
         TokenKind.DoubleEqual, TokenKind.BangEqual);
-    
+
     public static Precedence? TryGetPrefixPrecedence(TokenKind kind)
     {
         if (!PrefixOperators.Contains(kind)) return null;
-        
+
         return kind switch
         {
             TokenKind.Minus => Precedence.Negate,
             TokenKind.Bang => Precedence.LogicNot,
-            _ => throw new UnreachableException()
+            _ => throw new UnreachableException(),
         };
     }
 
@@ -198,7 +205,7 @@ public static class SyntaxFacts
     public static Precedence? TryGetInfixPrecedence(TokenKind kind)
     {
         if (!InfixOperators.Contains(kind)) return null;
-        
+
         return kind switch
         {
             TokenKind.Star or TokenKind.Slash => Precedence.Factor,
@@ -208,14 +215,14 @@ public static class SyntaxFacts
                 or TokenKind.DoubleEqual or TokenKind.BangEqual => Precedence.Comparison,
 
             TokenKind.DoubleDot => Precedence.Range,
-            
+
             TokenKind.DoubleAmpersand => Precedence.LogicAnd,
             TokenKind.DoubleVerticalBar => Precedence.LogicOr,
 
-            TokenKind.Equal or TokenKind.PlusEqual or TokenKind.StarEqual or 
+            TokenKind.Equal or TokenKind.PlusEqual or TokenKind.StarEqual or
                 TokenKind.MinusEqual or TokenKind.SlashEqual => Precedence.Assign,
 
-            _ => throw new UnreachableException()
+            _ => throw new UnreachableException(),
         };
     }
 
@@ -228,7 +235,7 @@ public static class SyntaxFacts
     public static Precedence? TryGetPostfixPrecedence(TokenKind kind)
     {
         if (!PostfixOperators.Contains(kind)) return null;
-        
+
         return kind switch
         {
             TokenKind.Dot => Precedence.Dot,

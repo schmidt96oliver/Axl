@@ -23,7 +23,8 @@ public static class SymbolPrinter
             FunSymbol fun => fun.Role switch
             {
                 FunRole.None => "fun",
-                FunRole.Operator => "operator"
+                FunRole.Operator => "operator",
+                FunRole.Init => "init",
             },
 
             TypeSymbol type => type switch

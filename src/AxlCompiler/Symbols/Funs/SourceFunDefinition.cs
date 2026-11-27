@@ -12,9 +12,10 @@ public sealed class SourceFunDefinition(
     Scope enclosingScope,
     FunRole role,
     BoundAnnotation? intrinsicAnnotation)
-    : FunDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), role, owner: enclosingScope.Owner)
+    : FunDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), role,
+        owner: enclosingScope.Owner)
 {
-    public override FunDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
+    public FunDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingTypeParameters = false;
@@ -25,7 +26,7 @@ public sealed class SourceFunDefinition(
 
     /// <inheritdoc />
     public override int Arity => DeclarationSyntax.ParameterList.Parameters.Count();
-    
+
     /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [DeclarationSyntax];
 

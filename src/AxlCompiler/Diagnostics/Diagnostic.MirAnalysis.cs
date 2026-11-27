@@ -8,7 +8,7 @@ namespace AxlCompiler.Diagnostics;
 
 public partial record Diagnostic
 {
-    public sealed record MissingReturn(FunDefinition Fun) : Error
+    public sealed record MissingReturn(SourceFunDefinition Fun) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
         {
@@ -17,7 +17,7 @@ public partial record Diagnostic
                 // Report on '}', then '{' then on return annotation, then on entire declaration
                 // Same as NeverFunReachesEnd.
 
-                var syntax = Fun.DeclarationSyntax!;
+                var syntax = Fun.DeclarationSyntax;
                 
                 if (syntax.Body.Expr is BlockExprSyntax blockExprSyntax)
                 {

@@ -1,4 +1,4 @@
-using AxlCompiler.Diagnostics;
+﻿using AxlCompiler.Diagnostics;
 using AxlCompiler.Syntax;
 using AxlCompiler.Text;
 using Meziantou.Framework.InlineSnapshotTesting;
@@ -156,7 +156,7 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Struct2()
-            => InlineSnapshot.Validate(Continuations("struct S { | }"), "fun static mut const Identifier @ }");
+            => InlineSnapshot.Validate(Continuations("struct S { | }"), "fun static mut const init _init Identifier @ }");
 
         [Fact]
         public void Continuations_If1()

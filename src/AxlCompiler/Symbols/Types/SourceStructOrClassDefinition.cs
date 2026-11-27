@@ -69,16 +69,19 @@ public closed class SourceStructOrClassDefinition(
                 _isBindingMembers = true;
 
                 var binder = new Binder(new MemberScope(enclosingScope, Identity), _sideEffects);
-                field = DeclarationSyntax.Body is null ? [] :
-                [
-                    .. DeclarationSyntax.Body.SyntaxNodes().Select(syntax => syntax switch
-                    {
-                        FieldDeclSyntax fieldDecl => (Symbol)binder.BindFieldDeclaration(fieldDecl),
-                        FunDeclSyntax funDecl => binder.BindSourceFunDeclaration(funDecl),
-                        ConstDeclSyntax constDecl => binder.BindConstDeclaration(constDecl),
-                        _ => throw new UnreachableException($"Unknown type member syntax {syntax.GetType().Name}")
-                    })
-                ];
+                field = DeclarationSyntax.Body is null
+                    ? []
+                    :
+                    [
+                        .. DeclarationSyntax.Body.SyntaxNodes().Select(syntax => syntax switch
+                        {
+                            FieldDeclSyntax fieldDecl => (Symbol)binder.BindFieldDeclaration(fieldDecl),
+                            FunDeclSyntax funDecl => binder.BindSourceFunDeclaration(funDecl),
+                            ConstDeclSyntax constDecl => binder.BindConstDeclaration(constDecl),
+                            InitDeclSyntax initDecl => binder.BindInitDeclaration(initDecl),
+                            _ => throw new UnreachableException($"Unknown type member syntax {syntax.GetType().Name}"),
+                        }),
+                    ];
 
                 _isBindingMembers = false;
 

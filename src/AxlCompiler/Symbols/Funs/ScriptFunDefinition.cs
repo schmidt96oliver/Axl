@@ -17,9 +17,6 @@ public sealed class ScriptFunDefinition(
     private bool _isBindingBody = false;
 
     /// <inheritdoc />
-    public override FunDeclSyntax? DeclarationSyntax => null;
-
-    /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [ScriptSyntax];
 
     /// <inheritdoc />

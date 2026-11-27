@@ -1,6 +1,4 @@
-﻿using System.Collections.Frozen;
-using System.Collections.Immutable;
-using AxlCompiler.Binding;
+﻿using System.Collections.Immutable;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Analysis;
 using AxlCompiler.Symbols;
@@ -46,7 +44,7 @@ public sealed class MutMirFunction
     public IReadOnlyList<Place.Local> Locals => _locals.AsReadOnly();
 
     public IReadOnlyList<MutBasicBlock> BasicBlocks => _basicBlocks.AsReadOnly();
-    
+
     public MutBasicBlock Entry => BasicBlocks[0];
 
     /// <summary>
@@ -67,12 +65,12 @@ public sealed class MutMirFunction
         Guard.MustBe(Enumerable.Range(0, parameterPlaces.Length).All(i => parameterPlaces[i].Id.Value == i + 1),
             $"{nameof(parameterPlaces)} must follow each other directly after {nameof(returnPlace)}");
         Guard.MustBe(parameterPlaces.All(p => p.Kind is LocalKind.Parameter));
-        
+
         ReturnPlace = returnPlace;
         ParameterPlaces = parameterPlaces;
         _locals = [ReturnPlace, .. ParameterPlaces];
         _nextLocal = ParameterPlaces.Length > 0 ? ParameterPlaces[^1].Id.Value + 1 : 1;
-        
+
         AddBasicBlock();
     }
 
@@ -81,17 +79,17 @@ public sealed class MutMirFunction
     /// </summary>
     public void Analyze(BodyOwner body, DiagnosticBag diagnosticBag)
     {
-        if (body is FunSymbol { Definition: var fun })
-            ReturnCheck.Check(fun, this, diagnosticBag);
+        if (body is FunSymbol { Definition: SourceFunDefinition fun })
+            DefiniteReturnCheck.Check(fun, this, diagnosticBag);
     }
-    
+
 
     public MutBasicBlock AddBasicBlock(string debugLabel = "")
     {
         var id = new BasicBlockId(_nextBasicBlock);
         _nextBasicBlock++;
         var block = new MutBasicBlock(id, this, debugLabel);
-        
+
         CfgVersion++;
         _basicBlocks.Add(block);
 
@@ -127,7 +125,7 @@ public sealed class MutMirFunction
 
         Version++;
         _locals.Add(local);
-        
+
         return local;
     }
 
@@ -137,7 +135,7 @@ public sealed class MutMirFunction
         _locals.Add(local);
         _nextLocal = _locals.Max(l => l.Id.Value) + 1;
     }
-    
+
     public Place.Local AddTemp(TypeSymbol type)
         => AddLocal(type, LocalKind.Temp);
 

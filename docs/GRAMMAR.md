@@ -1,4 +1,4 @@
-
+﻿
 # Top-Level
 
 NamespaceFile    = NamespaceDecl UsingDirective* MemberDecl*
@@ -26,8 +26,10 @@ ParamList       = "(" ")"
 Param           = "mut"? IdName TypeAnnotation?
 
 StructOrClass   = Annotation* ("struct" | "class") IdName TypeParamList? (StructOrClassBody | ";")
-StructOrClassBody = "{" (ConstDecl | FieldDecl | FunDecl)* "}"
+StructOrClassBody = "{" (ConstDecl | FieldDecl | FunDecl | InitDecl)* "}"
 FieldDecl       = IdName TypeAnnotation ";"
+
+InitDecl        = ("init" | "_init") ParamList BlockExpr
 
 Annotation      = "@" IdName
 

@@ -1,0 +1,21 @@
+//@check
+
+struct Test1
+{
+    init() { }          //~error DuplicateInitDeclarations
+    init() { }          //~error DuplicateInitDeclarations
+    init(a: I32) { }
+}
+struct Test2
+{
+    init() { }          //~error DuplicateInitDeclarations
+    _init() { }          //~error DuplicateInitDeclarations
+    init(a: I32) { }
+}
+
+struct Test3
+{
+    init() { }
+    _init(b: String) { }    //~error DuplicateInitDeclarations
+    init(a: I32) { }        //~error DuplicateInitDeclarations
+}

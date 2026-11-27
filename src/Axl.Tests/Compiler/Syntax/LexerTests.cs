@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Syntax;
 using AxlCompiler.Text;
@@ -9,16 +9,17 @@ namespace Axl.Tests.Compiler.Syntax;
 
 public sealed class LexerTests
 {
-    private ImmutableArray<Token> LexTokens(string input, out ImmutableArray<Diagnostic> diagnostics, out SourceText sourceText)
+    private ImmutableArray<Token> LexTokens(string input, out ImmutableArray<Diagnostic> diagnostics,
+        out SourceText sourceText)
     {
         var diagnosticBag = new DiagnosticBag();
         sourceText = SourceText.From(input);
-        
+
         var tokens = Lexer.Lex(sourceText, diagnosticBag);
         diagnostics = diagnosticBag.Drain();
         return tokens;
     }
-    
+
     private string All(string input)
     {
         var tokens = LexTokens(input, out var diagnostics, out var sourceText);
@@ -41,13 +42,13 @@ public sealed class LexerTests
     [Fact]
     public void EmptyInput()
         => InlineSnapshot.Validate(All(""), "- Eof");
-    
+
     [Fact]
     public void Whitespace()
         => InlineSnapshot.Validate(All("  \n\r\t   "), """
-            - Whitespace: "  \n\r\t   "
-            - Eof
-            """);
+                                                       - Whitespace: "  \n\r\t   "
+                                                       - Eof
+                                                       """);
 
     [Fact]
     public void Comment()
@@ -55,13 +56,13 @@ public sealed class LexerTests
                                          // Hello
                                          // Second
                                        """), """
-            - Whitespace: "  "
-            - Comment: "// Hello"
-            - Whitespace: "\r\n  "
-            - Comment: "// Second"
-            - Eof
-            """);
-    
+                                             - Whitespace: "  "
+                                             - Comment: "// Hello"
+                                             - Whitespace: "\r\n  "
+                                             - Comment: "// Second"
+                                             - Eof
+                                             """);
+
     [Fact]
     public void InvalidCharacters_Sequence()
         => InlineSnapshot.Validate(All("#####"),
@@ -73,13 +74,18 @@ public sealed class LexerTests
     [Fact]
     public void InvalidCharacters_UnicodeSurrogate()
         => InlineSnapshot.Validate(All("🂦"), """
-            - UnknownCharacters: "\uD83C\uDCA6"
-            - Eof
-            """);
+                                              - UnknownCharacters: "\uD83C\uDCA6"
+                                              - Eof
+                                              """);
 
     [Fact]
     public void Keywords()
-        => InlineSnapshot.Validate(NoWhitespace("for in class const mut self static struct let fun var namespace return if else while break continue true false using"), """
+        => InlineSnapshot.Validate(
+            NoWhitespace(
+                "_init init for in class const mut self static struct let fun var namespace return if else while break continue true false using"),
+            """
+            - UnderscoreInitKw: "_init"
+            - InitKw: "init"
             - ForKw: "for"
             - InKw: "in"
             - ClassKw: "class"
@@ -129,34 +135,34 @@ public sealed class LexerTests
     [Fact]
     public void Symbols_Equals()
         => InlineSnapshot.Validate(NoWhitespace("=== !!=! <<=>>= = "), """
-            - DoubleEqual: "=="
-            - Equal: "="
-            - Bang: "!"
-            - BangEqual: "!="
-            - Bang: "!"
-            - LessThan: "<"
-            - LessThanEqual: "<="
-            - GreaterThan: ">"
-            - GreaterThanEqual: ">="
-            - Equal: "="
-            - Eof
-            """);
+                                                                       - DoubleEqual: "=="
+                                                                       - Equal: "="
+                                                                       - Bang: "!"
+                                                                       - BangEqual: "!="
+                                                                       - Bang: "!"
+                                                                       - LessThan: "<"
+                                                                       - LessThanEqual: "<="
+                                                                       - GreaterThan: ">"
+                                                                       - GreaterThanEqual: ">="
+                                                                       - Equal: "="
+                                                                       - Eof
+                                                                       """);
 
     [Fact]
     public void Symbols_CompoundAssign()
         => InlineSnapshot.Validate(NoWhitespace("++= --= **= /= +==="), """
-            - Plus: "+"
-            - PlusEqual: "+="
-            - Minus: "-"
-            - MinusEqual: "-="
-            - Star: "*"
-            - StarEqual: "*="
-            - SlashEqual: "/="
-            - PlusEqual: "+="
-            - DoubleEqual: "=="
-            - Eof
-            """);
-    
+                                                                        - Plus: "+"
+                                                                        - PlusEqual: "+="
+                                                                        - Minus: "-"
+                                                                        - MinusEqual: "-="
+                                                                        - Star: "*"
+                                                                        - StarEqual: "*="
+                                                                        - SlashEqual: "/="
+                                                                        - PlusEqual: "+="
+                                                                        - DoubleEqual: "=="
+                                                                        - Eof
+                                                                        """);
+
     [Fact]
     public void Symbols_Other()
         => InlineSnapshot.Validate(NoWhitespace("@()[]{}<>-...,;:+-*/&&||!"),
@@ -224,50 +230,51 @@ public sealed class LexerTests
             - NumberLiteral: "0b100f32" base:Binary block="100" suffix=F32
             - Eof
             """);
-    
+
     [Fact]
     public void Numbers_RejectedBinaryForms()
         => InlineSnapshot.Validate(NoWhitespace("0b0123 0b 0b_1"), """
-            ERROR UnknownNumberSuffix@[8, 9): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b'.
-            ERROR UnknownNumberSuffix@[11, 14): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b_1'.
+                                                                   ERROR UnknownNumberSuffix@[8, 9): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b'.
+                                                                   ERROR UnknownNumberSuffix@[11, 14): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'b_1'.
 
-            - NumberLiteral: "0b01" base:Binary block="01" suffix=None
-            - NumberLiteral: "23" base:Decimal block="23" suffix=None
-            - NumberLiteral: "0b" base:Decimal block="0" suffix=None
-            - NumberLiteral: "0b_1" base:Decimal block="0" suffix=None
-            - Eof
-            """);
+                                                                   - NumberLiteral: "0b01" base:Binary block="01" suffix=None
+                                                                   - NumberLiteral: "23" base:Decimal block="23" suffix=None
+                                                                   - NumberLiteral: "0b" base:Decimal block="0" suffix=None
+                                                                   - NumberLiteral: "0b_1" base:Decimal block="0" suffix=None
+                                                                   - Eof
+                                                                   """);
 
     [Fact]
     public void Numbers_Hex()
-        => InlineSnapshot.Validate(NoWhitespace("0x0123456789ABCDEFabcdef 0x0_F_F 0x0F_ 0x0Ff32 0x0F_f32 0x0Fi32 0xFFAa_u8"), """
-            - NumberLiteral: "0x0123456789ABCDEFabcdef" base:HexaDecimal block="0123456789ABCDEFabcdef" suffix=None
-            - NumberLiteral: "0x0_F_F" base:HexaDecimal block="0FF" suffix=None
-            - NumberLiteral: "0x0F_" base:HexaDecimal block="0F" suffix=None
-            - NumberLiteral: "0x0Ff32" base:HexaDecimal block="0Ff32" suffix=None
-            - NumberLiteral: "0x0F_f32" base:HexaDecimal block="0Ff32" suffix=None
-            - NumberLiteral: "0x0Fi32" base:HexaDecimal block="0F" suffix=I32
-            - NumberLiteral: "0xFFAa_u8" base:HexaDecimal block="FFAa" suffix=U8
-            - Eof
-            """);
-    
+        => InlineSnapshot.Validate(
+            NoWhitespace("0x0123456789ABCDEFabcdef 0x0_F_F 0x0F_ 0x0Ff32 0x0F_f32 0x0Fi32 0xFFAa_u8"), """
+                - NumberLiteral: "0x0123456789ABCDEFabcdef" base:HexaDecimal block="0123456789ABCDEFabcdef" suffix=None
+                - NumberLiteral: "0x0_F_F" base:HexaDecimal block="0FF" suffix=None
+                - NumberLiteral: "0x0F_" base:HexaDecimal block="0F" suffix=None
+                - NumberLiteral: "0x0Ff32" base:HexaDecimal block="0Ff32" suffix=None
+                - NumberLiteral: "0x0F_f32" base:HexaDecimal block="0Ff32" suffix=None
+                - NumberLiteral: "0x0Fi32" base:HexaDecimal block="0F" suffix=I32
+                - NumberLiteral: "0xFFAa_u8" base:HexaDecimal block="FFAa" suffix=U8
+                - Eof
+                """);
+
     [Fact]
     public void Numbers_RejectedHexForms()
         => InlineSnapshot.Validate(NoWhitespace("0xG 0xh 0xXYZ 0xg 0x"), """
-            ERROR UnknownNumberSuffix@[1, 3): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xG'.
-            ERROR UnknownNumberSuffix@[5, 7): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xh'.
-            ERROR UnknownNumberSuffix@[9, 13): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xXYZ'.
-            ERROR UnknownNumberSuffix@[15, 17): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xg'.
-            ERROR UnknownNumberSuffix@[19, 20): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'x'.
+                                                                         ERROR UnknownNumberSuffix@[1, 3): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xG'.
+                                                                         ERROR UnknownNumberSuffix@[5, 7): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xh'.
+                                                                         ERROR UnknownNumberSuffix@[9, 13): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xXYZ'.
+                                                                         ERROR UnknownNumberSuffix@[15, 17): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'xg'.
+                                                                         ERROR UnknownNumberSuffix@[19, 20): Only 'f32', 'f64', 'i32', 'i64' or 'u8' are valid number suffixes. Got 'x'.
 
-            - NumberLiteral: "0xG" base:Decimal block="0" suffix=None
-            - NumberLiteral: "0xh" base:Decimal block="0" suffix=None
-            - NumberLiteral: "0xXYZ" base:Decimal block="0" suffix=None
-            - NumberLiteral: "0xg" base:Decimal block="0" suffix=None
-            - NumberLiteral: "0x" base:Decimal block="0" suffix=None
-            - Eof
-            """);
-    
+                                                                         - NumberLiteral: "0xG" base:Decimal block="0" suffix=None
+                                                                         - NumberLiteral: "0xh" base:Decimal block="0" suffix=None
+                                                                         - NumberLiteral: "0xXYZ" base:Decimal block="0" suffix=None
+                                                                         - NumberLiteral: "0xg" base:Decimal block="0" suffix=None
+                                                                         - NumberLiteral: "0x" base:Decimal block="0" suffix=None
+                                                                         - Eof
+                                                                         """);
+
     [Fact]
     public void NumberDotIdentifier()
         => InlineSnapshot.Validate(NoWhitespace("1. 1.f32 1.1. 1.1.f32 ._1_1"), """
@@ -285,7 +292,7 @@ public sealed class LexerTests
             - Identifier: "_1_1"
             - Eof
             """);
-    
+
     [Fact]
     public void Numbers_InvalidSuffixes()
         => InlineSnapshot.Validate(NoWhitespace("1f3245 4ghr 1g_445df_12 1f64a 1f644"), """
@@ -307,11 +314,11 @@ public sealed class LexerTests
     [Fact]
     public void Strings_Empty()
         => InlineSnapshot.Validate(All("\"\""), """"
-            - StringStart: """
-            - StringEnd: """
-            - Eof
-            """");
-    
+                                                - StringStart: """
+                                                - StringEnd: """
+                                                - Eof
+                                                """");
+
     [Fact]
     public void Strings_Plain()
         => InlineSnapshot.Validate(All("\"Abcdefg //test @.;- f32 fun 🂦🂦 \""), """"
@@ -320,21 +327,21 @@ public sealed class LexerTests
             - StringEnd: """
             - Eof
             """");
-    
+
     [Fact]
     public void Strings_Unclosed()
         => InlineSnapshot.Validate(All("""
-                                        "000
-                                        "000
-                                        """), """"
-            - StringStart: """
-            - StringText: "000" processed="000"
-            - Whitespace: "\r\n"
-            - StringStart: """
-            - StringText: "000" processed="000"
-            - Eof
-            """");
-    
+                                       "000
+                                       "000
+                                       """), """"
+                                             - StringStart: """
+                                             - StringText: "000" processed="000"
+                                             - Whitespace: "\r\n"
+                                             - StringStart: """
+                                             - StringText: "000" processed="000"
+                                             - Eof
+                                             """");
+
     [Fact]
     public void Strings_Unclosed_Empty()
         => InlineSnapshot.Validate(All("""
@@ -342,26 +349,26 @@ public sealed class LexerTests
                                        ABC
                                        "
                                        """), """"
-            - StringStart: """
-            - Whitespace: "\r\n"
-            - Identifier: "ABC"
-            - Whitespace: "\r\n"
-            - StringStart: """
-            - Eof
-            """");
-    
+                                             - StringStart: """
+                                             - Whitespace: "\r\n"
+                                             - Identifier: "ABC"
+                                             - Whitespace: "\r\n"
+                                             - StringStart: """
+                                             - Eof
+                                             """");
+
     [Fact]
     public void Strings_Escapes()
         => InlineSnapshot.Validate(All("""
                                        "\n \" \{ \} \r \t \\"
                                        """), """"
-            - StringStart: """
-            - StringText: "\n \" \{ \} \r \t \\" processed="
-             " { } 
-             	 \"
-            - StringEnd: """
-            - Eof
-            """");
+                                             - StringStart: """
+                                             - StringText: "\n \" \{ \} \r \t \\" processed="
+                                              " { } 
+                                              	 \"
+                                             - StringEnd: """
+                                             - Eof
+                                             """");
 
     [Fact]
     public void Strings_UnknownEscapes()
@@ -369,18 +376,18 @@ public sealed class LexerTests
                                        "\a \ \5 \@ \
                                        "
                                        """), """"
-            ERROR UnknownEscapeSequence@[1, 3): Unknown escape sequence '\a'.
-            ERROR UnknownEscapeSequence@[4, 6): Unknown escape sequence '\ '.
-            ERROR UnknownEscapeSequence@[6, 8): Unknown escape sequence '\5'.
-            ERROR UnknownEscapeSequence@[9, 11): Unknown escape sequence '\@'.
-            ERROR UnknownEscapeSequence@[12, 13): Unknown escape sequence '\'.
+                                             ERROR UnknownEscapeSequence@[1, 3): Unknown escape sequence '\a'.
+                                             ERROR UnknownEscapeSequence@[4, 6): Unknown escape sequence '\ '.
+                                             ERROR UnknownEscapeSequence@[6, 8): Unknown escape sequence '\5'.
+                                             ERROR UnknownEscapeSequence@[9, 11): Unknown escape sequence '\@'.
+                                             ERROR UnknownEscapeSequence@[12, 13): Unknown escape sequence '\'.
 
-            - StringStart: """
-            - StringText: "\a \ \5 \@ \" processed="   "
-            - Whitespace: "\r\n"
-            - StringStart: """
-            - Eof
-            """");
+                                             - StringStart: """
+                                             - StringText: "\a \ \5 \@ \" processed="   "
+                                             - Whitespace: "\r\n"
+                                             - StringStart: """
+                                             - Eof
+                                             """");
 
     [Fact]
     public void Strings_OpenEscapeBeforeNewlineAndEof()
@@ -389,94 +396,94 @@ public sealed class LexerTests
                                        Id
                                        "A\
                                        """), """"
-            ERROR UnknownEscapeSequence@[2, 3): Unknown escape sequence '\'.
-            ERROR UnknownEscapeSequence@[11, 12): Unknown escape sequence '\'.
+                                             ERROR UnknownEscapeSequence@[2, 3): Unknown escape sequence '\'.
+                                             ERROR UnknownEscapeSequence@[11, 12): Unknown escape sequence '\'.
 
-            - StringStart: """
-            - StringText: "A\" processed="A"
-            - Whitespace: "\r\n"
-            - Identifier: "Id"
-            - Whitespace: "\r\n"
-            - StringStart: """
-            - StringText: "A\" processed="A"
-            - Eof
-            """");
+                                             - StringStart: """
+                                             - StringText: "A\" processed="A"
+                                             - Whitespace: "\r\n"
+                                             - Identifier: "Id"
+                                             - Whitespace: "\r\n"
+                                             - StringStart: """
+                                             - StringText: "A\" processed="A"
+                                             - Eof
+                                             """");
 
     [Fact]
     public void Strings_Interpolated_Basic()
         => InlineSnapshot.Validate(NoWhitespace("""
-                                       "a{b}c" "{abc}c" "{1.1 a b}"
-                                       """), """"
-            - StringStart: """
-            - StringText: "a" processed="a"
-            - OpenBrace: "{"
-            - Identifier: "b"
-            - CloseBrace: "}"
-            - StringText: "c" processed="c"
-            - StringEnd: """
-            - StringStart: """
-            - OpenBrace: "{"
-            - Identifier: "abc"
-            - CloseBrace: "}"
-            - StringText: "c" processed="c"
-            - StringEnd: """
-            - StringStart: """
-            - OpenBrace: "{"
-            - NumberLiteral: "1.1" base:Decimal block="1.1" suffix=None
-            - Identifier: "a"
-            - Identifier: "b"
-            - CloseBrace: "}"
-            - StringEnd: """
-            - Eof
-            """");
-    
+                                                "a{b}c" "{abc}c" "{1.1 a b}"
+                                                """), """"
+                                                      - StringStart: """
+                                                      - StringText: "a" processed="a"
+                                                      - OpenBrace: "{"
+                                                      - Identifier: "b"
+                                                      - CloseBrace: "}"
+                                                      - StringText: "c" processed="c"
+                                                      - StringEnd: """
+                                                      - StringStart: """
+                                                      - OpenBrace: "{"
+                                                      - Identifier: "abc"
+                                                      - CloseBrace: "}"
+                                                      - StringText: "c" processed="c"
+                                                      - StringEnd: """
+                                                      - StringStart: """
+                                                      - OpenBrace: "{"
+                                                      - NumberLiteral: "1.1" base:Decimal block="1.1" suffix=None
+                                                      - Identifier: "a"
+                                                      - Identifier: "b"
+                                                      - CloseBrace: "}"
+                                                      - StringEnd: """
+                                                      - Eof
+                                                      """");
+
     [Fact]
     public void Strings_Interpolated_NestedBraces()
         => InlineSnapshot.Validate(NoWhitespace("""
-                                       "{ if { } else { { a } a } }"
-                                       """), """"
-            - StringStart: """
-            - OpenBrace: "{"
-            - IfKw: "if"
-            - OpenBrace: "{"
-            - CloseBrace: "}"
-            - ElseKw: "else"
-            - OpenBrace: "{"
-            - OpenBrace: "{"
-            - Identifier: "a"
-            - CloseBrace: "}"
-            - Identifier: "a"
-            - CloseBrace: "}"
-            - CloseBrace: "}"
-            - StringEnd: """
-            - Eof
-            """");
-    
+                                                "{ if { } else { { a } a } }"
+                                                """), """"
+                                                      - StringStart: """
+                                                      - OpenBrace: "{"
+                                                      - IfKw: "if"
+                                                      - OpenBrace: "{"
+                                                      - CloseBrace: "}"
+                                                      - ElseKw: "else"
+                                                      - OpenBrace: "{"
+                                                      - OpenBrace: "{"
+                                                      - Identifier: "a"
+                                                      - CloseBrace: "}"
+                                                      - Identifier: "a"
+                                                      - CloseBrace: "}"
+                                                      - CloseBrace: "}"
+                                                      - StringEnd: """
+                                                      - Eof
+                                                      """");
+
     [Fact]
     public void Strings_Interpolated_NestedInterpolation()
         => InlineSnapshot.Validate(NoWhitespace("""
-                                       " { "a" "a { a " b "}" } "
-                                       """), """"
-            - StringStart: """
-            - StringText: " " processed=" "
-            - OpenBrace: "{"
-            - StringStart: """
-            - StringText: "a" processed="a"
-            - StringEnd: """
-            - StringStart: """
-            - StringText: "a " processed="a "
-            - OpenBrace: "{"
-            - Identifier: "a"
-            - StringStart: """
-            - StringText: " b " processed=" b "
-            - StringEnd: """
-            - CloseBrace: "}"
-            - StringEnd: """
-            - CloseBrace: "}"
-            - StringText: " " processed=" "
-            - StringEnd: """
-            - Eof
-            """");
+                                                " { "a" "a { a " b "}" } "
+                                                """), """"
+                                                      - StringStart: """
+                                                      - StringText: " " processed=" "
+                                                      - OpenBrace: "{"
+                                                      - StringStart: """
+                                                      - StringText: "a" processed="a"
+                                                      - StringEnd: """
+                                                      - StringStart: """
+                                                      - StringText: "a " processed="a "
+                                                      - OpenBrace: "{"
+                                                      - Identifier: "a"
+                                                      - StringStart: """
+                                                      - StringText: " b " processed=" b "
+                                                      - StringEnd: """
+                                                      - CloseBrace: "}"
+                                                      - StringEnd: """
+                                                      - CloseBrace: "}"
+                                                      - StringText: " " processed=" "
+                                                      - StringEnd: """
+                                                      - Eof
+                                                      """");
 
     [Fact]
     public void Strings_InterpolationWithNewline()
@@ -484,15 +491,15 @@ public sealed class LexerTests
                                        "00{
                                             }00"
                                        """), """"
-            - StringStart: """
-            - StringText: "00" processed="00"
-            - OpenBrace: "{"
-            - Whitespace: "\r\n     "
-            - CloseBrace: "}"
-            - StringText: "00" processed="00"
-            - StringEnd: """
-            - Eof
-            """");
+                                             - StringStart: """
+                                             - StringText: "00" processed="00"
+                                             - OpenBrace: "{"
+                                             - Whitespace: "\r\n     "
+                                             - CloseBrace: "}"
+                                             - StringText: "00" processed="00"
+                                             - StringEnd: """
+                                             - Eof
+                                             """");
 
     [Fact]
     public void Strings_UnclosedInterpolation()
@@ -500,33 +507,33 @@ public sealed class LexerTests
                                        "00{ab 
                                        "00{ab "a {
                                        """), """"
-            - StringStart: """
-            - StringText: "00" processed="00"
-            - OpenBrace: "{"
-            - Identifier: "ab"
-            - Whitespace: " \r\n"
-            - StringStart: """
-            - StringText: "00" processed="00"
-            - OpenBrace: "{"
-            - Identifier: "ab"
-            - Whitespace: " "
-            - StringStart: """
-            - StringText: "a " processed="a "
-            - OpenBrace: "{"
-            - Eof
-            """");
+                                             - StringStart: """
+                                             - StringText: "00" processed="00"
+                                             - OpenBrace: "{"
+                                             - Identifier: "ab"
+                                             - Whitespace: " \r\n"
+                                             - StringStart: """
+                                             - StringText: "00" processed="00"
+                                             - OpenBrace: "{"
+                                             - Identifier: "ab"
+                                             - Whitespace: " "
+                                             - StringStart: """
+                                             - StringText: "a " processed="a "
+                                             - OpenBrace: "{"
+                                             - Eof
+                                             """");
 
     [Fact]
     public void Strings_CommentInsideInterpolation()
         => InlineSnapshot.Validate(All("""
                                        "00{ab // test}"
                                        """), """"
-            - StringStart: """
-            - StringText: "00" processed="00"
-            - OpenBrace: "{"
-            - Identifier: "ab"
-            - Whitespace: " "
-            - Comment: "// test}""
-            - Eof
-            """");
+                                             - StringStart: """
+                                             - StringText: "00" processed="00"
+                                             - OpenBrace: "{"
+                                             - Identifier: "ab"
+                                             - Whitespace: " "
+                                             - Comment: "// test}""
+                                             - Eof
+                                             """");
 }

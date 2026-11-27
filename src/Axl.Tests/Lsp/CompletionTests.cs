@@ -1,4 +1,4 @@
-using AxlCompiler;
+﻿using AxlCompiler;
 using AxlCompiler.Text;
 using AxlLsp.Handlers;
 using Meziantou.Framework.InlineSnapshotTesting;
@@ -90,7 +90,7 @@ public sealed partial class CompletionTests
 
     [Fact]
     public void InStruct()
-        => InlineSnapshot.Validate(ItemsWithBase("struct S { | }"), "fun static mut const");
+        => InlineSnapshot.Validate(ItemsWithBase("struct S { | }"), "fun static mut const init _init");
 
     [Fact]
     public void Members1()

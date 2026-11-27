@@ -233,6 +233,17 @@ public sealed class SemanticModel(Compilation compilation)
                     return TryDeclaredLocalInside(sourceFun, token);
                 }
 
+                case FunSymbol { Definition: SourceInitFunDefinition initFunDefinition } initFun:
+                {
+                    if (initFunDefinition.DeclarationSyntax.ParameterList.Location.Contains(token.Location))
+                    {
+                        if (token.Parent is not ParamSyntax) return null;
+                        return initFunDefinition.Parameters.FirstOrDefault(param => param.NameSyntax.Contains(token));
+                    }
+
+                    return TryDeclaredLocalInside(initFun, token);
+                }
+
                 // Script funs only have a body
                 case FunSymbol { Definition: ScriptFunDefinition } scriptFun:
                     return TryDeclaredLocalInside(scriptFun, token);

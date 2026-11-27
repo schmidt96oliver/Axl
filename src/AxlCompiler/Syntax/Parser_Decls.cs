@@ -10,26 +10,25 @@ public partial class Parser
 {
     private MarkClose EatMember(Anchor anchor, TokenSet allowedAfterHeader)
     {
-        Debug.Assert(_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.FieldDecl | FirstSet.ConstDecl));
+        Debug.Assert(_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.FieldDecl |
+                                   FirstSet.ConstDecl));
 
         var common = _scanner.Open();
 
         // Annotations
         foreach (var _ in _scanner.MustEatEachIteration())
-        {
             if (_scanner.IsAt(FirstSet.Annotation))
                 EatAnnotation();
             else
                 break;
-        }
-        
+
 
         if (!_scanner.IsAt(allowedAfterHeader))
         {
             _scanner.ReportMissingTokenHere(ExpectedSyntax.Member);
             return _scanner.Close(common, SyntaxKind.Garbage);
         }
-        
+
         if (_scanner.IsAt(FirstSet.FunDeclAfterHeader))
             return ContinueEatFunDecl(anchor, common);
         if (_scanner.IsAt(FirstSet.StructOrClassDeclAfterHeader))
@@ -38,7 +37,7 @@ public partial class Parser
             return ContinueEatFieldDecl(anchor, common);
         if (_scanner.IsAt(FirstSet.ConstDeclAfterHeader))
             return ContinueEatConstDecl(anchor, common);
-        
+
         _scanner.ReportMissingTokenHere(ExpectedSyntax.Member);
         return _scanner.Close(common, SyntaxKind.Garbage);
     }
@@ -75,21 +74,23 @@ public partial class Parser
         var body = _scanner.Open();
         EnsureToken(TokenKind.OpenBrace);
 
-        var bodyAnchor = anchor | TokenKind.CloseBrace | TokenKind.Semicolon;
-        
+        var bodyAnchor = anchor | FirstSet.InitDecl | TokenKind.CloseBrace | TokenKind.Semicolon;
+
         foreach (var _ in _scanner.MustEatEachIteration())
-        {
             if (_scanner.IsAt(FirstSet.FunDecl | FirstSet.FieldDecl | FirstSet.ConstDecl))
             {
-                EatMember(bodyAnchor, allowedAfterHeader: FirstSet.FunDeclAfterHeader | 
-                                                          FirstSet.FieldDeclAfterHeader | 
+                EatMember(bodyAnchor, allowedAfterHeader: FirstSet.FunDeclAfterHeader |
+                                                          FirstSet.FieldDeclAfterHeader |
                                                           FirstSet.ConstDeclAfterHeader);
             }
+
+            else if (_scanner.IsAt(FirstSet.InitDecl))
+                EatInitDecl(bodyAnchor);
 
             // --- lone ";" special case
             else if (_scanner.IsAt(TokenKind.Semicolon, isGrammarCheck: false))
                 _scanner.EatIntoGarbageAndReport(ExpectedSyntax.Stmt);
-            
+
             // --- Closing tokens
             else if (_scanner.IsAt(TokenKind.CloseBrace))
                 break;
@@ -105,10 +106,23 @@ public partial class Parser
                 if (recovered && _scanner.IsAt(TokenKind.Semicolon, isGrammarCheck: false))
                     _scanner.EatInto(SyntaxKind.Garbage);
             }
-        }
-        
+
         EnsureToken(TokenKind.CloseBrace);
         return _scanner.Close(body, SyntaxKind.StructOrClassBody);
+    }
+
+    private MarkClose EatInitDecl(Anchor anchor)
+    {
+        Debug.Assert(_scanner.IsAt(FirstSet.InitDecl));
+
+        var initDecl = _scanner.Open();
+
+        _scanner.Eat();
+
+        EnsureParamList(anchor);
+        EnsureBlock(anchor);
+
+        return _scanner.Close(initDecl, SyntaxKind.InitDecl);
     }
 
     private MarkClose ContinueEatConstDecl(Anchor anchor, MarkOpen commonHeader)
@@ -121,10 +135,10 @@ public partial class Parser
         EnsureToken(TokenKind.Equal);
         EnsureExpr(anchor | TokenKind.Semicolon);
         EnsureToken(TokenKind.Semicolon);
-        
+
         return _scanner.Close(commonHeader, SyntaxKind.ConstDecl);
     }
-    
+
     private MarkClose ContinueEatFieldDecl(Anchor anchor, MarkOpen commonHeader)
     {
         Debug.Assert(_scanner.IsAt(FirstSet.FieldDeclAfterHeader));
@@ -141,7 +155,6 @@ public partial class Parser
         EnsureToken(TokenKind.Identifier, ExpectedSyntax.NamespaceName);
 
         foreach (var _ in _scanner.MustEatEachIteration())
-        {
             if (_scanner.IsAt(TokenKind.Dot))
             {
                 _scanner.Eat();
@@ -149,7 +162,6 @@ public partial class Parser
             }
             else
                 break;
-        }
 
         return _scanner.Close(namespaceName, SyntaxKind.NamespaceName);
     }
@@ -179,13 +191,13 @@ public partial class Parser
             _scanner.ReportMissingTokenHere(TokenKind.FunKw);
             return _scanner.Close(commonHeader, SyntaxKind.Garbage);
         }
-        
+
         _scanner.EatKnown(TokenKind.FunKw);
         EnsureFunName();
 
         if (_scanner.IsAt(TokenKind.OpenBracket))
             EatTypeParamList(anchor);
-        
+
         EnsureParamList(anchor | TokenKind.OpenBrace | TokenKind.Colon |
                         TokenKind.Semicolon | TokenKind.Equal);
 
@@ -237,7 +249,7 @@ public partial class Parser
             return _scanner.Close(typeParam, SyntaxKind.TypeParam);
         }
     }
-    
+
     private MarkClose EnsureFunBody(Anchor anchor)
     {
         var fnBody = _scanner.Open();
@@ -251,9 +263,7 @@ public partial class Parser
             EnsureToken(TokenKind.Semicolon);
         }
         else if (_scanner.IsAt(TokenKind.Semicolon))
-        {
             _scanner.EatKnown(TokenKind.Semicolon);
-        }
         else
         {
             EnsureBlock(anchor, ExpectedSyntax.FunBody);

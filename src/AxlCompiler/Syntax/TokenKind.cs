@@ -7,7 +7,7 @@ public enum TokenKind
     Whitespace,
     UnknownCharacters,
     Eof,
-    
+
     /// <summary>
     /// A token inserted for retrieving possible continuations at a given point.
     /// </summary>
@@ -33,7 +33,9 @@ public enum TokenKind
     ClassKw,
     ForKw,
     InKw,
-    
+    InitKw,
+    UnderscoreInitKw,
+
     // --- Literals
     NumberLiteral,
     StringStart,
@@ -41,7 +43,7 @@ public enum TokenKind
     StringEnd,
     TrueKw,
     FalseKw,
-    
+
     // --- Symbols
     Dot,
     Comma,
@@ -52,14 +54,14 @@ public enum TokenKind
     Bang,
     At,
     DoubleDot,
-    
+
     // --- Assignment Symbols
     Equal,
     PlusEqual,
     MinusEqual,
     StarEqual,
     SlashEqual,
-    
+
     // --- Bracket Symbols
     OpenParen,
     CloseParen,
@@ -67,7 +69,7 @@ public enum TokenKind
     CloseBrace,
     OpenBracket,
     CloseBracket,
-    
+
     // --- Mathematical Symbols
     Plus,
     Minus,
@@ -86,7 +88,7 @@ public static class TokenKindExtensions
     extension(TokenKind kind)
     {
         public bool IsTrivia => SyntaxFacts.IsTrivia(kind);
-        
+
         public bool HasValue =>
             kind is TokenKind.Identifier or TokenKind.NumberLiteral or TokenKind.StringText;
     }

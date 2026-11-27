@@ -245,21 +245,38 @@ public partial record Diagnostic
             => $"‘{Syntax.Text}‘ is not a valid ‘{TargetType.FullName}‘.";
     }
 
-    public sealed record DuplicateFunDeclarations(ImmutableArray<FunSymbol> Duplicates) : Error
+    public sealed record DuplicateFunDeclarations(ImmutableArray<SourceFunDefinition> Duplicates) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
             // Squiggle the name and parameter list, since they are at fault.
             =>
             [
                 .. Duplicates.Select(fun =>
-                    SourceLocation.FromTo(fun.Definition.DeclarationSyntax!.Name.Location,
-                        fun.Definition.DeclarationSyntax!.ParameterList.Location))
+                    SourceLocation.FromTo(fun.DeclarationSyntax.Name.Location,
+                        fun.DeclarationSyntax.ParameterList.Location))
             ];
 
         public override string LocationLabel => "Also declared here.";
 
         public override string Message =>
-            $"‘{Duplicates[0].FullNameWithoutOwnTypeArgs}‘ with the same number of parameters is already declared.";
+            $"‘{Duplicates[0].Identity.FullNameWithoutOwnTypeArgs}‘ with the same number of parameters is already declared.";
+    }
+    
+    public sealed record DuplicateInitDeclarations(ImmutableArray<SourceInitFunDefinition> Duplicates) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations
+            // Squiggle the name and parameter list, since they are at fault.
+            =>
+            [
+                .. Duplicates.Select(fun =>
+                    SourceLocation.FromTo(fun.DeclarationSyntax.InitToken.Location,
+                        fun.DeclarationSyntax.ParameterList.Location)),
+            ];
+
+        public override string LocationLabel => "Also declared here.";
+
+        public override string Message =>
+            $"Another init with the same number of parameters is already declared.";
     }
 
     public sealed record DuplicateParameters(ImmutableArray<ParameterSymbol> Duplicates) : Error
@@ -591,17 +608,17 @@ public partial record Diagnostic
             $"Operator ‘{FunName}’ cannot declare a ‘mut‘ return type.";
     }
 
-    public sealed record WrongOperatorParameterCount(FunDefinition Fun) : Error
+    public sealed record WrongOperatorParameterCount(SourceFunDefinition Fun) : Error
     {
         /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Fun.DeclarationSyntax!.ParameterList.Location];
+        public override ImmutableArray<SourceLocation> Locations => [Fun.DeclarationSyntax.ParameterList.Location];
 
         /// <inheritdoc />
         public override string Message
         {
             get
             {
-                var isUnary = SyntaxFacts.IsUnaryOperator(Fun.DeclarationSyntax!.Name.Token.Kind);
+                var isUnary = SyntaxFacts.IsUnaryOperator(Fun.DeclarationSyntax.Name.Token.Kind);
                 var isBinary = SyntaxFacts.IsBinaryOperator(Fun.DeclarationSyntax.Name.Token.Kind);
                 return (isUnary, isBinary) switch
                 {
@@ -611,18 +628,18 @@ public partial record Diagnostic
                         $"Unary operator ‘{Fun.Name}’ must take 0 parameters, but takes {Fun.Parameters.Length}.",
                     (false, true) =>
                         $"Binary operator ‘{Fun.Name}’ must take 1 parameter, but takes {Fun.Parameters.Length}.",
-                    _ => $"Wrong parameter count for operator ‘{Fun.Name}’."
+                    _ => $"Wrong parameter count for operator ‘{Fun.Name}’.",
                 };
             }
         }
     }
 
-    public sealed record WrongOperatorReturnType(FunDefinition Fun, TypeSymbol Expected) : Error
+    public sealed record WrongOperatorReturnType(SourceFunDefinition Fun, TypeSymbol Expected) : Error
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations =>
         [
-            Fun.DeclarationSyntax!.ReturnTypeAnnotation?.Location ?? Fun.DeclarationSyntax.Name.Location
+            Fun.DeclarationSyntax.ReturnTypeAnnotation?.Location ?? Fun.DeclarationSyntax.Name.Location,
         ];
 
         /// <inheritdoc />
@@ -722,13 +739,13 @@ public partial record Diagnostic
     }
 
 
-    public sealed record UnknownIntrinsic(FunSymbol Fun) : Error
+    public sealed record UnknownIntrinsic(SourceFunDefinition Fun) : Error
     {
         /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Fun.Definition.DeclarationSyntax!.Name.Location];
+        public override ImmutableArray<SourceLocation> Locations => [Fun.DeclarationSyntax.Name.Location];
 
         /// <inheritdoc />
-        public override string Message => $"Unknown intrinsic '{Fun.FullName}'.";
+        public override string Message => $"Unknown intrinsic '{Fun.Identity.FullName}'.";
     }
 
     public sealed record IntrinsicFunWithBody(FunSymbol Fun, FunBodySyntax Syntax) : Error

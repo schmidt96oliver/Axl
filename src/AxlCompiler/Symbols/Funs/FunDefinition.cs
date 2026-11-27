@@ -1,14 +1,10 @@
 ﻿using System.Collections.Immutable;
-using AxlCompiler.Syntax;
-using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
 public closed class FunDefinition(Compilation compilation, string name, FunRole role, Symbol? owner)
     : Definition<FunSymbol>(compilation, name, owner)
 {
-    public abstract FunDeclSyntax? DeclarationSyntax { get; }
-
     /// <summary>
     /// Number of parameters. Can be derived from syntax and is therefore faster
     /// to access than <see cref="Parameters"/>.Length, which needs to bind parameters

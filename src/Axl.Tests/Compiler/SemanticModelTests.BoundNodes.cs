@@ -22,7 +22,7 @@ public sealed partial class SemanticModelTests
                     !(expr.Parent is ArgSyntax arg && arg.Name == expr) &&
                     !(expr.Parent is MemberAccessExprSyntax memberAccess &&
                       memberAccess.Member == expr) && // member access left is bound through member access
-                    expr.Parent is not FunBodySyntax &&
+                    expr.Parent is not FunBodySyntax && expr.Parent is not InitDeclSyntax &&
                     !(expr is IfExprSyntax && expr.Parent is ExprStmtSyntax or IfExprSyntax or ElseClauseSyntax)) // If stmts
                 .Where(expr => compilation.SemanticModel.TryBoundNodeFor(expr) is null)
                 .ToList();

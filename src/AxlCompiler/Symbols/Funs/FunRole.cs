@@ -6,9 +6,14 @@ public enum FunRole
     /// The fun has no special role.
     /// </summary>
     None,
-    
+
     /// <summary>
     /// The fun is an operator.
     /// </summary>
-    Operator
+    Operator,
+
+    /// <summary>
+    /// The fun is an initializer.
+    /// </summary>
+    Init,
 }
