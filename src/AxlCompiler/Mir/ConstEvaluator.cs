@@ -106,6 +106,7 @@ public sealed class ConstEvaluator
             classInit.Target, classInit.FieldValues.ToFrozenDictionary(kvp => kvp.Key, kvp => ReplaceOperand(kvp.Value)), classInit.Syntax),
         Instruction.VmCall vmCall => new Instruction.VmCall(vmCall.Kind, vmCall.Target,
             [.. vmCall.Arguments.Select(ReplaceOperand)], vmCall.Syntax),
+        Instruction.Allocate => original,
     };
 
     private Terminator ReplaceTerminator(Terminator original) => original switch

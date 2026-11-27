@@ -100,23 +100,23 @@ public partial record Diagnostic
                                 NamedTypeSymbol { Definition: var definition } => definition switch
                                 {
                                     StructDefinition => "'self' is read-only in a non-mut fun",
-                                    ClassDefinition => "'self' is read-only in classes"
+                                    ClassDefinition => "'self' is read-only in classes",
                                 },
-                                _ => "'self' is read-only here"
+                                _ => "'self' is read-only here",
                             },
 
                         BoundLocal { Local: ParameterSymbol p } => $"parameter '{p.Name}' is not 'mut'",
                         BoundLocal { Local: IterationVariableSymbol itVar } =>
                             $"'{itVar.Name}' is an iteration variable.",
                         BoundLocal { Local: var v } => $"'{v.Name}' is declared with 'let'",
-                        _ => "it is read-only"
+                        _ => "it is read-only",
                     },
-                    _ => "it is not mutable"
+                    _ => "it is not mutable",
                 },
                 BoundFunGroup => "it is a fun",
                 BoundNamespaceRef => "it is a namespace",
                 BoundTypeRef or BoundUnspecializedTypeRef => "it is a type",
-                BoundStmt => "it is a statement"
+                BoundStmt => "it is a statement",
             };
         }
     }
@@ -194,7 +194,7 @@ public partial record Diagnostic
             BoundTypeRef type => $"‘{type.Type.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
             BoundNamespaceRef ns => $"‘{ns.Namespace.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
 
-            _ => $"Cannot find member ‘{MemberLocation.Text.ToString()}‘."
+            _ => $"Cannot find member ‘{MemberLocation.Text.ToString()}‘.",
         };
 
         private SourceLocation MemberLocation => SyntaxLocations.RightmostName(Syntax);
@@ -215,9 +215,19 @@ public partial record Diagnostic
         public override ImmutableArray<SourceLocation> Locations
             => [SyntaxLocations.InsideArgList(Syntax)];
 
-        public override string Message => Candidates.Length == 1
-            ? $"‘{Candidates[0].FullName}‘ takes {GetArgCountText(Candidates[0].Parameters.Length)}, but {ArgCountWasOrWere(ArgumentCount)} given."
-            : $"No overload of ‘{Candidates[0].FullName}‘ takes {GetArgCountText(ArgumentCount)}.";
+        public override string Message => (Candidates[0].Role, Candidates.Length) switch
+        {
+            (FunRole.Init, 1) =>
+                $"Initializer of ‘{Candidates[0].FullName}‘ takes {GetArgCountText(Candidates[0].Parameters.Length)}, but {ArgCountWasOrWere(ArgumentCount)} given.",
+
+            (FunRole.Init, _) =>
+                $"No initializer for ‘{Candidates[0].FullName}‘ takes {GetArgCountText(ArgumentCount)}.",
+
+            (_, 1) =>
+                $"‘{Candidates[0].FullName}‘ takes {GetArgCountText(Candidates[0].Parameters.Length)}, but {ArgCountWasOrWere(ArgumentCount)} given.",
+
+            (_, _) => $"No overload of ‘{Candidates[0].FullName}‘ takes {GetArgCountText(ArgumentCount)}.",
+        };
 
         private static string GetArgCountText(int number)
         {
@@ -253,7 +263,7 @@ public partial record Diagnostic
             [
                 .. Duplicates.Select(fun =>
                     SourceLocation.FromTo(fun.DeclarationSyntax.Name.Location,
-                        fun.DeclarationSyntax.ParameterList.Location))
+                        fun.DeclarationSyntax.ParameterList.Location)),
             ];
 
         public override string LocationLabel => "Also declared here.";
@@ -261,7 +271,7 @@ public partial record Diagnostic
         public override string Message =>
             $"‘{Duplicates[0].Identity.FullNameWithoutOwnTypeArgs}‘ with the same number of parameters is already declared.";
     }
-    
+
     public sealed record DuplicateInitDeclarations(ImmutableArray<SourceInitFunDefinition> Duplicates) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
@@ -276,7 +286,7 @@ public partial record Diagnostic
         public override string LocationLabel => "Also declared here.";
 
         public override string Message =>
-            $"Another init with the same number of parameters is already declared.";
+            "Another init with the same number of parameters is already declared.";
     }
 
     public sealed record DuplicateParameters(ImmutableArray<ParameterSymbol> Duplicates) : Error
@@ -286,7 +296,7 @@ public partial record Diagnostic
             =>
             [
                 .. Duplicates.Where(param => param.DeclarationSyntax is not null)
-                    .Select(param => param.DeclarationSyntax!.Name.Location)
+                    .Select(param => param.DeclarationSyntax!.Name.Location),
             ];
 
         public override string LocationLabel => "Also declared here.";
@@ -330,7 +340,7 @@ public partial record Diagnostic
             ConstSymbol =>
                 $"{Symbol.ShortDisplayText.Capitalize()} is a const. Access it through ‘{Symbol.FullName}‘ instead.",
             _ =>
-                $"{Symbol.ShortDisplayText.Capitalize()} is static and cannot be accessed through an instance."
+                $"{Symbol.ShortDisplayText.Capitalize()} is static and cannot be accessed through an instance.",
         };
     }
 
@@ -348,7 +358,7 @@ public partial record Diagnostic
 
             // TypeRef should of course not report. To be resilient, just include it.
             BoundValue value => $"‘{value.Type.FullName}‘ is a value, _not_? a value.",
-            BoundStmt => "Expected a value, got a statement."
+            BoundStmt => "Expected a value, got a statement.",
         };
     }
 
@@ -385,7 +395,7 @@ public partial record Diagnostic
             // Squiggle the name and parameter list, since they are at fault.
             =>
             [
-                .. OffendingSymbols.SelectMany(symbol => symbol.NameSyntax.Select(s => s.Location))
+                .. OffendingSymbols.SelectMany(symbol => symbol.NameSyntax.Select(s => s.Location)),
             ];
 
         public override string LocationLabel => "Also declared here.";
@@ -452,7 +462,7 @@ public partial record Diagnostic
         {
             { IsPrimitive: true } => $"‘{Type.FullName}‘ cannot be initialized, because it is a primitive type.",
             TypeParameterSymbol => $"‘{Type.FullName}‘ cannot be initialized, because it is a type parameter.",
-            _ => $"‘{Type.FullName}‘ cannot be initialized."
+            _ => $"‘{Type.FullName}‘ cannot be initialized.",
         };
     }
 
@@ -528,7 +538,7 @@ public partial record Diagnostic
                 1 => Candidates[0].ShortDisplayText,
                 _ => string.Join(", ", Candidates[..^1].Select(s => s.ShortDisplayText))
                      + " or "
-                     + Candidates[^1].ShortDisplayText
+                     + Candidates[^1].ShortDisplayText,
             };
         }
     }
@@ -652,7 +662,7 @@ public partial record Diagnostic
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations =>
         [
-            .. Declaration.NamespaceDeclSyntaxes.Select(s => s.Name.Location)
+            .. Declaration.NamespaceDeclSyntaxes.Select(s => s.Name.Location),
         ];
 
         /// <inheritdoc />
@@ -843,7 +853,7 @@ public partial record Diagnostic
             {
                 TypeSymbol type => type.TypeArguments.Length,
                 FunSymbol fun => fun.TypeArguments.Length,
-                _ => throw new UnreachableException()
+                _ => throw new UnreachableException(),
             };
         }
 

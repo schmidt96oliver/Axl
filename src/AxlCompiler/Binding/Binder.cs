@@ -799,15 +799,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                     .Where(grp => grp.Length > 1);
                 foreach (var sameArityGroup in funsWithSameArity)
                     SideEffects.ReportError(new Diagnostic.DuplicateFunDeclarations(sameArityGroup));
-                
-                
             }
 
             // Anything mixed-type is an error
             else
                 SideEffects.ReportError(new Diagnostic.AlreadyDeclared(duplicateArray));
         }
-        
+
         // Check init separately, because they can have different names (`init`, `_init`) and
         // still be duplicate declarations.
         var initsWithSameArity = declared.OfType<FunSymbol>()
@@ -818,7 +816,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             .Where(grp => grp.Length > 1);
         foreach (var sameArityGroup in initsWithSameArity)
             SideEffects.ReportError(new Diagnostic.DuplicateInitDeclarations(sameArityGroup));
-        
     }
 
     public void CheckRecursiveStructLayout(NamedTypeSymbol symbol)
@@ -1616,7 +1613,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             {
                 Debug.Assert(funGroup.Candidates.Length == 1);
                 if (funGroup.Candidates[0].Role is FunRole.None &&
-                    binder.BindFunReceiver(funGroup.Candidates[0], funGroup.Receiver, funGroup.Syntax!) is not BoundError)
+                    binder.BindFunReceiver(funGroup.Candidates[0], funGroup.Receiver, funGroup.Syntax!) is not
+                        BoundError)
                 {
                     symbols.Add(funGroup.Candidates[0]);
                 }
@@ -1863,7 +1861,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var arguments = syntax.ArgList.Arguments.Select(BindArgument).ToImmutableArray();
 
         if (callee is BoundTypeRef typeRef)
-            return BindStructOrClassCall(typeRef, arguments, syntax);
+        {
+            return typeRef.Type.Members(Scope.Compilation).Any(s => s is FunSymbol { Role: FunRole.Init })
+                ? BindStructOrClassInitCall(typeRef, arguments, syntax)
+                : BindStructOrClassCall(typeRef, arguments, syntax);
+        }
+
         if (callee is BoundUnspecializedTypeRef unspecializedTypeRef)
             return BindStructOrClassCall(unspecializedTypeRef, arguments, syntax);
 
@@ -2026,6 +2029,60 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         return valueReceiver;
+    }
+
+
+    private BoundValue BindStructOrClassInitCall(BoundTypeRef typeRef,
+        ImmutableArray<BoundArgument> arguments,
+        CallExprSyntax syntax)
+    {
+        // --- Find initializer by arity
+        var initializers = typeRef.Type.Members(Scope.Compilation).OfType<FunSymbol>()
+            .Where(f => f.Role is FunRole.Init).ToImmutableArray();
+        if (initializers.Length == 0 ||
+            typeRef.Type is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
+        {
+            SideEffects.ReportError(new Diagnostic.CannotInitialize(typeRef.Type, syntax));
+            return new BoundError(ErrorType, syntax);
+        }
+
+        var candidates = initializers
+            .Where(f => f.Arity == arguments.Length)
+            .ToImmutableArray();
+
+        if (candidates.Length == 0)
+        {
+            SideEffects.ReportError(new Diagnostic.WrongArgumentCount(initializers, arguments.Length, syntax));
+            return new BoundError(ErrorType, syntax);
+        }
+
+        if (candidates.Length > 1)
+        {
+            SideEffects.ReportError(new Diagnostic.AmbiguousCall(candidates, syntax));
+            return new BoundError(ErrorType, syntax);
+        }
+
+        var init = candidates[0];
+
+        // --- Type-check arguments
+        var hasArgumentTypeMismatch = false;
+        for (var i = 0; i < arguments.Length; i++)
+        {
+            var argument = arguments[i];
+            var parameter = init.Parameters[i];
+            if (!IsAssignableTo(argument.Type, parameter.Type) || argument.IsMut != parameter.IsMut)
+            {
+                SideEffects.ReportError(new Diagnostic.ArgumentTypeMismatch(argument, parameter));
+                hasArgumentTypeMismatch = true;
+            }
+        }
+
+        if (hasArgumentTypeMismatch)
+            return new BoundLookupError([init], ErrorType, syntax);
+
+        return typeRef.Type is NamedTypeSymbol { Definition: StructDefinition }
+            ? new BoundNewStructInit(typeRef.Type, init, arguments, syntax)
+            : new BoundNewClassInit(typeRef.Type, init, arguments, syntax);
     }
 
 

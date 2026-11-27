@@ -4,6 +4,8 @@
 
 # Now
 
+* CannotInitialize, WrongArgumentCount, AmbiguousCall
+
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`

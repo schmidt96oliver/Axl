@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using AxlCompiler.Binding;
+using AxlCompiler.Symbols;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
@@ -260,12 +261,30 @@ public sealed class Miri
         return Read(PointerTo(place, frame));
     }
 
+
+    private Frame PrepareFrame(MutMirFunction mirFun, ImmutableArray<object> arguments)
+    {
+        var frame = new Frame(mirFun.SlotCount);
+        for (var i = 0; i < mirFun.ParameterPlaces.Length; i++)
+            frame.Store(mirFun.ParameterPlaces[i], arguments[i]);
+        
+        // Initialize a struct value for each struct field, because these might
+        // just be assigned into. This mimics a runtime, where structs are inlined.
+        foreach (var structPlace in mirFun.Locals.Where(l => l is
+                 {
+                     Type: NamedTypeSymbol { Definition: StructDefinition },
+                     Kind: not LocalKind.Parameter
+                 }))
+        {
+            frame.Store(structPlace, new StructValue(structPlace.Type));
+        }
+
+        return frame;
+    }
     
     private object Call(MutMirFunction mirFun, ImmutableArray<object> arguments)
     {
-        using var frame = new Frame(mirFun.SlotCount);
-        for (var i = 0; i < mirFun.ParameterPlaces.Length; i++)
-            frame.Store(mirFun.ParameterPlaces[i], arguments[i]);
+        using var frame = PrepareFrame(mirFun, arguments);
         
         var block = mirFun.Entry;
         while (true)
@@ -351,6 +370,13 @@ public sealed class Miri
                     value.Fields.Add(kvp.Key, EvaluateOperand(kvp.Value, frame));
 
                 Store(classInit.Target, frame, value);
+                break;
+            }
+            
+            case Instruction.Allocate allocate:
+            {
+                var value = new ClassValue(allocate.Class);
+                Store(allocate.Target, frame, value);
                 break;
             }
             

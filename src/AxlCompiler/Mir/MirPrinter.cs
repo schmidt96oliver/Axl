@@ -101,7 +101,7 @@ public static class MirPrinter
         {
             Instruction.Assign assign => $"{assign.Target.Print()} = {assign.Value.Print()}",
             Instruction.Call call => $"{call.Target.Print()} = call {
-                call.Fun.FullName}({ string.Join(", ", call.Arguments.Select(Print)) })",
+                call.Fun.FullInternalName}({ string.Join(", ", call.Arguments.Select(Print)) })",
             Instruction.Operator intrinsic => $"{intrinsic.Target.Print()} = intrinsic {
                 intrinsic.Kind}({string.Join(", ", intrinsic.Arguments.Select(Print))})",
             Instruction.VmCall vmCall => $"{vmCall.Target.Print()} = vmcall {
@@ -110,6 +110,7 @@ public static class MirPrinter
                 fieldInit => $"{fieldInit.Key.Name} = {fieldInit.Value.Print()}")) })",
             Instruction.ClassInit classInit => $"{classInit.Target.Print()} = class {classInit.Class.FullName}({ string.Join(", ", classInit.FieldValues.Select(
                 fieldInit => $"{fieldInit.Key.Name} = {fieldInit.Value.Print()}")) })",
+            Instruction.Allocate allocate => $"{allocate.Target.Print()} = allocate {allocate.Class.FullName}",
         };
 
     public static string Print(this Terminator terminator)

@@ -36,11 +36,11 @@ struct File
         let read = _ReadInto(buffer, 0, maxLength);
 
         if (read == maxLength)
-            return String(_utf8 = buffer);
+            return String(buffer);
         
         let utf8 = _Vm.BufferNew[U8](read);
         _Vm.BufferCopy(buffer, 0, utf8, 0, read);
-        return String(_utf8 = utf8);
+        return String(utf8);
     }
 
     fun WriteString(string: String)

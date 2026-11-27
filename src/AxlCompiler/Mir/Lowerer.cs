@@ -12,7 +12,7 @@ public class Lowerer
 {
     private readonly MutMirFunction _mirFun;
     private readonly BaseLibrary _baseLibrary;
-    
+
     private MutBasicBlock? _currentBlock;
     private readonly Dictionary<LocalSymbol, Place.Local> _locals = [];
     private readonly Stack<(MutBasicBlock Break, MutBasicBlock Continue)> _loopLabels = [];
@@ -39,7 +39,7 @@ public class Lowerer
             FunSymbol fun => MakeMirFun(fun.Definition),
             ConstSymbol @const => MakeMirFun(@const.Definition),
         };
-        
+
         _currentBlock = _mirFun.Entry;
     }
 
@@ -105,7 +105,7 @@ public class Lowerer
     }
 
     private Operand.Ref MakeRef(Place place, SyntaxNode? syntax = null)
-        => new(place, new RefTypeSymbol(place.Type), syntax);
+        => new(place, syntax);
 
 
     private Void LowerFun(FunDefinition fun)
@@ -126,7 +126,7 @@ public class Lowerer
             else
                 Terminate(new Terminator.MissingReturn());
         }
-        
+
         return new Void();
     }
 
@@ -134,11 +134,11 @@ public class Lowerer
     {
         LowerInto(@const.BoundValue, _mirFun.ReturnPlace);
         Terminate(new Terminator.Return());
-        
+
         return new Void();
     }
-    
-    
+
+
     private void LowerStmt(BoundStmt stmt)
     {
         switch (stmt)
@@ -146,23 +146,23 @@ public class Lowerer
             case BoundValue value:
                 LowerInto(value, new Place.Discard(Error));
                 break;
-            
+
             case BoundIfStmt ifStmt:
                 LowerIfStmt(ifStmt);
                 break;
-            
+
             case BoundVarDecl varDecl:
                 LowerVarDecl(varDecl);
                 break;
-            
+
             case BoundWhile @while:
                 LowerWhile(@while);
                 break;
-            
+
             case BoundFor @for:
                 LowerFor(@for);
                 break;
-            
+
             default:
                 throw new UnreachableException();
         }
@@ -175,7 +175,7 @@ public class Lowerer
             local = _mirFun.AddLocal(varDecl.Variable.Type, LocalKind.Variable, varDecl.Syntax);
             _locals[varDecl.Variable] = local;
         }
-        
+
         if (varDecl.Variable.Type == Never)
         {
             // A variable will be created, because it might be accessed during lowering.
@@ -186,24 +186,24 @@ public class Lowerer
         else
             LowerInto(varDecl.Initializer, local);
     }
-    
+
     private void LowerWhile(BoundWhile @while)
     {
         var conditionBlock = _mirFun.AddBasicBlock("while condition");
         var blockBlock = _mirFun.AddBasicBlock("while body");
         var joinBlock = _mirFun.AddBasicBlock("while join");
-        
+
         Terminate(new Terminator.Goto(conditionBlock));
-        
+
         Enter(conditionBlock);
         Terminate(new Terminator.Branch(LowerOperand(@while.Condition), True: blockBlock, False: joinBlock));
-        
+
         Enter(blockBlock);
-        
+
         _loopLabels.Push((Break: joinBlock, Continue: conditionBlock));
         LowerStmt(@while.Body);
         _loopLabels.Pop();
-        
+
         Terminate(new Terminator.Goto(conditionBlock));
         Enter(joinBlock);
     }
@@ -215,42 +215,42 @@ public class Lowerer
 
         var iterationVar = _mirFun.AddLocal(@for.IterationVariable.Type, LocalKind.Variable, @for.Syntax);
         _locals[@for.IterationVariable] = iterationVar;
-        
+
         var start = new Operand.Copy(new Place.Field(iterator, @for.StartField));
         Emit(new Instruction.Assign(iterationVar, start));
 
         // Copy the end into a temp, because it might change during the body.
         var endTemp = _mirFun.AddLocal(@for.EndField.Type, LocalKind.Temp);
         Emit(new Instruction.Assign(endTemp, new Operand.Copy(new Place.Field(iterator, @for.EndField))));
-        
+
         var conditionBlock = _mirFun.AddBasicBlock("for condition");
         var iteratorBlock = _mirFun.AddBasicBlock("for iterator");
         var bodyBlock = _mirFun.AddBasicBlock("for body");
         var joinBlock = _mirFun.AddBasicBlock("for join");
-        
+
         Terminate(new Terminator.Goto(conditionBlock));
-        
+
         // --- Iterator
         Enter(iteratorBlock);
         Emit(new Instruction.Operator(OperatorKind.AddWrappedI32, Target: iterationVar,
             [new Operand.Copy(iterationVar), new Operand.Const(1, _baseLibrary.I32)]));
         Terminate(new Terminator.Goto(conditionBlock));
-        
+
         // --- Condition
         Enter(conditionBlock);
         var cmp = _mirFun.AddLocal(Bool, LocalKind.Temp);
-        Emit(new Instruction.Operator(OperatorKind.LessThanI32, Target: cmp, 
+        Emit(new Instruction.Operator(OperatorKind.LessThanI32, Target: cmp,
             [new Operand.Copy(iterationVar), new Operand.Copy(endTemp)]));
         Terminate(new Terminator.Branch(new Operand.Copy(cmp), True: bodyBlock, False: joinBlock));
-        
+
         // --- Body
         Enter(bodyBlock);
         _loopLabels.Push((Break: joinBlock, Continue: iteratorBlock));
         LowerStmt(@for.Body);
         _loopLabels.Pop();
-        
+
         Terminate(new Terminator.Goto(iteratorBlock));
-        
+
         // --- Join
         Enter(joinBlock);
     }
@@ -262,22 +262,22 @@ public class Lowerer
         var falseBlock = ifStmt.Else is not null ? _mirFun.AddBasicBlock("if false") : joinBlock;
 
         Terminate(new Terminator.Branch(
-                LowerOperand(ifStmt.Condition), 
-                trueBlock, 
-                falseBlock, 
-                ifStmt.Syntax));
-        
+            LowerOperand(ifStmt.Condition),
+            trueBlock,
+            falseBlock,
+            ifStmt.Syntax));
+
         Enter(trueBlock);
         LowerStmt(ifStmt.Then);
         Terminate(new Terminator.Goto(joinBlock));
-        
+
         Enter(falseBlock);
 
         if (ifStmt.Else is not null)
         {
             LowerStmt(ifStmt.Else);
             Terminate(new Terminator.Goto(joinBlock));
-            
+
             Enter(joinBlock);
         }
     }
@@ -290,7 +290,7 @@ public class Lowerer
             case BoundLocal variable:
             {
                 Place place = _locals[variable.Local];
-                
+
                 // Anything that came in as a ref needs to be dereferenced.
                 if (place.Type is RefTypeSymbol)
                     place = new Place.Deref(place);
@@ -305,10 +305,10 @@ public class Lowerer
                 LowerCallInstruction(call, refTemp);
 
                 return new Place.Deref(refTemp);
-            
+
             case BoundError:
                 return new Place.Error(Error);
-                
+
             default:
                 var temp = _mirFun.AddTemp(value.Type);
                 LowerInto(value, temp);
@@ -323,7 +323,8 @@ public class Lowerer
         BoundLocal boundVariable => new Operand.Copy(LowerPlace(boundVariable), boundVariable.Syntax),
         BoundConstLiteral boundConst => new Operand.Const(boundConst.Value, boundConst.Type, boundConst.Syntax),
         BoundField boundField => new Operand.Copy(LowerPlace(boundField), boundField.Syntax),
-        BoundConstAccess boundConstAccess => new Operand.ConstEval(boundConstAccess.ConstSymbol, boundConstAccess.Syntax),
+        BoundConstAccess boundConstAccess => new Operand.ConstEval(boundConstAccess.ConstSymbol,
+            boundConstAccess.Syntax),
 
         BoundIfExpr boundIfExpr => LowerIfExpr(boundIfExpr, _mirFun.AddTemp(boundIfExpr.Type)),
 
@@ -340,11 +341,14 @@ public class Lowerer
         BoundStructInit boundStructInit => LowerStructInit(boundStructInit, _mirFun.AddTemp(boundStructInit.Type)),
         BoundClassInit boundClassInit => LowerClassInit(boundClassInit, _mirFun.AddTemp(boundClassInit.Type)),
 
+        BoundNewStructInit boundNewStructInit => LowerNewStructInit(boundNewStructInit),
+        BoundNewClassInit boundNewClassInit => LowerNewClassInit(boundNewClassInit),
+
         BoundError => new Operand.Error(Error),
-        
+
         BoundValueOrTypeRef => throw new UnreachableException(),
     };
-    
+
     private Operand LowerInto(BoundValue value, Place target)
     {
         switch (value)
@@ -360,16 +364,16 @@ public class Lowerer
             case BoundStructInit structInit:
                 return LowerStructInit(structInit, target);
         }
-        
+
         // All others need to be assigned to the target.
-        
+
         var operand = LowerOperand(value);
         if (operand is not Operand.Unreachable && target is not Place.Discard)
             Emit(new Instruction.Assign(target, operand, value.Syntax));
         return new Operand.Copy(target);
     }
-    
-    
+
+
     private Operand LowerBlock(BoundBlock block)
     {
         foreach (var stmt in block.Stmts)
@@ -385,7 +389,7 @@ public class Lowerer
         // after the arguments because of
         //    `buffer.At(0) = buffer.ReallocateAndMutReturn(0)`
         // The reference must be directly used.
-        
+
         if (assign.Target is BoundCall)
         {
             var valueTemp = _mirFun.AddTemp(assign.Value.Type);
@@ -395,6 +399,7 @@ public class Lowerer
         }
         else
             LowerInto(assign.Value, LowerPlace(assign.Target));
+
         return new Operand.Const(UnitValue, Unit);
     }
 
@@ -406,7 +411,7 @@ public class Lowerer
             LowerInto(compoundAssign.Right, rightTemp);
 
             var targetPlace = LowerPlace(compoundAssign.Target);
-            
+
             LowerCallTo(compoundAssign.OperatorFun,
                 targetPlace,
                 arguments: [new Operand.Copy(targetPlace), new Operand.Copy(rightTemp)], syntax: compoundAssign.Syntax);
@@ -465,7 +470,7 @@ public class Lowerer
         if (fun.ReturnType == Never)
             Terminate(new Terminator.Unreachable());
     }
-    
+
     private ImmutableArray<Operand> LowerArguments(ImmutableArray<BoundArgument> boundArguments,
         ImmutableArray<ParameterSymbol> parameters)
     {
@@ -505,12 +510,12 @@ public class Lowerer
         BoundCompoundAssign => true,
         BoundBlock => true,
         BoundBreak => true,
-        BoundCall => true,       
+        BoundCall => true,
         BoundContinue => true,
         BoundReturn => true,
 
         BoundIfExpr => true, // Lowers to temp anyway
-        BoundStructInit or BoundClassInit => true, // Lowers to temp anyway
+        BoundStructInit or BoundClassInit or BoundNewStructInit or BoundNewClassInit => true, // Lowers to temp anyway
 
         BoundConstLiteral => false,
         BoundLocal => false,
@@ -528,41 +533,66 @@ public class Lowerer
 
     private Operand LowerStructInit(BoundStructInit structInit, Place target)
     {
-        var fields = Enumerable.ToDictionary(structInit.FieldInits, boundFieldInit => 
+        var fields = Enumerable.ToDictionary(structInit.FieldInits, boundFieldInit =>
             boundFieldInit.Field, boundFieldInit => LowerOperand(boundFieldInit.Value));
 
         Emit(new Instruction.StructInit(structInit.Type, target, fields.ToFrozenDictionary(), structInit.Syntax));
         return new Operand.Copy(target);
     }
-    
+
+    private Operand LowerNewStructInit(BoundNewStructInit structInit)
+    {
+        var temp = _mirFun.AddTemp(structInit.Struct);
+        var arguments = LowerArguments(structInit.Arguments, structInit.InitFun.Parameters);
+
+        // Add the receiver as ref in front
+        arguments = [new Operand.Ref(temp), .. arguments];
+
+        LowerCallTo(structInit.InitFun, new Place.Discard(Never), arguments, structInit.Syntax);
+        return new Operand.Copy(temp);
+    }
+
+    private Operand LowerNewClassInit(BoundNewClassInit classInit)
+    {
+        var temp = _mirFun.AddTemp(classInit.Class);
+        var arguments = LowerArguments(classInit.Arguments, classInit.InitFun.Parameters);
+
+        Emit(new Instruction.Allocate(temp, classInit.Class));
+
+        arguments = [new Operand.Copy(temp), .. arguments];
+
+        LowerCallTo(classInit.InitFun, new Place.Discard(Never), arguments, classInit.Syntax);
+        return new Operand.Copy(temp);
+    }
+
     private Operand LowerClassInit(BoundClassInit classInit, Place target)
     {
-        var fields = Enumerable.ToDictionary(classInit.FieldInits, boundFieldInit => 
+        var fields = Enumerable.ToDictionary(classInit.FieldInits, boundFieldInit =>
             boundFieldInit.Field, boundFieldInit => LowerOperand(boundFieldInit.Value));
 
         Emit(new Instruction.ClassInit(classInit.Type, target, fields.ToFrozenDictionary(), classInit.Syntax));
         return new Operand.Copy(target);
     }
-    
+
     private Operand LowerIfExpr(BoundIfExpr ifExpr, Place target)
     {
         var trueBlock = _mirFun.AddBasicBlock("if true");
         var falseBlock = _mirFun.AddBasicBlock("if false");
         var joinBlock = _mirFun.AddBasicBlock("if join");
-        
-        Terminate(new Terminator.Branch(LowerOperand(ifExpr.Condition), 
-                trueBlock, 
-                falseBlock, 
-                ifExpr.Syntax));
-        
+
+        Terminate(new Terminator.Branch(LowerOperand(ifExpr.Condition),
+            trueBlock,
+            falseBlock,
+            ifExpr.Syntax));
+
         Enter(trueBlock);
         LowerInto(ifExpr.Then, target);
         Terminate(new Terminator.Goto(joinBlock));
-        
+
         Enter(falseBlock);
         LowerInto(ifExpr.Else, target);
         Terminate(new Terminator.Goto(joinBlock));
-        
+
         Enter(joinBlock);
         return new Operand.Copy(target);
     }
@@ -573,7 +603,7 @@ public class Lowerer
         {
             BoundLogicAnd a => (a.Left, a.Right),
             BoundLogicOr o => (o.Left, o.Right),
-            _ => throw new ArgumentException($"{nameof(logic)} is not a logic operator.", nameof(logic))
+            _ => throw new ArgumentException($"{nameof(logic)} is not a logic operator.", nameof(logic)),
         };
 
         var assignLeftBlock = _mirFun.AddBasicBlock();
@@ -582,20 +612,20 @@ public class Lowerer
 
         var left = LowerInto(boundLeft, _mirFun.AddTemp(boundLeft.Type));
         Terminate(new Terminator.Branch(
-                left, 
-                True: logic is BoundLogicAnd ? assignRightBlock : assignLeftBlock, 
-                False: logic is BoundLogicAnd ? assignLeftBlock : assignRightBlock, 
-                logic.Syntax));
-        
+            left,
+            True: logic is BoundLogicAnd ? assignRightBlock : assignLeftBlock,
+            False: logic is BoundLogicAnd ? assignLeftBlock : assignRightBlock,
+            logic.Syntax));
+
         Enter(assignLeftBlock);
-        Emit(new Instruction.Assign(target, 
+        Emit(new Instruction.Assign(target,
             new Operand.Const(logic is not BoundLogicAnd, Bool)));
         Terminate(new Terminator.Goto(joinBlock));
-        
+
         Enter(assignRightBlock);
         LowerInto(boundRight, target);
         Terminate(new Terminator.Goto(joinBlock));
-        
+
         Enter(joinBlock);
         return new Operand.Copy(target);
     }

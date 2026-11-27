@@ -4,6 +4,12 @@ struct String
 { 
     _utf8: _Vm.UnsafeMutBuffer[U8];
 
+    _init(utf8: _Vm.UnsafeMutBuffer[U8])
+    {
+        _Vm.BufferFreeze(utf8);
+        _utf8 = utf8;
+    }
+
     fun Concat(right: String): String
     {
         let thisLength = _Vm.BufferLength(_utf8);

@@ -7,11 +7,19 @@ namespace AxlCompiler.Mir;
 
 public closed record Instruction(Place Target, ImmutableArray<Operand> Operands, SyntaxNode? Syntax)
 {
-    public sealed record Operator(OperatorKind Kind, Place Target, ImmutableArray<Operand> Arguments, SyntaxNode? Syntax = null)
+    public sealed record Operator(
+        OperatorKind Kind,
+        Place Target,
+        ImmutableArray<Operand> Arguments,
+        SyntaxNode? Syntax = null)
         : Instruction(Target, Arguments.CastArray<Operand>(), Syntax);
-    
-    public sealed record VmCall(VmCallKind Kind, Place Target, ImmutableArray<Operand> Arguments, SyntaxNode? Syntax =
-        null)
+
+    public sealed record VmCall(
+        VmCallKind Kind,
+        Place Target,
+        ImmutableArray<Operand> Arguments,
+        SyntaxNode? Syntax =
+            null)
         : Instruction(Target, Arguments, Syntax);
 
     public sealed record Call(FunSymbol Fun, Place Target, ImmutableArray<Operand> Arguments, SyntaxNode? Syntax = null)
@@ -25,7 +33,7 @@ public closed record Instruction(Place Target, ImmutableArray<Operand> Operands,
         FrozenDictionary<FieldSymbol, Operand> FieldValues,
         SyntaxNode? Syntax = null)
         : Instruction(Target, [.. FieldValues.Values], Syntax);
-    
+
     public sealed record ClassInit(
         // Must be TypeSymbol, because it might be specialized and
         // the specialized symbol is not StructSymbol anymore.
@@ -35,5 +43,9 @@ public closed record Instruction(Place Target, ImmutableArray<Operand> Operands,
         SyntaxNode? Syntax = null)
         : Instruction(Target, [.. FieldValues.Values], Syntax);
 
-    public sealed record Assign(Place Target, Operand Value, SyntaxNode? Syntax = null) : Instruction(Target, [Value], Syntax);
+    public sealed record Assign(Place Target, Operand Value, SyntaxNode? Syntax = null)
+        : Instruction(Target, [Value], Syntax);
+
+    public sealed record Allocate(Place Target, TypeSymbol Class, SyntaxNode? Syntax = null)
+        : Instruction(Target, [], Syntax);
 }
