@@ -1,5 +1,6 @@
 ﻿using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir;
+using AxlCompiler.Mir.Analysis;
 using AxlCompiler.Symbols;
 using AxlLsp.Projects;
 using MediatR;
@@ -36,10 +37,22 @@ public class ShowMirHandler : IShowMirHandler
         };
     }
 
-    private static string? LoweredMirAt(ProjectLocation location) =>
-        location.Compilation.SemanticModel.BodyAt(location.Location) is { } body
-            ? location.Compilation.LoweredBodyFor(body).MirFunction.Print()
-            : null;
+    private static string? LoweredMirAt(ProjectLocation location)
+    {
+        if (location.Compilation.SemanticModel.BodyAt(location.Location) is { } body)
+        {
+            var loweredBody = location.Compilation.LoweredBodyFor(body).MirFunction;
+            var str = "";
+            if (body is FunSymbol { Role: FunRole.Init } fun)
+            {
+                var type = fun.OwningType!;
+                str += DefiniteInitializationCheck.Check(type, loweredBody, DiagnosticBag.Discard);
+            }
+            return str + loweredBody.Print();
+        }
+        
+        return null;
+    }
 
     private static string? BuiltMirAt(ProjectLocation location)
     {

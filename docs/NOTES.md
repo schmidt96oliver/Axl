@@ -4,6 +4,8 @@
 
 # Now
 
+===> Definite initialization. Phase 2 (use done insets to calculate at each field)
+
 * CannotInitialize, WrongArgumentCount, AmbiguousCall
 
 # Questions / Little ones
