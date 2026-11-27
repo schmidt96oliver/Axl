@@ -1,4 +1,5 @@
 //@run
+//@internals-visible
 //= 1
 
 // Mutating the original buffer must not change the copy.

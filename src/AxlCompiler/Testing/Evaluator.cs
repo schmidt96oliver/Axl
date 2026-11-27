@@ -40,7 +40,7 @@ public sealed class Evaluator
     public static Evaluation Evaluate(TestFile testFile)
     {
         var compilation = Compilation
-            .From(testFile.Fragments.Select(f => f.SourceText))
+            .From(testFile)
             .WithBaseLibrary();
         
         // The test file might still contain unsupported features.

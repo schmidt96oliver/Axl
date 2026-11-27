@@ -1,15 +1,15 @@
 ﻿namespace Base;
 
-pub struct String
+struct String
 { 
-    pub _utf8: _Vm.UnsafeMutBuffer[U8];
+    _utf8: _Vm.UnsafeMutBuffer[U8];
 
-    pub fun WriteTo(file: Io.File)
+    fun WriteTo(file: Io.File)
     {
-        file.WriteFrom(_utf8, 0, _Vm.BufferLength(_utf8));
+        file._WriteFrom(_utf8, 0, _Vm.BufferLength(_utf8));
     }
 
-    pub fun ==(right: String): Bool
+    fun ==(right: String): Bool
     {
         let length = _Vm.BufferLength(_utf8);
         if (length != _Vm.BufferLength(right._utf8))
@@ -23,10 +23,10 @@ pub struct String
         return true;
     }
     
-    pub fun !=(right: String): Bool
+    fun !=(right: String): Bool
         = !(self == right);
           
-    pub fun Concat(right: String): String
+    fun Concat(right: String): String
     {
         let thisLength = _Vm.BufferLength(_utf8);
         let rightLength = _Vm.BufferLength(right._utf8);

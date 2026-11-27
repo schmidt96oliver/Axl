@@ -25,8 +25,6 @@ public sealed class FieldSymbol : Symbol
     /// <inheritdoc />
     public override bool CanBeReferencedByName => Definition.CanBeReferencedByName;
 
-    public override bool IsPublic => Definition.IsPublic;
-
     /// <inheritdoc />
     public override bool IsConcrete => Owner.IsConcrete && Type.IsConcrete;
 

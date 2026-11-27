@@ -11,9 +11,8 @@ public sealed class SourceFunDefinition(
     FunDeclSyntax declarationSyntax,
     Scope enclosingScope,
     FunRole role,
-    bool isPublic,
     BoundAnnotation? intrinsicAnnotation)
-    : FunDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), role, owner: enclosingScope.Owner, isPublic: isPublic)
+    : FunDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), role, owner: enclosingScope.Owner)
 {
     public override FunDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 

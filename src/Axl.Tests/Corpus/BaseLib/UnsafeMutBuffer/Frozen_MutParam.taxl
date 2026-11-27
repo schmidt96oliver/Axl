@@ -1,4 +1,5 @@
 //@run
+//@internals-visible
 //@panic frozen memory
 
 let b = _Vm.BufferNew[P](1);

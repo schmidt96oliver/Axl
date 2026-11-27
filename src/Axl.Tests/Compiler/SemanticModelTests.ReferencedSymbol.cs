@@ -206,13 +206,11 @@ public partial class SemanticModelTests
                 let a = |Thing(V = 1);   // Resolved: struct Lib.Thing, found through using Lib
                 let b: |Deep;            // Resolved: struct Lib.Inner.Deep, found through using Lib.Inner
                 let c: |Same;            // Unresolved (Ambiguous): Lib.Same, Lib.Inner.Same
-                let d: |Hidden;          // Unresolved (NotAccessible): Lib.Hidden
                 """,
                 """
                 namespace Lib;
                 pub struct Thing { pub V: I32; }
                 pub struct Same;
-                struct Hidden;
                 """,
                 """
                 namespace Lib.Inner;
@@ -229,8 +227,6 @@ public partial class SemanticModelTests
                 'Same' Unresolved:
                    struct Lib.Same
                    struct Lib.Inner.Same
-                'Hidden' Unresolved:
-                   struct Lib.Hidden
                 """);
         }
 
@@ -421,35 +417,6 @@ public partial class SemanticModelTests
 
         // --- Lookup errors
 
-        [Fact]
-        public void Errors_Lookup()
-        {
-            InlineSnapshot.Validate(Info("""
-                                         struct Test { Secret: I32; }
-                                         struct T;
-                                         struct T;
-                                         let t: Test = Test(Secret = 1);
-                                         Bl|aa;           // Unresolved (NotFound)
-                                         Base.Blla|aa;    // Unresolved (NotFound)
-                                         t.Se|cret;       // Unresolved (NotAccessible): Secret
-                                         let u: |T;       // Unresolved (Ambiguous): T, T
-                                         |Nope.|X;        // Unresolved (NotFound) twice, X only cascades
-                                         """), """
-                'Blaa' Unresolved:
-
-                'Bllaaa' Unresolved:
-
-                'Secret' Unresolved:
-                   field Test.Secret: Base.I32
-                'T' Unresolved:
-                   struct T
-                   struct T
-                'Nope' Unresolved:
-
-                'X' Unresolved:
-
-                """);
-        }
 
         [Fact]
         public void Errors_MixedKinds()

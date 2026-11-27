@@ -9,6 +9,7 @@ using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Testing;
 using AxlCompiler.Text;
+using AnnotationKind = AxlCompiler.Testing.AnnotationKind;
 using Binder = AxlCompiler.Binding.Binder;
 
 namespace AxlCompiler;
@@ -17,15 +18,28 @@ public sealed record LoweredBody(MutMirFunction MirFunction, ImmutableArray<Diag
 
 public class Compilation
 {
+    private readonly Dictionary<BodyOwner, LoweredBody> _loweredBodies = [];
+
+
+    private Compilation(ImmutableArray<SyntaxTree> syntaxTrees, ImmutableArray<Compilation> referencedCompilations, bool canSeeInternals)
+    {
+        SyntaxTrees = syntaxTrees;
+        ReferencedCompilations = referencedCompilations;
+        CanSeeInternals = canSeeInternals;
+    }
+
     public static string BaseLibraryDirectory
         => Path.Combine(AppContext.BaseDirectory, "BaseLib");
 
-    private readonly Dictionary<BodyOwner, LoweredBody> _loweredBodies = [];
-    
-    
+
     /// <summary>
-    /// All dependencies of this compilation. All namespaces inside referenced
-    /// compilations will be visible to this one.
+    ///     Whether this compilation can see internal symbols of referenced compilations.
+    /// </summary>
+    public bool CanSeeInternals { get; }
+
+    /// <summary>
+    ///     All dependencies of this compilation. All namespaces inside referenced
+    ///     compilations will be visible to this one.
     /// </summary>
     public ImmutableArray<Compilation> ReferencedCompilations { get; }
 
@@ -62,12 +76,12 @@ public class Compilation
     }
 
     /// <summary>
-    /// Scripts and top-level namespaces declared in this <see cref="Compilation"/>. Every
-    /// <see cref="SyntaxTree"/> is represented in exactly one of them.
+    ///     Scripts and top-level namespaces declared in this <see cref="Compilation" />. Every
+    ///     <see cref="SyntaxTree" /> is represented in exactly one of them.
     /// </summary>
     public IEnumerable<NamespaceSymbol> TopLevelSymbols
-        => Scripts.Concat(RootNamespace.Members.OfType<NamespaceSymbol>());
-    
+        => Scripts.Concat(RootNamespace.Members(this).OfType<NamespaceSymbol>());
+
     public GlobalScope GlobalScope
     {
         get
@@ -81,14 +95,14 @@ public class Compilation
     {
         get
         {
-            field ??= new(this);
+            field ??= new BaseLibrary(this);
             return field;
         }
     }
 
     /// <summary>
-    /// Enumerates all symbols contained in this compilation that have a body, excluding
-    /// those in <see cref="ReferencedCompilations"/> and excluding intrinsics.
+    ///     Enumerates all symbols contained in this compilation that have a body, excluding
+    ///     those in <see cref="ReferencedCompilations" /> and excluding intrinsics.
     /// </summary>
     public IEnumerable<BodyOwner> BodyOwners
     {
@@ -96,26 +110,29 @@ public class Compilation
         {
             return [.. Inner(RootNamespace), .. Scripts.SelectMany(Inner)];
 
-            IEnumerable<BodyOwner> Inner(Symbol symbol) => symbol switch
+            IEnumerable<BodyOwner> Inner(Symbol symbol)
             {
-                FunSymbol { IsIdentity: true } funSymbol => funSymbol.Definition.Body switch
+                return symbol switch
                 {
-                    BoundBlock => [funSymbol],
-                    Intrinsic => [],
-                },
-                FunSymbol => throw new UnreachableException("Specialized funs should not be on compilation."),
-                ScriptSymbol script => [.. Inner(script.Fun), .. script.Members.SelectMany(Inner)],
-                ConstSymbol @const => [@const],
-                
-                NamespaceSymbol or TypeSymbol => symbol.Members.SelectMany(Inner),
-                LocalSymbol or FieldSymbol => [],
-            };
+                    FunSymbol { IsIdentity: true } funSymbol => funSymbol.Definition.Body switch
+                    {
+                        BoundBlock => [funSymbol],
+                        Intrinsic => []
+                    },
+                    FunSymbol => throw new UnreachableException("Specialized funs should not be on compilation."),
+                    ScriptSymbol script => [.. Inner(script.Fun), .. script.Members(this).SelectMany(Inner)],
+                    ConstSymbol @const => [@const],
+
+                    NamespaceSymbol or TypeSymbol => symbol.Members(this).SelectMany(Inner),
+                    LocalSymbol or FieldSymbol => []
+                };
+            }
         }
     }
 
     /// <summary>
-    /// A token used for extracting information from the binder through its
-    /// side effects. E.g. used by the SemanticModel to get visible symbols.
+    ///     A token used for extracting information from the binder through its
+    ///     side effects. E.g. used by the SemanticModel to get visible symbols.
     /// </summary>
     public Token? Probe { get; init; }
 
@@ -128,61 +145,81 @@ public class Compilation
         }
     }
 
-
-    private Compilation(ImmutableArray<SyntaxTree> syntaxTrees, ImmutableArray<Compilation> referencedCompilations)
+    public static Compilation From(ImmutableArray<SyntaxTree> syntaxTrees)
     {
-        SyntaxTrees = syntaxTrees;
-        ReferencedCompilations = referencedCompilations;
+        return new Compilation([.. syntaxTrees], [], canSeeInternals: false);
     }
 
-    public static Compilation From(ImmutableArray<SyntaxTree> syntaxTrees)
-        => new([.. syntaxTrees], []);
-    
     public static Compilation From(IEnumerable<SourceText> texts)
-        => From([.. texts.Select(Parser.Parse)]);
-    
+    {
+        return From([.. texts.Select(Parser.Parse)]);
+    }
+
     public static Compilation From(SourceText text)
-        => From([text]);
+    {
+        return From([text]);
+    }
 
     public static Compilation From(TestFile testFile)
-        => From(testFile.Fragments.Select(f => f.SourceText));
+    {
+        var compilation = From(testFile.Fragments.Select(f => f.SourceText));
+        var canSeeInternals = testFile.Annotations.Any(a => a.Kind is AnnotationKind.InternalsVisibleDirective);
+        if (canSeeInternals)
+            compilation = compilation.WithVisibleInternals();
+        
+        return compilation;
+    }
 
     public Compilation With(Compilation referencedCompilation)
-        => new(SyntaxTrees, [referencedCompilation, .. ReferencedCompilations]);
+    {
+        return new Compilation(SyntaxTrees, [referencedCompilation, .. ReferencedCompilations], CanSeeInternals);
+    }
 
     public Compilation Without(Compilation referencedCompilation)
-        => new(SyntaxTrees, [.. ReferencedCompilations.Where(c => c != referencedCompilation)]);
+    {
+        return new Compilation(SyntaxTrees, [.. ReferencedCompilations.Where(c => c != referencedCompilation)],
+            CanSeeInternals);
+    }
 
     public Compilation Without(SyntaxTree tree)
-        => new([.. SyntaxTrees.Except([tree])], ReferencedCompilations);
+    {
+        return new Compilation([.. SyntaxTrees.Except([tree])], ReferencedCompilations, CanSeeInternals);
+    }
 
     public Compilation With(SyntaxTree tree)
-        => new([.. SyntaxTrees, tree], ReferencedCompilations);
+    {
+        return new Compilation([.. SyntaxTrees, tree], ReferencedCompilations, CanSeeInternals);
+    }
 
     public Compilation WithProbe(Token probe)
     {
-        var compilation = new Compilation(SyntaxTrees, ReferencedCompilations)
+        var compilation = new Compilation(SyntaxTrees, ReferencedCompilations, CanSeeInternals)
         {
             Probe = probe
         };
         return compilation;
     }
 
+    public Compilation WithVisibleInternals()
+        => new(SyntaxTrees, ReferencedCompilations, canSeeInternals: true);
+    
     public Compilation Replace(SyntaxTree tree, SyntaxTree with)
-        => Without(tree).With(with);
-    
-    public Compilation WithBaseLibrary()
-        => With(LoadBaseLibrary());
+    {
+        return Without(tree).With(with);
+    }
 
-    
-    
+    public Compilation WithBaseLibrary()
+    {
+        return With(LoadBaseLibrary());
+    }
+
 
     public static Compilation LoadBaseLibrary()
     {
         var fileNames = Directory.EnumerateFiles(BaseLibraryDirectory, "*.axl", SearchOption.AllDirectories);
         return From(fileNames.Select(SourceText.LoadFile));
     }
-    
+
 
     private void Complete()
     {
@@ -234,21 +271,18 @@ public class Compilation
 
         if (globalSideEffects.DiagnosticBag.HasError)
             return new BuildResult(null, globalSideEffects.DiagnosticBag.Drain());
-        
+
         var program = Monomorphizer.TryMonomorphize(entryScript.Fun,
             body => LoweredBodyFor(body).MirFunction,
             globalSideEffects.DiagnosticBag);
-        
-        if (program is not null)
-        {
-            ConstEvaluator.EvaluateAll(program, this, globalSideEffects.DiagnosticBag);
-        }
+
+        if (program is not null) ConstEvaluator.EvaluateAll(program, this, globalSideEffects.DiagnosticBag);
 
         var diagnostics = globalSideEffects.DiagnosticBag.Drain();
-        
+
         return new BuildResult(diagnostics.HasError ? null : program, diagnostics);
     }
-    
+
 
     public SyntaxTree SyntaxTreeFor(SourceText text)
     {
@@ -257,7 +291,9 @@ public class Compilation
     }
 
     public SyntaxTree SyntaxTreeFor(SourceLocation location)
-        => SyntaxTreeFor(location.SourceText);
+    {
+        return SyntaxTreeFor(location.SourceText);
+    }
 
     public NamespaceSymbol FileSymbolFor(SyntaxTree tree)
     {

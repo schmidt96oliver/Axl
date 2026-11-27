@@ -15,8 +15,8 @@ public sealed class BlockScope : Scope
 
 
     /// <summary>
-    /// Creates a new block scope without local funs or variables
-    /// that inherits flags from <paramref name="enclosingScope"/>.
+    ///     Creates a new block scope without local funs or variables
+    ///     that inherits flags from <paramref name="enclosingScope" />.
     /// </summary>
     public BlockScope(Scope enclosingScope)
         : this(enclosingScope, [])
@@ -34,6 +34,8 @@ public sealed class BlockScope : Scope
     }
 
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> MakeVisibleSymbols()
-        => _locals;
+    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    {
+        return _locals;
+    }
 }

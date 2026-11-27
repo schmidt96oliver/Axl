@@ -1,4 +1,5 @@
 //@run
+//@internals-visible
 //= 0123456789
 
 let buffer = _Vm.BufferNew[I32](10);

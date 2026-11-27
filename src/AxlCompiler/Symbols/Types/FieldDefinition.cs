@@ -11,7 +11,7 @@ public sealed class FieldDefinition(
     Scope enclosingScope,
     TypeSymbol owner)
     : Definition<FieldSymbol>(owner.Compilation, declarationSyntax.Name.Text.ToString(),
-        owner, isPublic: declarationSyntax.PubKw is not null)
+        owner)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingType = false;

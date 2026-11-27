@@ -11,58 +11,68 @@ public closed class Symbol(Compilation compilation, string name, Symbol? owner)
 {
     public Compilation Compilation { get; } = compilation;
 
-    public string Name { get; } = name;
-
     public virtual Symbol? Owner { get; } = owner;
 
     public TypeSymbol? OwningType
         => SelfAndOwners().OfType<TypeSymbol>().FirstOrDefault();
 
-
     /// <summary>
-    /// If it is generic, this
-    /// symbol might be specialized, so <see cref="OriginalDefinition"/>
-    /// refers to the symbol as originally defined in source code.
+    ///     If it is generic, this
+    ///     symbol might be specialized, so <see cref="OriginalDefinition" />
+    ///     refers to the symbol as originally defined in source code.
     /// </summary>
     public virtual Symbol OriginalDefinition => this;
 
-    public abstract bool IsPublic { get; }
-
     /// <summary>
-    /// <c>false</c>, if this symbol has unfilled type parameters or if
-    /// they are filled with generic arguments. Intuitively, <c>false</c>,
-    /// if it is generic. <c>true</c>, if all type parameters are substituted
-    /// by concrete types.
+    ///     Iterates through all owners starting with the owner of this symbol.
     /// </summary>
-    public abstract bool IsConcrete { get; }
+    public IEnumerable<Symbol> Owners()
+    {
+        for (var current = Owner; current is not null; current = current.Owner)
+            yield return current;
+    }
 
     /// <summary>
-    /// Whether this symbols name can be written in source code.
+    ///     Iterates through all owners starting with this symbol.
+    /// </summary>
+    public IEnumerable<Symbol> SelfAndOwners()
+    {
+        for (var current = this; current is not null; current = current.Owner)
+            yield return current;
+    }
+
+
+    /// <summary>
+    ///     Ensures that lazy symbols are fully bound and analyzed and
+    ///     transfers side effects to <paramref name="sideEffects" />. Completes
+    ///     members as well and can by called multiple times.
+    /// </summary>
+    public virtual void Complete(BinderSideEffects sideEffects)
+    {
+    }
+
+
+    #region Name and Syntax
+
+    public string Name { get; } = name;
+
+    /// <summary>
+    ///     Whether this symbols name can be written in source code.
     /// </summary>
     public abstract bool CanBeReferencedByName { get; }
 
     /// <summary>
-    /// All syntax nodes that originally declared this symbol.
-    /// Empty for generated symbols. Used for descending into
-    /// symbols by location.
+    ///     All syntax nodes that originally declared this symbol.
+    ///     Empty for generated symbols. Used for descending into
+    ///     symbols by location.
     /// </summary>
     public abstract ImmutableArray<SyntaxNode> DeclaringSyntax { get; }
 
     /// <summary>
-    /// All tokens that introduce the name for this symbol.
-    /// Empty for generated symbols.
+    ///     All tokens that introduce the name for this symbol.
+    ///     Empty for generated symbols.
     /// </summary>
     public abstract ImmutableArray<Token> NameSyntax { get; }
-
-
-    public virtual ImmutableArray<Symbol> Members => [];
-
-    /// <summary>
-    /// Returns all members that match the specified <paramref name="name"/>
-    /// in no particular order.
-    /// </summary>
-    public virtual ImmutableArray<Symbol> LookupMembers(string name)
-        => [.. Members.Where(s => s.Name == name)];
 
     public bool DeclarationContains(SourceLocation location)
     {
@@ -73,60 +83,85 @@ public closed class Symbol(Compilation compilation, string name, Symbol? owner)
     }
 
     public bool IsDeclaredIn(SyntaxTree syntaxTree)
-        => DeclaringSyntax.Any(syntax => syntax.Tree == syntaxTree);
-    
-    /// <summary>
-    /// The greatest owner where this symbol is still
-    /// accessible to all its members.
-    /// <c>null</c> means, that this symbol is globally
-    /// visible.
-    /// </summary>
-    public Symbol? AccessibleWithin => IsPublic
-        ? OriginalDefinition.Owner?.AccessibleWithin
-        // A private global symbol is not globally visible.
-        : OriginalDefinition.Owner ?? this;
-
-    /// <summary>
-    /// Whether this symbol can be accessed from a scope inside
-    /// <paramref name="symbol"/>.
-    /// </summary>
-    /// <param name="symbol"><c>null</c> means global scope.</param>
-    public bool IsAccessibleFrom(Symbol? symbol)
-        => AccessibleWithin is null || symbol?.OriginalDefinition.SelfAndOwners().Contains(AccessibleWithin) == true;
-
-    /// <summary>
-    /// Replaces all type parameters within this symbol
-    /// through the given <paramref name="map"/>.
-    /// </summary>
-    public virtual Symbol Substitute(TypeMap map) => this;
-    
-    /// <summary>
-    /// Ensures that lazy symbols are fully bound and analyzed and
-    /// transfers side effects to <paramref name="sideEffects"/>. Completes
-    /// members as well and can by called multiple times.
-    /// </summary>
-    public virtual void Complete(BinderSideEffects sideEffects)
     {
+        return DeclaringSyntax.Any(syntax => syntax.Tree == syntaxTree);
+    }
 
+    #endregion
+
+    #region Generics
+
+    /// <summary>
+    ///     <c>false</c>, if this symbol has unfilled type parameters or if
+    ///     they are filled with generic arguments. Intuitively, <c>false</c>,
+    ///     if it is generic. <c>true</c>, if all type parameters are substituted
+    ///     by concrete types.
+    /// </summary>
+    public abstract bool IsConcrete { get; }
+
+    /// <summary>
+    ///     Replaces all type parameters within this symbol
+    ///     through the given <paramref name="map" />.
+    /// </summary>
+    public virtual Symbol Substitute(TypeMap map)
+    {
+        return this;
+    }
+
+    #endregion
+
+    #region Members and Accessibility
+
+    /// <summary>
+    ///     Whether this symbol can only be accessed within the same compilation.
+    /// </summary>
+    public virtual bool IsInternal => Name is ['_', ..] || Owner?.IsInternal == true;
+
+    /// <summary>
+    ///     All members not regarding accessibility.
+    /// </summary>
+    public virtual ImmutableArray<Symbol> AllMembers => [];
+
+    /// <summary>
+    ///     Enumerate all members which are accessible from <paramref name="accessibleFrom" />.
+    /// </summary>
+    public IEnumerable<Symbol> Members(Compilation accessibleFrom)
+    {
+        return AllMembers.Where(s => s.IsAccessibleFrom(accessibleFrom));
     }
 
     /// <summary>
-    /// Iterates through all owners starting with the owner of this symbol.
+    ///     Returns all members visible to <paramref name="from"/> that match the specified <paramref name="name" />.
+    ///     Nn no particular order.
     /// </summary>
-    public IEnumerable<Symbol> Owners()
+    public ImmutableArray<Symbol> LookupMembers(string name, Compilation from)
     {
-        for (var current = this.Owner; current is not null; current = current.Owner)
-            yield return current;
+        return [.. Members(from).Where(s => s.Name == name)];
     }
-    
+
+    public Symbol? LookupSingleMember(string name, Compilation from)
+    {
+        return Members(from).FirstOrDefault(s => s.Name == name);
+    }
+
+    public T? LookupSingle<T>(string name, Compilation from)
+        where T : Symbol
+    {
+        return Members(from).OfType<T>().FirstOrDefault(s => s.Name == name);
+    }
+
     /// <summary>
-    /// Iterates through all owners starting with this symbol.
+    ///     Whether this symbol can be accessed from <paramref name="compilation" />.
     /// </summary>
-    public IEnumerable<Symbol> SelfAndOwners()
+    public bool IsAccessibleFrom(Compilation compilation)
     {
-        for (var current = this; current is not null; current = current.Owner)
-            yield return current;
+        return !IsInternal || compilation.CanSeeInternals || Compilation == compilation;
     }
+
+    #endregion
+
+
+    #region Equality
 
     // !!! Equality needs to be overwritten sometimes, because symbols with 
     //     substituted type parameters could come through different paths.
@@ -135,8 +170,10 @@ public closed class Symbol(Compilation compilation, string name, Symbol? owner)
 
     /// <inheritdoc />
     public virtual bool Equals(Symbol? other)
-        => ReferenceEquals(this, other);
-    
+    {
+        return ReferenceEquals(this, other);
+    }
+
     /// <inheritdoc />
     public override bool Equals(object? obj)
     {
@@ -148,11 +185,19 @@ public closed class Symbol(Compilation compilation, string name, Symbol? owner)
 
     /// <inheritdoc />
     public override int GetHashCode()
-        => RuntimeHelpers.GetHashCode(this);
+    {
+        return RuntimeHelpers.GetHashCode(this);
+    }
 
     public static bool operator ==(Symbol? left, Symbol? right)
-        => ReferenceEquals(left, right) || (left is not null && left.Equals(right));
+    {
+        return ReferenceEquals(left, right) || (left is not null && left.Equals(right));
+    }
 
     public static bool operator !=(Symbol? left, Symbol? right)
-        => !(left == right);
+    {
+        return !(left == right);
+    }
+
+    #endregion
 }

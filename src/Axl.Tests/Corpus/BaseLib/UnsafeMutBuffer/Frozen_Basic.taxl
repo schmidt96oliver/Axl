@@ -1,4 +1,5 @@
 //@run
+//@internals-visible
 //= 1
 //@panic frozen memory
 

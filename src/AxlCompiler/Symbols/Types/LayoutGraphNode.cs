@@ -3,17 +3,15 @@
 namespace AxlCompiler.Symbols;
 
 /// <summary>
-/// The node that corresponds to a specific type in the layout graph.
-/// Used to detect cycles in value-based layout.
+///     The node that corresponds to a specific type in the layout graph.
+///     Used to detect cycles in value-based layout.
 /// </summary>
 public sealed class LayoutGraphNode(TypeSymbol type)
 {
-    private sealed record Edge(FieldSymbol Field, LayoutGraphNode To);
-    
     /// <summary>
-    /// For each field that is stored by value, its original definition is an edge.
-    /// All type arguments are edges as if they were fields. E.g. a field of
-    /// type A[B[I32]] adds edges -> A[T]; -> B[T]; -> I32.
+    ///     For each field that is stored by value, its original definition is an edge.
+    ///     All type arguments are edges as if they were fields. E.g. a field of
+    ///     type A[B[I32]] adds edges -> A[T]; -> B[T]; -> I32.
     /// </summary>
     private ImmutableArray<Edge> Edges
     {
@@ -28,9 +26,9 @@ public sealed class LayoutGraphNode(TypeSymbol type)
             // parameters by value. This might not be the case, e.g. it could not
             // store it at all (`struct Empty[T]`) or by reference (`struct Ref[T] { F: Buffer[T]; }`).
             // This choice is defensive and should mostly work, I think. Let's see.
-            
+
             var edges = ImmutableArray.CreateBuilder<Edge>();
-            foreach (var fieldSymbol in type.Members.OfType<FieldSymbol>().DistinctBy(f => f.Type))
+            foreach (var fieldSymbol in type.Members(accessibleFrom: type.Compilation).OfType<FieldSymbol>().DistinctBy(f => f.Type))
                 AddEdges(fieldSymbol.Type, fieldSymbol);
 
             field = edges.DrainToImmutable();
@@ -42,8 +40,8 @@ public sealed class LayoutGraphNode(TypeSymbol type)
                 // (which we expect to be stored by value).
                 if (fieldType is not ({ IsValueType: true } or TypeParameterSymbol))
                     return;
-                
-                edges.Add(new Edge(fieldSymbol, To: fieldType.OriginalDefinition.LayoutGraphNode));
+
+                edges.Add(new Edge(fieldSymbol, fieldType.OriginalDefinition.LayoutGraphNode));
                 foreach (var typeArg in fieldType.TypeArguments.Distinct())
                     AddEdges(typeArg, fieldSymbol);
             }
@@ -51,16 +49,19 @@ public sealed class LayoutGraphNode(TypeSymbol type)
     }
 
     /// <summary>
-    /// Returns a path from this node that ends at this node,
-    /// if one exists. <c>null</c>, otherwise.
+    ///     Returns a path from this node that ends at this node,
+    ///     if one exists. <c>null</c>, otherwise.
     /// </summary>
-    public ImmutableArray<FieldSymbol>? TryGetCyclicPath() => PathFrom(this, []);
+    public ImmutableArray<FieldSymbol>? TryGetCyclicPath()
+    {
+        return PathFrom(this, []);
+    }
 
     /// <summary>
-    /// Returns a path from a start node to this node, if
-    /// one exists. <c>null</c>, otherwise. Adds seen nodes
-    /// to <paramref name="visited"/> and returns <c>null</c>,
-    /// if all edges end in a node that has been seen.
+    ///     Returns a path from a start node to this node, if
+    ///     one exists. <c>null</c>, otherwise. Adds seen nodes
+    ///     to <paramref name="visited" /> and returns <c>null</c>,
+    ///     if all edges end in a node that has been seen.
     /// </summary>
     private ImmutableArray<FieldSymbol>? PathFrom(LayoutGraphNode from, HashSet<LayoutGraphNode> visited)
     {
@@ -78,4 +79,6 @@ public sealed class LayoutGraphNode(TypeSymbol type)
 
         return null;
     }
+
+    private sealed record Edge(FieldSymbol Field, LayoutGraphNode To);
 }

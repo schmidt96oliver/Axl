@@ -4,9 +4,8 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypeParamSyntax declarationSyntax) 
-    : TypeSymbol(owner.Compilation, name, owner, isPublic: true)
-    // Should be public, because it must be as visible as the function/type itself.
+public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypeParamSyntax declarationSyntax)
+    : TypeSymbol(owner.Compilation, name, owner)
 {
     public TypeParamSyntax DeclarationSyntax { get; } = declarationSyntax;
 
@@ -14,7 +13,7 @@ public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypePar
 
     public override bool IsValueType => false;
     public override bool IsReferenceType => false;
-    
+
     /// <inheritdoc />
     public override bool CanBeReferencedByName => true;
 
@@ -26,7 +25,7 @@ public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypePar
 
     /// <inheritdoc />
     public override ImmutableArray<Token> NameSyntax => [DeclarationSyntax.Name];
-    
+
     /// <inheritdoc />
     public override bool IsConcrete => false;
 
@@ -35,13 +34,10 @@ public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypePar
 
     /// <inheritdoc />
     public override ImmutableArray<TypeSymbol> TypeArguments => [];
-    
-    // Type parameters have no members (yet). In the future, lookup on
-    // implemented traits will happen here.
-    /// <inheritdoc />
-    public override ImmutableArray<Symbol> Members => [];
 
     /// <inheritdoc />
     public override TypeSymbol Substitute(TypeMap map)
-        => map.Map(this);
+    {
+        return map.Map(this);
+    }
 }

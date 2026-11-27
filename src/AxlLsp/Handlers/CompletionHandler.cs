@@ -16,13 +16,16 @@ namespace AxlLsp.Handlers;
 public sealed class CompletionHandler(ILanguageServerFacade facade) : CompletionHandlerBase
 {
     private bool IsRider => facade.Client.ClientSettings.ClientInfo?.Name.Contains("Rider") == true;
-    
+
     /// <inheritdoc />
     protected override CompletionRegistrationOptions CreateRegistrationOptions(CompletionCapability capability,
-        ClientCapabilities clientCapabilities) => new()
+        ClientCapabilities clientCapabilities)
     {
-        DocumentSelector = TextDocumentSelector.ForAxlAndTaxl,
-    };
+        return new CompletionRegistrationOptions
+        {
+            DocumentSelector = TextDocumentSelector.ForAxlAndTaxl
+        };
+    }
 
     /// <inheritdoc />
     public override Task<CompletionList> Handle(CompletionParams request, CancellationToken cancellationToken)
@@ -42,7 +45,8 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
     }
 
 
-    internal static IEnumerable<CompletionItem> GetStructInitFieldItems(BoundTypeInitError typeInitError, SyntaxContext context, bool isRider)
+    internal static IEnumerable<CompletionItem> GetStructInitFieldItems(BoundTypeInitError typeInitError,
+        SyntaxContext context, bool isRider)
     {
         // Show only those candidates that have all the fields
         // that have been written. The binder does not filter
@@ -50,10 +54,10 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         var filledFieldNames = typeInitError.BoundArguments
             .Select(arg => arg.NameSyntax?.Text.ToString() ?? "")
             .Where(fieldName => fieldName is not "" &&
-                context.TouchingWord?.Text.SequenceEqual(fieldName) != true)
+                                context.TouchingWord?.Text.SequenceEqual(fieldName) != true)
             .ToHashSet();
-        
-        var remainingFieldNames = typeInitError.Symbol.Members.OfType<FieldSymbol>()
+
+        var remainingFieldNames = typeInitError.Symbol.Members(accessibleFrom: context.Compilation).OfType<FieldSymbol>()
             .Where(f => !filledFieldNames.Contains(f.Name))
             .Select(f => f.Name)
             .Distinct();
@@ -61,20 +65,21 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         return remainingFieldNames.Select(fieldName => new CompletionItem
         {
             Label = $"{fieldName} = ",
-            Kind = isRider ? CompletionItemKind.File : CompletionItemKind.Field,
+            Kind = isRider ? CompletionItemKind.File : CompletionItemKind.Field
         });
     }
-    
+
     /// <param name="excludeReferencedCompilations">
-    /// If <c>true</c>, only shows completion items that belong to <paramref name="compilation"/>.
-    /// Used mainly for testing.
+    ///     If <c>true</c>, only shows completion items that belong to <paramref name="compilation" />.
+    ///     Used mainly for testing.
     /// </param>
-    internal static IEnumerable<CompletionItem> GetCompletionItems(SourceLocation at, Compilation compilation, bool excludeReferencedCompilations = false, bool isRider = false)
+    internal static IEnumerable<CompletionItem> GetCompletionItems(SourceLocation at, Compilation compilation,
+        bool excludeReferencedCompilations = false, bool isRider = false)
     {
         var context = SyntaxContext.At(at, compilation);
-        
+
         // Nothing to show
-        if (context.IsInsideComment || context.IsInsideString) 
+        if (context.IsInsideComment || context.IsInsideString)
             yield break;
 
         // Args for struct initializers
@@ -89,30 +94,28 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
 
         // Normal completion
         foreach (var kw in context.Continuations.GetKinds().Where(SyntaxFacts.IsKeyword))
-        {
             if (MaybeMake(kw, context, isRider) is { } item)
                 yield return item;
-        }
 
         if (context.Continuations.Contains(TokenKind.Identifier))
         {
             var symbolsByName = compilation.SemanticModel.VisibleSymbolsAtUnmapped(at)
-                .Where(s => !excludeReferencedCompilations || !compilation.ReferencedCompilations.Contains(s.Compilation))
+                .Where(s => !excludeReferencedCompilations ||
+                            !compilation.ReferencedCompilations.Contains(s.Compilation))
                 .GroupBy(s => s.Name);
             foreach (var symbolGrp in symbolsByName)
-            {
                 if (MaybeMake(symbolGrp.Key, [.. symbolGrp], context, isRider) is { } item)
                     yield return item;
-            }
         }
     }
 
-    
+
     // !!! CompletionItemKind is picked based on what symbol it maps in LSP4IJ for Rider.
     // !!! These do _not_ map to the correct symbol type.
-    
-    
-    private static CompletionItem? MaybeMake(string name, ImmutableArray<Symbol> symbols, SyntaxContext context, bool isRider)
+
+
+    private static CompletionItem? MaybeMake(string name, ImmutableArray<Symbol> symbols, SyntaxContext context,
+        bool isRider)
     {
         if (symbols.All(s => s is FunSymbol))
             return MakeFunItem(name, [.. symbols.Cast<FunSymbol>()]);
@@ -126,14 +129,14 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
             FieldSymbol field => MakeFieldItem(name, field),
             LocalSymbol local => MakeLocalItem(name, local, isRider),
             ConstSymbol constSymbol => MakeConstItem(name, constSymbol),
-            
+
             NamespaceSymbol => MakeNamespaceItem(name, isRider),
-            
+
             TypeSymbol => null,
-            FunSymbol => null,
+            FunSymbol => null
         };
     }
-        
+
     private static CompletionItem MakeFunItem(string name, ImmutableArray<FunSymbol> symbols)
     {
         if (symbols.Length > 1)
@@ -144,40 +147,51 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
                 Kind = CompletionItemKind.Function,
                 InsertText = $"{name}($0)",
                 InsertTextFormat = InsertTextFormat.Snippet,
-                
+
                 LabelDetails = new CompletionItemLabelDetails
                 {
                     Detail = $"+{symbols.Length - 1} overload" + (symbols.Length != 2 ? "s" : ""),
-                    Description = null,
-                },
+                    Description = null
+                }
             };
         }
 
-        return new CompletionItem()
+        return new CompletionItem
         {
             Label = name,
             Kind = symbols[0].IsStatic ? CompletionItemKind.Function : CompletionItemKind.Method,
             InsertText = $"{name}($0)",
             InsertTextFormat = InsertTextFormat.Snippet,
-            
+
             LabelDetails = new CompletionItemLabelDetails
             {
                 Detail = TypeParamText(symbols[0]) + ParamListText(symbols[0]),
-                Description = symbols[0].ReturnType.Name,
-            },
+                Description = symbols[0].ReturnType.Name
+            }
         };
 
-        string TypeParamText(FunSymbol symbol) => symbol.TypeParameters.Length > 0
-            ? $"[{string.Join(", ", symbol.TypeParameters.Select(t => t.Name))}]"
-            : "";
-        string ParamListText(FunSymbol symbol) =>
-            $"({string.Join(", ", symbol.Parameters.Select(ParamText))})";
+        string TypeParamText(FunSymbol symbol)
+        {
+            return symbol.TypeParameters.Length > 0
+                ? $"[{string.Join(", ", symbol.TypeParameters.Select(t => t.Name))}]"
+                : "";
+        }
 
-        string ParamText(ParameterSymbol param) => param.IsMut
-            ? $"{param.Name}: mut {param.Type.Name}"
-            : $"{param.Name}: {param.Type.Name}";
+        string ParamListText(FunSymbol symbol)
+        {
+            return $"({string.Join(", ", symbol.Parameters.Select(ParamText))})";
+        }
+
+        string ParamText(ParameterSymbol param)
+        {
+            return param.IsMut
+                ? $"{param.Name}: mut {param.Type.Name}"
+                : $"{param.Name}: {param.Type.Name}";
+        }
     }
-    private static CompletionItem MakeTypeItem(string name, ImmutableArray<TypeSymbol> symbols, SyntaxContext context, bool isRider)
+
+    private static CompletionItem MakeTypeItem(string name, ImmutableArray<TypeSymbol> symbols, SyntaxContext context,
+        bool isRider)
     {
         // Insert brackets only for type positions, because in expression position
         // the user might want to use inference.
@@ -189,7 +203,7 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
             symbols.All(s => s is NamedTypeSymbol { Definition: ClassDefinition }) ? CompletionItemKind.Class :
             symbols.All(s => s is NamedTypeSymbol { Definition: StructDefinition }) ? CompletionItemKind.Struct :
             symbols.All(s => s is TypeParameterSymbol) ? CompletionItemKind.TypeParameter : CompletionItemKind.Text;
-        
+
         if (symbols.Length > 1)
         {
             return new CompletionItem
@@ -201,13 +215,13 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
 
                 LabelDetails = new CompletionItemLabelDetails
                 {
-                    Detail = $"+{ symbols.Length - 1 } variant" + (symbols.Length != 2 ? "s" : ""),
-                    Description = null,
-                },
+                    Detail = $"+{symbols.Length - 1} variant" + (symbols.Length != 2 ? "s" : ""),
+                    Description = null
+                }
             };
         }
-        
-        return new CompletionItem()
+
+        return new CompletionItem
         {
             Label = name,
             Kind = kind,
@@ -216,52 +230,69 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
 
             LabelDetails = new CompletionItemLabelDetails
             {
-                Detail = symbols[0].TypeParameters.Length > 0 ? $"[{ string.Join(", ", symbols[0].TypeParameters.Select(t => t.Name)) }]" : null,
-                Description = null,
-            },
+                Detail = symbols[0].TypeParameters.Length > 0
+                    ? $"[{string.Join(", ", symbols[0].TypeParameters.Select(t => t.Name))}]"
+                    : null,
+                Description = null
+            }
         };
     }
 
-    private static CompletionItem MakeNamespaceItem(string name, bool isRider) => new()
+    private static CompletionItem MakeNamespaceItem(string name, bool isRider)
     {
-        Label = name,
-        Kind = isRider ? CompletionItemKind.Struct : CompletionItemKind.Module,
-    };
-    
-    private static CompletionItem MakeLocalItem(string name, LocalSymbol symbol, bool isRider) => new()
-    {
-        Label = name,
-        Kind = symbol is ParameterSymbol && isRider ? CompletionItemKind.TypeParameter : CompletionItemKind.Variable,
-        LabelDetails = new CompletionItemLabelDetails
+        return new CompletionItem
         {
-            Detail = null,
-            Description = symbol is ParameterSymbol { IsMut: true }
-                ? $"mut {symbol.Type.Name}"
-                : $"{symbol.Type.Name}",
-        },
-    };
-    
-    private static CompletionItem MakeFieldItem(string name, FieldSymbol symbol) => new()
+            Label = name,
+            Kind = isRider ? CompletionItemKind.Struct : CompletionItemKind.Module
+        };
+    }
+
+    private static CompletionItem MakeLocalItem(string name, LocalSymbol symbol, bool isRider)
     {
-        Label = name,
-        Kind = CompletionItemKind.Field,
-        LabelDetails = new CompletionItemLabelDetails
+        return new CompletionItem
         {
-            Detail = null,
-            Description = $"{symbol.Type.Name}",
-        },
-    };
-    private static CompletionItem MakeConstItem(string name, ConstSymbol symbol) => new()
+            Label = name,
+            Kind = symbol is ParameterSymbol && isRider
+                ? CompletionItemKind.TypeParameter
+                : CompletionItemKind.Variable,
+            LabelDetails = new CompletionItemLabelDetails
+            {
+                Detail = null,
+                Description = symbol is ParameterSymbol { IsMut: true }
+                    ? $"mut {symbol.Type.Name}"
+                    : $"{symbol.Type.Name}"
+            }
+        };
+    }
+
+    private static CompletionItem MakeFieldItem(string name, FieldSymbol symbol)
     {
-        Label = name,
-        Kind = CompletionItemKind.Constant,
-        LabelDetails = new CompletionItemLabelDetails
+        return new CompletionItem
         {
-            Detail = null,
-            Description = $"{symbol.Type.Name}",
-        },
-    };
-    
+            Label = name,
+            Kind = CompletionItemKind.Field,
+            LabelDetails = new CompletionItemLabelDetails
+            {
+                Detail = null,
+                Description = $"{symbol.Type.Name}"
+            }
+        };
+    }
+
+    private static CompletionItem MakeConstItem(string name, ConstSymbol symbol)
+    {
+        return new CompletionItem
+        {
+            Label = name,
+            Kind = CompletionItemKind.Constant,
+            LabelDetails = new CompletionItemLabelDetails
+            {
+                Detail = null,
+                Description = $"{symbol.Type.Name}"
+            }
+        };
+    }
+
     private static CompletionItem? MaybeMake(TokenKind keywordKind, SyntaxContext context, bool isRider)
     {
         if (keywordKind is TokenKind.MutKw && !IsMutValid(context))
@@ -303,7 +334,9 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
     }
 
     private static bool IsStaticValid(SyntaxContext context)
-        => context.TargetToken?.Ancestors().OfType<StructOrClassDeclSyntax>().Any() == true;
+    {
+        return context.TargetToken?.Ancestors().OfType<StructOrClassDeclSyntax>().Any() == true;
+    }
 
     private static bool IsSelfValid(SyntaxContext context)
     {

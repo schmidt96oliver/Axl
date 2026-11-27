@@ -54,22 +54,27 @@ public partial record Diagnostic
     {
         public override ImmutableArray<SourceLocation> Locations
             => [Syntax.Location];
-    
+
         public override string Message
             => $"Cannot find name ‘{Syntax.Text.ToString()}‘ in this scope.";
     }
 
-    public sealed record UndefinedOperator(SyntaxElement Syntax, string Operator, ImmutableArray<TypeSymbol> OperandTypes) : Error
+    public sealed record UndefinedOperator(
+        SyntaxElement Syntax,
+        string Operator,
+        ImmutableArray<TypeSymbol> OperandTypes) : Error
     {
         public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
 
         public override string Message
-            => $"Operator ‘{Operator}‘ is not defined for { GetTypeString() }.";
+            => $"Operator ‘{Operator}‘ is not defined for {GetTypeString()}.";
 
         private string GetTypeString()
-            => OperandTypes.Length == 1
+        {
+            return OperandTypes.Length == 1
                 ? $"‘{OperandTypes[0].FullName}‘"
                 : $"{string.Join(", ", OperandTypes[..^1].Select(expr => expr.FullName))} and {OperandTypes[^1].FullName}";
+        }
     }
 
     public sealed record CannotAssign(BoundNode BoundTarget) : Error
@@ -80,38 +85,40 @@ public partial record Diagnostic
         public override string Message =>
             $"Cannot assign to '{BoundTarget.Syntax?.Text.ToString() ?? ""}', because {GetReasonText(BoundTarget)}.";
 
-        internal static string GetReasonText(BoundNode node) =>
-            node switch
+        internal static string GetReasonText(BoundNode node)
+        {
+            return node switch
             {
                 BoundValue value => value.PlaceKind switch
                 {
                     PlaceKind.Value => "it is a temporary value",
                     PlaceKind.ReadOnlyPlace => value.PlaceRoot switch
                     {
-                        BoundLocal { Local: ParameterSymbol { IsSelf: true } selfParameter } 
+                        BoundLocal { Local: ParameterSymbol { IsSelf: true } selfParameter }
                             => selfParameter.Owner.Owner switch
                             {
                                 NamedTypeSymbol { Definition: var definition } => definition switch
                                 {
                                     StructDefinition => "'self' is read-only in a non-mut fun",
-                                    ClassDefinition => "'self' is read-only in classes",
+                                    ClassDefinition => "'self' is read-only in classes"
                                 },
-                                _ => "'self' is read-only here",
+                                _ => "'self' is read-only here"
                             },
-                            
-                        BoundLocal { Local: ParameterSymbol p } => $"parameter '{p.Name}' is not 'mut'",
-                        BoundLocal { Local: IterationVariableSymbol itVar } => $"'{itVar.Name}' is an iteration variable.",
-                        BoundLocal { Local: var v } => $"'{v.Name}' is declared with 'let'",
-                        _ => "it is read-only",
-                    },
-                    _ => "it is not mutable",
 
+                        BoundLocal { Local: ParameterSymbol p } => $"parameter '{p.Name}' is not 'mut'",
+                        BoundLocal { Local: IterationVariableSymbol itVar } =>
+                            $"'{itVar.Name}' is an iteration variable.",
+                        BoundLocal { Local: var v } => $"'{v.Name}' is declared with 'let'",
+                        _ => "it is read-only"
+                    },
+                    _ => "it is not mutable"
                 },
                 BoundFunGroup => "it is a fun",
                 BoundNamespaceRef => "it is a namespace",
                 BoundTypeRef or BoundUnspecializedTypeRef => "it is a type",
-                BoundStmt => "it is a statement",
+                BoundStmt => "it is a statement"
             };
+        }
     }
 
     public sealed record CannotPassAsMut(BoundNode Node) : Error
@@ -120,18 +127,18 @@ public partial record Diagnostic
             => [Node.Syntax!.Location];
 
         public override string Message =>
-            $"Cannot pass '{Node.Syntax?.Text.ToString() ?? ""}' as 'mut', because { CannotAssign.GetReasonText(Node) }.";
+            $"Cannot pass '{Node.Syntax?.Text.ToString() ?? ""}' as 'mut', because {CannotAssign.GetReasonText(Node)}.";
     }
-    
+
     public sealed record CannotReturnAsMut(BoundNode Node) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
             => [Node.Syntax!.Location];
 
         public override string Message =>
-            $"Cannot return '{Node.Syntax?.Text.ToString() ?? ""}' as 'mut', because { CannotAssign.GetReasonText(Node) }.";
+            $"Cannot return '{Node.Syntax?.Text.ToString() ?? ""}' as 'mut', because {CannotAssign.GetReasonText(Node)}.";
     }
-    
+
     public sealed record MutReturnEscapesScope(BoundValue Value) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
@@ -146,7 +153,7 @@ public partial record Diagnostic
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(FunSyntax)];
 
         public override string Message =>
-            $"Cannot call 'mut' fun '{ Fun.FullName }' on '{Receiver.Syntax?.Text.ToString() ?? "self"}', because { CannotAssign.GetReasonText(Receiver) }.";
+            $"Cannot call 'mut' fun '{Fun.FullName}' on '{Receiver.Syntax?.Text.ToString() ?? "self"}', because {CannotAssign.GetReasonText(Receiver)}.";
     }
 
     public sealed record BreakOrContinueOutsideLoop(ExprSyntax Syntax) : Error
@@ -173,7 +180,8 @@ public partial record Diagnostic
             => [First.Syntax!.Location, Second.Syntax!.Location];
 
         public override string Message
-            => $"Both ‘if‘ and ‘else‘ branches must have the same type. Got ‘{First.Type.FullName}‘ and ‘{Second.Type.FullName}‘.";
+            =>
+                $"Both ‘if‘ and ‘else‘ branches must have the same type. Got ‘{First.Type.FullName}‘ and ‘{Second.Type.FullName}‘.";
     }
 
     public sealed record UndefinedMember(BoundNode Left, SyntaxNode Syntax) : Error
@@ -186,7 +194,7 @@ public partial record Diagnostic
             BoundTypeRef type => $"‘{type.Type.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
             BoundNamespaceRef ns => $"‘{ns.Namespace.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
 
-            _ => $"Cannot find member ‘{MemberLocation.Text.ToString()}‘.",
+            _ => $"Cannot find member ‘{MemberLocation.Text.ToString()}‘."
         };
 
         private SourceLocation MemberLocation => SyntaxLocations.RightmostName(Syntax);
@@ -197,11 +205,12 @@ public partial record Diagnostic
         public override ImmutableArray<SourceLocation> Locations => [Node.Syntax!.Location];
 
         public override string Message
-            => $"Cannot use ‘{Node.Type.FullName}‘ in a string, because it has no ‘pub fun ToString()‘ returning ‘String‘.";
-        
+            =>
+                $"Cannot use ‘{Node.Type.FullName}‘ in a string, because it has no ‘fun ToString()‘ returning ‘String‘.";
     }
 
-    public sealed record WrongArgumentCount(ImmutableArray<FunSymbol> Candidates, int ArgumentCount, SyntaxNode Syntax) : Error
+    public sealed record WrongArgumentCount(ImmutableArray<FunSymbol> Candidates, int ArgumentCount, SyntaxNode Syntax)
+        : Error
     {
         public override ImmutableArray<SourceLocation> Locations
             => [SyntaxLocations.InsideArgList(Syntax)];
@@ -211,12 +220,16 @@ public partial record Diagnostic
             : $"No overload of ‘{Candidates[0].FullName}‘ takes {GetArgCountText(ArgumentCount)}.";
 
         private static string GetArgCountText(int number)
-            => number == 1 ? $"1 argument" : $"{number} arguments";
+        {
+            return number == 1 ? "1 argument" : $"{number} arguments";
+        }
 
         private static string ArgCountWasOrWere(int number)
-            => number == 1 ? "1 was" : $"{number} were";
+        {
+            return number == 1 ? "1 was" : $"{number} were";
+        }
     }
-    
+
     public sealed record CannotCall(SyntaxNode Syntax) : Error
     {
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
@@ -253,7 +266,11 @@ public partial record Diagnostic
     {
         public override ImmutableArray<SourceLocation> Locations
             // Squiggle all parameter names
-            => [.. Duplicates.Where(param => param.DeclarationSyntax is not null).Select(param => param.DeclarationSyntax!.Name.Location)];
+            =>
+            [
+                .. Duplicates.Where(param => param.DeclarationSyntax is not null)
+                    .Select(param => param.DeclarationSyntax!.Name.Location)
+            ];
 
         public override string LocationLabel => "Also declared here.";
 
@@ -296,9 +313,8 @@ public partial record Diagnostic
             ConstSymbol =>
                 $"{Symbol.ShortDisplayText.Capitalize()} is a const. Access it through ‘{Symbol.FullName}‘ instead.",
             _ =>
-                $"{Symbol.ShortDisplayText.Capitalize()} is static and cannot be accessed through an instance.",
+                $"{Symbol.ShortDisplayText.Capitalize()} is static and cannot be accessed through an instance."
         };
-
     }
 
     public sealed record NotAValue(BoundNode BoundNode) : Error
@@ -310,11 +326,12 @@ public partial record Diagnostic
             BoundTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
             BoundUnspecializedTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
             BoundNamespaceRef ns => $"‘{ns.Namespace.FullName}‘ is a namespace, not a value.",
-            BoundFunGroup funGroup => $"‘{funGroup.Candidates[0].FullNameWithoutOwnTypeArgs}‘ is a fun, not a value. Did you mean to call it?",
+            BoundFunGroup funGroup =>
+                $"‘{funGroup.Candidates[0].FullNameWithoutOwnTypeArgs}‘ is a fun, not a value. Did you mean to call it?",
 
             // TypeRef should of course not report. To be resilient, just include it.
             BoundValue value => $"‘{value.Type.FullName}‘ is a value, _not_? a value.",
-            BoundStmt => "Expected a value, got a statement.",
+            BoundStmt => "Expected a value, got a statement."
         };
     }
 
@@ -335,7 +352,7 @@ public partial record Diagnostic
             ? $"{Candidates[0].ShortDisplayText.Capitalize()} is not a namespace."
             : "Expected a namespace, got a value.";
     }
-    
+
     public sealed record NotATypeOrNamespace(ImmutableArray<Symbol> Candidates, SyntaxNode Syntax) : Error
     {
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
@@ -361,11 +378,16 @@ public partial record Diagnostic
 
     public sealed record RecursiveStructLayout(TypeSymbol StructSymbol, ImmutableArray<FieldSymbol> FieldPath) : Error
     {
-        public override ImmutableArray<SourceLocation> Locations => [FieldPath[0].Definition.DeclarationSyntax.TypeExpr.Location];
-        public override string Message => $"Type ‘{StructSymbol.FullName}‘ has a cycle in its layout. The cycle is through fields {GetCycleString()}";
+        public override ImmutableArray<SourceLocation> Locations =>
+            [FieldPath[0].Definition.DeclarationSyntax.TypeExpr.Location];
+
+        public override string Message =>
+            $"Type ‘{StructSymbol.FullName}‘ has a cycle in its layout. The cycle is through fields {GetCycleString()}";
 
         private string GetCycleString()
-            => string.Join(" -> ", FieldPath.Select(field => $"‘{field.FullName}: {field.Type.FullName}‘"));
+        {
+            return string.Join(" -> ", FieldPath.Select(field => $"‘{field.FullName}: {field.Type.FullName}‘"));
+        }
     }
 
     public record UndefinedField(TypeSymbol Type, SyntaxNode Syntax) : Error
@@ -388,9 +410,11 @@ public partial record Diagnostic
         public override string Message => $"Not all fields are initialized. Missing: {GetFieldNameString()}.";
 
         private string GetFieldNameString()
-            => MissingFields.Length == 1
+        {
+            return MissingFields.Length == 1
                 ? $"‘{MissingFields[0].Name}‘"
                 : $"{string.Join(", ", MissingFields[..^1].Select(f => $"‘{f.Name}‘"))} and ‘{MissingFields[^1].Name}‘";
+        }
     }
 
     public sealed record DuplicateArgumentNames(ImmutableArray<BoundArgument> Duplicates) : Error
@@ -408,24 +432,12 @@ public partial record Diagnostic
             => [SyntaxLocations.Callee(Syntax)];
 
         public override string Message => Type switch
-            {
-                { IsPrimitive: true } => $"‘{Type.FullName}‘ cannot be initialized, because it is a primitive type.",
-                TypeParameterSymbol => $"‘{Type.FullName}‘ cannot be initialized, because it is a type parameter.",
-                _ => $"‘{Type.FullName}‘ cannot be initialized."
-            };
+        {
+            { IsPrimitive: true } => $"‘{Type.FullName}‘ cannot be initialized, because it is a primitive type.",
+            TypeParameterSymbol => $"‘{Type.FullName}‘ cannot be initialized, because it is a type parameter.",
+            _ => $"‘{Type.FullName}‘ cannot be initialized."
+        };
     }
-
-    public sealed record NotAccessible(ImmutableArray<Symbol> Symbols, SyntaxNode Syntax) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
-
-        public override string Message => Symbols.Length == 1
-            ? $"{Symbols[0].ShortDisplayText.Capitalize()} is private and cannot be accessed here."
-            : Symbols.All(s => s is FunSymbol)
-                ? $"All overloads of fun ‘{Symbols[0].Name}‘ are private and cannot be accessed here."
-                : $"‘{Symbols[0].Name}‘ is private and cannot be accessed here.";
-    }
-
 
     public sealed record StaticFunCannotBeMut(Token Syntax, string FunName) : Error
     {
@@ -434,7 +446,7 @@ public partial record Diagnostic
         public override string Message =>
             $"‘{FunName}‘ cannot be ‘{Syntax.Text}‘, because it is static.";
     }
-    
+
     public sealed record ClassFunCannotBeMut(Token Syntax, string FunName) : Error
     {
         public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
@@ -450,20 +462,25 @@ public partial record Diagnostic
         public override string Message => "‘self‘ is only available inside non-static funs of a type.";
     }
 
-    public sealed record InstanceMemberInStaticContext(Symbol InstanceMember, Symbol? Context, SyntaxNode Syntax) : Error
+    public sealed record InstanceMemberInStaticContext(Symbol InstanceMember, Symbol? Context, SyntaxNode Syntax)
+        : Error
     {
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
 
         public override string Message =>
-            $"{InstanceMember.ShortDisplayText.Capitalize()} needs an instance of ‘{InstanceMember.OwningType?.FullName ?? "???"}‘, but there is no ‘self‘ here{ GetReasonText() }.";
+            $"{InstanceMember.ShortDisplayText.Capitalize()} needs an instance of ‘{InstanceMember.OwningType?.FullName ?? "???"}‘, but there is no ‘self‘ here{GetReasonText()}.";
 
         private FunSymbol? GetOutermostFun()
-            => (FunSymbol?)Context?.SelfAndOwners().TakeWhile(s => s is FunSymbol).LastOrDefault();
-        
+        {
+            return (FunSymbol?)Context?.SelfAndOwners().TakeWhile(s => s is FunSymbol).LastOrDefault();
+        }
+
         private string GetReasonText()
-            => GetOutermostFun() is { } outermostFun
+        {
+            return GetOutermostFun() is { } outermostFun
                 ? $", because {outermostFun.ShortDisplayText} is declared ‘static‘"
                 : "";
+        }
     }
 
     public sealed record InstanceMemberThroughType(Symbol InstanceMember, SyntaxNode Syntax) : Error
@@ -482,7 +499,9 @@ public partial record Diagnostic
         }
 
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
-        public override string Message => $"‘{SyntaxLocations.RightmostName(Syntax).Text}‘ is ambiguous. It could refer to { GetSymbolsText() }.";
+
+        public override string Message =>
+            $"‘{SyntaxLocations.RightmostName(Syntax).Text}‘ is ambiguous. It could refer to {GetSymbolsText()}.";
 
         private string GetSymbolsText()
         {
@@ -492,7 +511,7 @@ public partial record Diagnostic
                 1 => Candidates[0].ShortDisplayText,
                 _ => string.Join(", ", Candidates[..^1].Select(s => s.ShortDisplayText))
                      + " or "
-                     + Candidates[^1].ShortDisplayText,
+                     + Candidates[^1].ShortDisplayText
             };
         }
     }
@@ -607,7 +626,7 @@ public partial record Diagnostic
         ];
 
         /// <inheritdoc />
-        public override string Message => 
+        public override string Message =>
             $"Operator ‘{Fun.Name}’ must return ´{Expected.Name}´, but returns ’{Fun.ReturnType.Name}’.";
     }
 
@@ -628,6 +647,7 @@ public partial record Diagnostic
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
         public override string Message => $"‘{Syntax.Text}‘ is not valid on types inside scripts.";
     }
 
@@ -670,7 +690,6 @@ public partial record Diagnostic
 
         /// <inheritdoc />
         public override string Message => $"Annotation '{Annotation.Syntax.Text}' is not valid here.";
-
     }
 
     public sealed record InvalidConstAnnotation(BoundAnnotation Annotation) : Error
@@ -706,7 +725,8 @@ public partial record Diagnostic
         public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
 
         /// <inheritdoc />
-        public override string Message => $"Cannot declare fields on {Symbol.ShortDisplayText}, because it is primitive.";
+        public override string Message =>
+            $"Cannot declare fields on {Symbol.ShortDisplayText}, because it is primitive.";
     }
 
 
@@ -716,7 +736,7 @@ public partial record Diagnostic
         public override ImmutableArray<SourceLocation> Locations => [Fun.Definition.DeclarationSyntax!.Name.Location];
 
         /// <inheritdoc />
-        public override string Message => $"Unknown intrinsic '{ Fun.FullName }'.";
+        public override string Message => $"Unknown intrinsic '{Fun.FullName}'.";
     }
 
     public sealed record IntrinsicFunWithBody(FunSymbol Fun, FunBodySyntax Syntax) : Error
@@ -757,7 +777,7 @@ public partial record Diagnostic
         public override string Message =>
             $"‘{Fun.Name}’ does not return ‘mut’. Remove ‘mut’ or change the return type to ‘mut {Fun.ReturnType.Name}’.";
     }
-    
+
     public sealed record MissingMutReturn(SyntaxNode Syntax, FunSymbol Fun) : Error
     {
         /// <inheritdoc />
@@ -774,7 +794,7 @@ public partial record Diagnostic
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.TypeArgList(Syntax)];
 
         /// <inheritdoc />
-        public override string Message 
+        public override string Message
             => "Subscript is not allowed here. It can only be used to name type arguments.";
     }
 
@@ -795,24 +815,33 @@ public partial record Diagnostic
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.TypeArgList(Syntax)];
 
-        public override string Message 
+        public override string Message
             => $"‘{Symbol.FullName}‘ takes {TypeArgCountText(Symbol)}, but {ArgCountWasOrWere(ArgCount)} given.";
 
         private static string GetArgCountText(int number)
-            => number == 1 ? "1 type argument" : $"{number} type arguments";
+        {
+            return number == 1 ? "1 type argument" : $"{number} type arguments";
+        }
 
         private static string ArgCountWasOrWere(int number)
-            => number == 1 ? "1 was" : $"{number} were";
-
-        private static int TypeArgCount(Symbol symbol) => symbol switch
         {
-            TypeSymbol type => type.TypeArguments.Length,
-            FunSymbol fun => fun.TypeArguments.Length,
-            _ => throw new UnreachableException(),
-        };
+            return number == 1 ? "1 was" : $"{number} were";
+        }
+
+        private static int TypeArgCount(Symbol symbol)
+        {
+            return symbol switch
+            {
+                TypeSymbol type => type.TypeArguments.Length,
+                FunSymbol fun => fun.TypeArguments.Length,
+                _ => throw new UnreachableException()
+            };
+        }
 
         private static string TypeArgCountText(Symbol symbol)
-            => GetArgCountText(TypeArgCount(symbol));
+        {
+            return GetArgCountText(TypeArgCount(symbol));
+        }
     }
 
     public sealed record MissingTypeArguments(
@@ -825,7 +854,11 @@ public partial record Diagnostic
         public override string Message => $"‘{Symbol.FullName}‘ requires {TypeArgCountText(Symbol)}.";
 
         private static string TypeArgCountText(TypeSymbol symbol)
-            => symbol.TypeArguments.Length == 1 ? "1 type argument" : $"{symbol.TypeArguments.Length} type arguments";
+        {
+            return symbol.TypeArguments.Length == 1
+                ? "1 type argument"
+                : $"{symbol.TypeArguments.Length} type arguments";
+        }
     }
 
     public sealed record NotGeneric(Symbol Symbol, SyntaxNode Syntax) : Error
@@ -851,7 +884,7 @@ public partial record Diagnostic
     {
         /// <inheritdoc />
         public override DiagnosticSeverity DefaultSeverity => DiagnosticSeverity.Warning;
-        
+
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [TypeParameter.DeclarationSyntax.Name.Location];
 
@@ -866,7 +899,7 @@ public partial record Diagnostic
 
         /// <inheritdoc />
         public override string Message =>
-             $"Cannot infer type arguments for {Symbol.ShortDisplayText} from usage. Specify them explicitly.";
+            $"Cannot infer type arguments for {Symbol.ShortDisplayText} from usage. Specify them explicitly.";
     }
 
     public sealed record UnexpectedMutInTypeInit(ArgSyntax ArgSyntax) : Error

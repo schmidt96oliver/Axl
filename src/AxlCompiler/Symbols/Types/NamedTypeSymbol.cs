@@ -5,17 +5,17 @@ using AxlCompiler.Syntax;
 namespace AxlCompiler.Symbols;
 
 /// <summary>
-/// A type declared by a <see cref="TypeDefinition"/>. Either the identity
-/// (type arguments are its own type parameters) or a specialization.
-/// Only created by <see cref="Definition{TSymbol}.Specialize"/>, so reference
-/// equality is enough.
+///     A type declared by a <see cref="TypeDefinition" />. Either the identity
+///     (type arguments are its own type parameters) or a specialization.
+///     Only created by <see cref="Definition{TSymbol}.Specialize" />, so reference
+///     equality is enough.
 /// </summary>
 public sealed class NamedTypeSymbol : TypeSymbol
 {
     private readonly ImmutableArray<TypeSymbol>? _typeArguments;
 
     internal NamedTypeSymbol(TypeDefinition definition, Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)
-        : base(definition.Compilation, definition.Name, owner, definition.IsPublic)
+        : base(definition.Compilation, definition.Name, owner)
     {
         Definition = definition;
         _typeArguments = typeArguments;
@@ -50,17 +50,17 @@ public sealed class NamedTypeSymbol : TypeSymbol
         => _typeArguments ?? Definition.TypeParameters.CastArray<TypeSymbol>();
 
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> Members
+    public override ImmutableArray<Symbol> AllMembers
     {
         get
         {
             if (IsIdentity)
-                return Definition.Members;
+                return Definition.AllMembers;
 
             if (field.IsDefault)
             {
                 var typeMap = TypeMap.For(this);
-                field = [.. Definition.Members.Select(m => m.Substitute(typeMap))];
+                field = [.. Definition.AllMembers.Select(m => m.Substitute(typeMap))];
             }
 
             return field;
@@ -69,7 +69,9 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     /// <inheritdoc />
     public override TypeSymbol Substitute(TypeMap map)
-        => Definition.Specialize(Owner?.Substitute(map), [.. TypeArguments.Select(arg => arg.Substitute(map))]);
+    {
+        return Definition.Specialize(Owner?.Substitute(map), [.. TypeArguments.Select(arg => arg.Substitute(map))]);
+    }
 
     /// <inheritdoc />
     public override void Complete(BinderSideEffects sideEffects)

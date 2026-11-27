@@ -10,7 +10,7 @@ namespace AxlCompiler.Symbols;
 /// a <see cref="Symbol"/>. Symbols are instances of a definition (identity
 /// or specialized) and are created only through <see cref="Specialize"/>.
 /// </summary>
-public closed class Definition<TSymbol>(Compilation compilation, string name, Symbol? owner, bool isPublic)
+public closed class Definition<TSymbol>(Compilation compilation, string name, Symbol? owner)
     where TSymbol : Symbol
 {
     private readonly List<(Symbol? Owner, ImmutableArray<TypeSymbol> TypeArguments, TSymbol Symbol)> _specializations = [];
@@ -23,8 +23,6 @@ public closed class Definition<TSymbol>(Compilation compilation, string name, Sy
     /// The identity symbol this definition is declared in.
     /// </summary>
     public Symbol? Owner { get; } = owner;
-
-    public bool IsPublic { get; } = isPublic;
 
     public virtual bool CanBeReferencedByName => true;
 

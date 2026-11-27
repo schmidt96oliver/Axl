@@ -14,12 +14,10 @@ namespace AxlCompiler.Symbols;
 public closed class SourceStructOrClassDefinition(
     StructOrClassDeclSyntax declarationSyntax,
     Scope enclosingScope,
-    bool isPublic,
     bool isPrimitive)
     : TypeDefinition(enclosingScope.Owner.Compilation,
         declarationSyntax.Name.Text.ToString(),
-        owner: enclosingScope.Owner,
-        isPublic, isPrimitive)
+        owner: enclosingScope.Owner, isPrimitive)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingMembers = false;
@@ -60,7 +58,7 @@ public closed class SourceStructOrClassDefinition(
         }
     }
 
-    public override ImmutableArray<Symbol> Members
+    public override ImmutableArray<Symbol> AllMembers
     {
         get
         {
@@ -104,7 +102,7 @@ public closed class SourceStructOrClassDefinition(
     public override void Complete(BinderSideEffects sideEffects)
     {
         _ = TypeParameters;
-        foreach (var member in Members)
+        foreach (var member in AllMembers)
             member.Complete(sideEffects);
 
         sideEffects.MergeWith(_sideEffects);

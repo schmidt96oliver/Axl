@@ -1,4 +1,5 @@
 ﻿//@run
+//@internals-visible
 //= 2 1
 
 let buffer = _Vm.BufferNew[Item](10);

@@ -6,42 +6,42 @@ namespace Base._Vm;
 // Signatures are unchecked and assumed to be correct.
 
 @Intrinsic
-pub fun WriteFile(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
+fun WriteFile(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
 
 @Intrinsic
-pub fun ReadFile(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
+fun ReadFile(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
 
 @Intrinsic
-pub fun Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
+fun Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
 
 @Intrinsic
-pub fun I32ToUtf8(arg: I32): UnsafeMutBuffer[U8];
+fun I32ToUtf8(arg: I32): UnsafeMutBuffer[U8];
 
 @Intrinsic
-pub fun I64ToUtf8(arg: I64): UnsafeMutBuffer[U8];
+fun I64ToUtf8(arg: I64): UnsafeMutBuffer[U8];
 
 @Intrinsic
-pub fun F32ToUtf8(arg: F32): UnsafeMutBuffer[U8];
+fun F32ToUtf8(arg: F32): UnsafeMutBuffer[U8];
 
 @Intrinsic
-pub fun F64ToUtf8(arg: F64): UnsafeMutBuffer[U8];
+fun F64ToUtf8(arg: F64): UnsafeMutBuffer[U8];
 
 
 @Primitive
-pub class UnsafeMutBuffer[T];
+class UnsafeMutBuffer[T];
 
 @Intrinsic
-pub fun BufferNew[T](length: I32): UnsafeMutBuffer[T];
+fun BufferNew[T](length: I32): UnsafeMutBuffer[T];
 
 @Intrinsic
-pub fun BufferAt[T](buffer: UnsafeMutBuffer[T], index: I32): mut T;
+fun BufferAt[T](buffer: UnsafeMutBuffer[T], index: I32): mut T;
 
 @Intrinsic
-pub fun BufferLength[T](buffer: UnsafeMutBuffer[T]): I32;
+fun BufferLength[T](buffer: UnsafeMutBuffer[T]): I32;
 
 @Intrinsic
-pub fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
+fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
     target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
 
 @Intrinsic
-pub fun BufferFreeze[T](buffer: UnsafeMutBuffer[T]);
+fun BufferFreeze[T](buffer: UnsafeMutBuffer[T]);

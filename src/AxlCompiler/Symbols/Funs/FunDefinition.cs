@@ -4,8 +4,8 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public closed class FunDefinition(Compilation compilation, string name, FunRole role, Symbol? owner, bool isPublic)
-    : Definition<FunSymbol>(compilation, name, owner, isPublic)
+public closed class FunDefinition(Compilation compilation, string name, FunRole role, Symbol? owner)
+    : Definition<FunSymbol>(compilation, name, owner)
 {
     public abstract FunDeclSyntax? DeclarationSyntax { get; }
 

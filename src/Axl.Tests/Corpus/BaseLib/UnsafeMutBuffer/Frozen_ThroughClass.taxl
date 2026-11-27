@@ -1,4 +1,5 @@
 //@run
+//@internals-visible
 //= 1
 
 // A class through a frozen buffer can be mutated normally.

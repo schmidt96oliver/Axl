@@ -16,9 +16,4 @@ public closed class LocalSymbol(string name, Symbol owner)
     /// Locals can always be written in source code.
     /// </summary>
     public override bool CanBeReferencedByName => true;
-
-    /// <summary>
-    /// Locals are always private inside their fun body.
-    /// </summary>
-    public override bool IsPublic => false;
 }

@@ -25,8 +25,6 @@ public sealed class FunSymbol : Symbol
     /// <inheritdoc/>
     public override FunSymbol OriginalDefinition => Definition.Identity;
 
-    public override bool IsPublic => Definition.IsPublic;
-
     /// <inheritdoc />
     public override bool IsConcrete
         => Owner?.IsConcrete != false && TypeArguments.All(arg => arg.IsConcrete);

@@ -12,7 +12,7 @@ public sealed class ConstDefinition(
     Scope enclosingScope,
     Symbol owner)
     : Definition<ConstSymbol>(owner.Compilation, declarationSyntax.Name.Text.ToString(),
-        owner, isPublic: declarationSyntax.PubKw is not null)
+        owner)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingType = false;

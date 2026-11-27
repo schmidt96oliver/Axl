@@ -104,11 +104,9 @@ public sealed partial class CompletionTests
         => InlineSnapshot.Validate(ItemsWithBase("""
                                                  struct Test
                                                  { 
-                                                    pub Yes1: I32; Nope1: F64;
-                                                    pub fun Yes2() { }
-                                                    fun Nope2() { }
-                                                    pub static fun Nope3() { }
-                                                    static fun Nope4() { }
+                                                    Yes1: I32;
+                                                    fun Yes2() { }
+                                                    static fun Nope() { }
                                                  }
                                                  
                                                  let t: Test;   // Never mind the missing initializer
@@ -122,11 +120,9 @@ public sealed partial class CompletionTests
         => InlineSnapshot.Validate(ItemsWithBase("""
                                                  struct Test
                                                  { 
-                                                    pub Nope0: I32; Nope1: F64;
-                                                    pub fun Nop2() { }
-                                                    fun Nope3() { }
-                                                    pub static fun Yes() { }
-                                                    static fun Nope4() { }
+                                                    Nope1: I32;
+                                                    fun Nope2() { }
+                                                    static fun Yes() { }
                                                  }
                                                  
                                                  Test.|
@@ -136,17 +132,15 @@ public sealed partial class CompletionTests
         => InlineSnapshot.Validate(ItemsWithBase("""
                                                  struct Test
                                                  {
-                                                    pub Yes1: I32; Nope1: F64;
-                                                    pub fun Yes2() { }
-                                                    fun Nope2() { }
-                                                    pub static fun Yes3() { }
-                                                    static fun Nope3() { }
+                                                    Yes1: I32;
+                                                    fun Yes2() { }
+                                                    static fun Yes3() { }
                                                  }
                                                  
                                                  struct Outer 
                                                  {
-                                                    pub Test: Test;
-                                                    pub fun Do()
+                                                    Test: Test;
+                                                    fun Do()
                                                     { Test.| }
                                                  }
                                                  """), """

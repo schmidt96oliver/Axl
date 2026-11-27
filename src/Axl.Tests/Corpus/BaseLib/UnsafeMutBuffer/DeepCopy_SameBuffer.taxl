@@ -1,4 +1,5 @@
 //@run
+//@internals-visible
 //= 0 0 1 2
 
 // Before, miri accidentally reused the values it already copied.

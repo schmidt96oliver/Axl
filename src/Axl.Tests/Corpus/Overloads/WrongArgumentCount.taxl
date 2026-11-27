@@ -1,11 +1,9 @@
 ﻿//@check
 
-// Private funs are not visible
-
 struct Test
 {
     fun A() { }
-    pub fun A(i: I32) 
+    fun A(i: I32) 
     { 
         A();        // Here it's valid
         A(1, 1);    //~error WrongArgumentCount
@@ -13,4 +11,4 @@ struct Test
 } 
 
 let t = Test();
-t.A();              //~error WrongArgumentCount
+t.A();

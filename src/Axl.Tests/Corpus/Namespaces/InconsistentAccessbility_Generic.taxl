@@ -2,14 +2,13 @@
 
 namespace Test;
 
-struct Private;
-pub struct Box[T] { pub Value: T; }
+struct Thing;
+struct _Internal[T];
+struct Public[T];
 
-pub fun Leak1(): Box[Private]               //~error InconsistentAccessibility
-    = Box(Value = Private());
-pub fun Leak2(t: Box[Private])              //~error InconsistentAccessibility
+fun Leak1(): _Internal[Thing]               //~error InconsistentAccessibility
+    = _Internal[Thing]();
+fun Leak2(t: Public[_Internal[I32]])              //~error InconsistentAccessibility
     { }
-pub fun Leak3(): Box[Box[Private]]          //~error InconsistentAccessibility
-    = Box(Value = Box(Value = Private()));
-pub fun Leak4(t: Box[Box[Private]])         //~error InconsistentAccessibility
+fun Leak3(t: Public[Public[_Internal[I32]]])           //~error InconsistentAccessibility
     { }

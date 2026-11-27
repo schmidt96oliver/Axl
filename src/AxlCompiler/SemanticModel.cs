@@ -3,7 +3,6 @@ using System.Diagnostics;
 using AxlCompiler.Binding;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Binding.Scopes;
-using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
@@ -13,8 +12,8 @@ namespace AxlCompiler;
 
 public sealed class SemanticModel(Compilation compilation)
 {
-    private BinderSideEffects? _compilationSideEffects;
     private readonly Dictionary<(SyntaxTree, int), BinderSideEffects?> _probes = [];
+    private BinderSideEffects? _compilationSideEffects;
 
 
     public Symbol EnclosingSymbolAt(SourceLocation location)
@@ -23,7 +22,7 @@ public sealed class SemanticModel(Compilation compilation)
 
         while (true)
         {
-            var next = symbol.Members.FirstOrDefault(member => member.DeclarationContains(location));
+            var next = symbol.Members(compilation).FirstOrDefault(member => member.DeclarationContains(location));
             if (next is null)
                 return symbol;
 
@@ -42,8 +41,10 @@ public sealed class SemanticModel(Compilation compilation)
             .FirstOrDefault();
     }
 
-    public BoundNode BoundNodeFor(ExprSyntax syntax) 
-        => TryBoundNodeFor(syntax) ?? new BoundError(compilation.BaseLibrary.Error, syntax);
+    public BoundNode BoundNodeFor(ExprSyntax syntax)
+    {
+        return TryBoundNodeFor(syntax) ?? new BoundError(compilation.BaseLibrary.Error, syntax);
+    }
 
     internal BoundNode? TryBoundNodeFor(ExprSyntax syntax)
     {
@@ -52,14 +53,14 @@ public sealed class SemanticModel(Compilation compilation)
             _compilationSideEffects = new BinderSideEffects();
             compilation.Complete(_compilationSideEffects);
         }
-        
+
         if (_compilationSideEffects.BoundNodes.TryGetValue(syntax, out var boundNodes))
             return boundNodes[^1];
 
         return null;
     }
 
-    
+
     public SymbolReference SymbolFor(Token idToken)
     {
         if (idToken.Kind is not TokenKind.Identifier || idToken.Text is "")
@@ -77,9 +78,9 @@ public sealed class SemanticModel(Compilation compilation)
     }
 
     /// <summary>
-    /// Returns the referenced symbol, but <c>null</c> if it
-    /// could not be resolved due to an internal error. Used for
-    /// testing.
+    ///     Returns the referenced symbol, but <c>null</c> if it
+    ///     could not be resolved due to an internal error. Used for
+    ///     testing.
     /// </summary>
     internal SymbolReference? TryReferencedSymbolFor(NameRefSyntax syntax)
     {
@@ -89,12 +90,13 @@ public sealed class SemanticModel(Compilation compilation)
         if (syntax.Parent is ArgSyntax arg && arg.Name == syntax)
             return ReferencedSymbolForNamedArgument(arg);
 
-        ExprSyntax bindableSyntax = syntax.Parent is MemberAccessExprSyntax memberAccess && memberAccess.Member == syntax
-            ? memberAccess
-            : syntax;
+        ExprSyntax bindableSyntax =
+            syntax.Parent is MemberAccessExprSyntax memberAccess && memberAccess.Member == syntax
+                ? memberAccess
+                : syntax;
 
         var boundNode = TryBoundNodeFor(bindableSyntax);
-        if (boundNode is BoundUnspecializedTypeRef or BoundFunGroup && 
+        if (boundNode is BoundUnspecializedTypeRef or BoundFunGroup &&
             bindableSyntax.Parent is SubscriptExprSyntax subscript &&
             subscript.Left == bindableSyntax)
         {
@@ -104,7 +106,8 @@ public sealed class SemanticModel(Compilation compilation)
 
         return boundNode switch
         {
-            BoundUnspecializedTypeRef unspecializedTypeRef => ReferencedSymbolFor(unspecializedTypeRef, bindableSyntax, syntax),
+            BoundUnspecializedTypeRef unspecializedTypeRef => ReferencedSymbolFor(unspecializedTypeRef, bindableSyntax,
+                syntax),
             IBoundSymbolRef symbolRef => new SymbolReference.Resolved(symbolRef.Symbol, syntax.Location),
             BoundFunGroup funGroup => ReferencedSymbolFor(funGroup, bindableSyntax, syntax),
             BoundLookupError lookupError => new SymbolReference.Unresolved(lookupError.Candidates,
@@ -113,10 +116,11 @@ public sealed class SemanticModel(Compilation compilation)
         };
     }
 
-    private SymbolReference ReferencedSymbolFor(BoundUnspecializedTypeRef unspecializedTypeRef, ExprSyntax bindableSyntax, NameRefSyntax nameSyntax)
+    private SymbolReference ReferencedSymbolFor(BoundUnspecializedTypeRef unspecializedTypeRef,
+        ExprSyntax bindableSyntax, NameRefSyntax nameSyntax)
     {
         // Types can still be specialized through or through a call (inferred type args). Subscripts are handled above already.
-        
+
         if (bindableSyntax.Parent is CallExprSyntax callExprSyntax && callExprSyntax.Callee == bindableSyntax)
         {
             var boundCall = BoundNodeFor(callExprSyntax);
@@ -131,20 +135,23 @@ public sealed class SemanticModel(Compilation compilation)
         return new SymbolReference.Unresolved([unspecializedTypeRef.Type], nameSyntax.Location);
     }
 
-    private SymbolReference ReferencedSymbolFor(BoundFunGroup funGroup, ExprSyntax bindableSyntax, NameRefSyntax nameSyntax)
+    private SymbolReference ReferencedSymbolFor(BoundFunGroup funGroup, ExprSyntax bindableSyntax,
+        NameRefSyntax nameSyntax)
     {
         var callSyntax = bindableSyntax.Ancestors().OfType<CallExprSyntax>().FirstOrDefault();
         if (callSyntax is null || callSyntax.Callee != bindableSyntax)
+        {
             return new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(),
                 nameSyntax.Location);
+        }
 
         return BoundNodeFor(callSyntax) switch
         {
-            BoundCall boundCall 
+            BoundCall boundCall
                 => new SymbolReference.Resolved(boundCall.Fun, nameSyntax.Location),
             BoundLookupError lookupError
                 => new SymbolReference.Unresolved(lookupError.Candidates, nameSyntax.Location),
-            
+
             // Otherwise, just return everything the fun group had.
             _ => new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(), nameSyntax.Location)
         };
@@ -153,10 +160,10 @@ public sealed class SemanticModel(Compilation compilation)
     private SymbolReference? ReferencedSymbolForNamedArgument(ArgSyntax syntax)
     {
         // Arg must be part of ArgList, which must be part of CallExpr.
-        
+
         Debug.Assert(syntax.Parent is ArgListSyntax argList && argList.Arguments.Contains(syntax));
         Debug.Assert(syntax.Parent.Parent is CallExprSyntax);
-        
+
         var callSyntax = (CallExprSyntax)syntax.Parent.Parent;
         Debug.Assert(callSyntax.ArgList == syntax.Parent);
 
@@ -201,7 +208,7 @@ public sealed class SemanticModel(Compilation compilation)
                 // will span the entire script.
                 case ScriptSymbol script:
                 {
-                    symbol = script.Members.FirstOrDefault(member => member.DeclarationContains(token.Location)) ??
+                    symbol = script.Members(compilation).FirstOrDefault(member => member.DeclarationContains(token.Location)) ??
                              script.Fun;
                     break;
                 }
@@ -237,14 +244,14 @@ public sealed class SemanticModel(Compilation compilation)
                     // The value fun is bound through the symbol, so we must complete the constant.
                     return TryDeclaredLocalInside(constSymbol, token);
                 }
-                
+
                 // Anything else (namespace e.g.), we can just search their members.
                 default:
-                    symbol = symbol.Members.FirstOrDefault(member => member.DeclarationContains(token.Location));
+                    symbol = symbol.Members(compilation).FirstOrDefault(member => member.DeclarationContains(token.Location));
                     break;
             }
         }
-        
+
         return null;
     }
 
@@ -252,10 +259,8 @@ public sealed class SemanticModel(Compilation compilation)
     {
         if ((idToken.Parent is not VarDeclSyntax varDeclSyntax || varDeclSyntax.Name != idToken) &&
             (idToken.Parent is not ForStmtSyntax forStmtSyntax || forStmtSyntax.IterationVariableName != idToken))
-        {
             return null;
-        }
-        
+
         var sideEffects = new BinderSideEffects();
         symbol.Complete(sideEffects);
         if (!sideEffects.BoundNodes.TryGetValue(idToken.Parent, out var boundStmts) || boundStmts.Count == 0)
@@ -273,11 +278,11 @@ public sealed class SemanticModel(Compilation compilation)
     public ImmutableArray<SymbolReference> FindReferences(Symbol symbol, SyntaxTree scope)
     {
         symbol = symbol.OriginalDefinition;
-        
+
         // Narrow scope if possible
         var scopeLocation = symbol switch
         {
-            LocalSymbol { Owner: not null } local 
+            LocalSymbol { Owner: not null } local
                 => local.Owner!.DeclaringSyntax.FirstOrDefault(s => s.Tree == scope)?.Location,
 
             _ => new SourceLocation(scope.SourceText, scope.SourceText.Range)
@@ -294,33 +299,41 @@ public sealed class SemanticModel(Compilation compilation)
                 .Where(s => s.Symbols.Any(inner => Equals(inner.OriginalDefinition, symbol)))
         ];
     }
-    
+
 
     /// <summary>
-    /// Returns all symbols that are visible at the start of the given
-    /// <paramref name="location"/>. All symbols that are returned
-    /// will be bound correctly, given a valid continuation.
+    ///     Returns all symbols that are visible at the start of the given
+    ///     <paramref name="location" />. All symbols that are returned
+    ///     will be bound correctly, given a valid continuation.
     /// </summary>
     public ImmutableArray<Symbol> VisibleSymbolsAtUnmapped(SourceLocation location)
-        => VisibleSymbolsAtUnmapped(compilation.SyntaxTreeFor(location.SourceText), location.Start);
+    {
+        return VisibleSymbolsAtUnmapped(compilation.SyntaxTreeFor(location.SourceText), location.Start);
+    }
 
     /// <summary>
-    /// Returns representations of all symbols that are visible at the given
-    /// <paramref name="position"/> inside the given <paramref name="tree"/>.
-    /// The returned symbols will not be part of the original compilation and
-    /// will not compare equal to their according symbols (hence, unmapped).
-    /// All symbols that are returned will be bound correctly, given a
-    /// valid continuation. 
+    ///     Returns representations of all symbols that are visible at the given
+    ///     <paramref name="position" /> inside the given <paramref name="tree" />.
+    ///     The returned symbols will not be part of the original compilation and
+    ///     will not compare equal to their according symbols (hence, unmapped).
+    ///     All symbols that are returned will be bound correctly, given a
+    ///     valid continuation.
     /// </summary>
     public ImmutableArray<Symbol> VisibleSymbolsAtUnmapped(SyntaxTree tree, int position)
-        => ProbeAt(tree, position)?.VisibleSymbolsAtProbe ?? [];
+    {
+        return ProbeAt(tree, position)?.VisibleSymbolsAtProbe ?? [];
+    }
 
 
     public Scope? TryScopeAtUnmapped(SourceLocation location)
-        => TryScopeAtUnmapped(compilation.SyntaxTreeFor(location.SourceText), location.Start);
-    
+    {
+        return TryScopeAtUnmapped(compilation.SyntaxTreeFor(location.SourceText), location.Start);
+    }
+
     public Scope? TryScopeAtUnmapped(SyntaxTree tree, int position)
-        => ProbeAt(tree, position)?.ScopeAtProbe;
+    {
+        return ProbeAt(tree, position)?.ScopeAtProbe;
+    }
 
     private BinderSideEffects? ProbeAt(SyntaxTree tree, int position)
     {
@@ -328,7 +341,7 @@ public sealed class SemanticModel(Compilation compilation)
 
         if (_probes.TryGetValue((tree, position), out var probe))
             return probe;
-        
+
         if (!tree.SourceText.Range.Contains(position) && position != tree.SourceText.Range.End)
         {
             _probes[(tree, position)] = null;
@@ -352,9 +365,9 @@ public sealed class SemanticModel(Compilation compilation)
 
         probe = new BinderSideEffects();
         var compilationWithProbe = compilation
-            .Replace(tree, with: treeWithProbe)
+            .Replace(tree, treeWithProbe)
             .WithProbe(probeToken);
-        
+
         compilationWithProbe.SemanticModel.EnclosingSymbolAt(probeToken.Location).Complete(probe);
 
         _probes[(tree, position)] = probe;
@@ -375,15 +388,11 @@ public sealed class SemanticModel(Compilation compilation)
                 continue;
             if (child is IdentifierToken idToken &&
                 idToken.Text.Contains(probeText, StringComparison.InvariantCulture))
-            {
                 return idToken;
-            }
 
-            if (child is SyntaxNode childNode && 
+            if (child is SyntaxNode childNode &&
                 TryFindProbeToken(childNode, position, probeText) is { } probeToken)
-            {
                 return probeToken;
-            }
         }
 
         return null;

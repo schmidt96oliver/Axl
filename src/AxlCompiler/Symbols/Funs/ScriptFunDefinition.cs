@@ -9,7 +9,7 @@ namespace AxlCompiler.Symbols;
 public sealed class ScriptFunDefinition(
     FileSyntax scriptSyntax,
     Scope enclosingScope)
-    : FunDefinition(enclosingScope.Compilation, "<script>", FunRole.None, owner: enclosingScope.Owner, isPublic: false)
+    : FunDefinition(enclosingScope.Compilation, "<script>", FunRole.None, owner: enclosingScope.Owner)
 {
     public FileSyntax ScriptSyntax { get; } = scriptSyntax;
 

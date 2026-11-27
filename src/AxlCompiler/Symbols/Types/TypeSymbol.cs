@@ -2,11 +2,9 @@
 
 namespace AxlCompiler.Symbols;
 
-public closed class TypeSymbol(Compilation compilation, string name, Symbol? owner, bool isPublic)
+public closed class TypeSymbol(Compilation compilation, string name, Symbol? owner)
     : Symbol(compilation, name, owner)
 {
-    public override bool IsPublic { get; } = isPublic;
-
     /// <inheritdoc />
     public override bool IsConcrete
         => Owner?.IsConcrete != false && TypeArguments.All(arg => arg.IsConcrete);

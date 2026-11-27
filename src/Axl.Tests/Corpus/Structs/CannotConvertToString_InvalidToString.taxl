@@ -2,11 +2,6 @@
 
 // ToString is duck-typed but requires a valid ToString method.
 
-struct Private
-{
-    fun ToString(): String
-        = "";
-}
 struct Static
 {
     pub static fun ToString(): String
@@ -32,9 +27,6 @@ struct Field
     pub ToString: I32;
 }
   
-let t = Private();
-Print("{t}");       //~error CannotConvertToString
-
 let t = Static();
 Print("{t}");       //~error CannotConvertToString
 

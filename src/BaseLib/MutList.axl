@@ -1,22 +1,21 @@
 namespace Base;
 
-pub class MutList[T]
+class MutList[T]
 {
     _buffer: _Vm.UnsafeMutBuffer[T];
     _length: I32;
 
 
-    pub static fun Empty(): MutList[T]
+    static fun Empty(): MutList[T]
         = WithCapacity(2);
 
-    pub static fun WithCapacity(capacity: I32): MutList[T]
+    static fun WithCapacity(capacity: I32): MutList[T]
     {
         Require(capacity > 0);
-        return MutList[T](_buffer = _Vm.BufferNew[T](capacity), 
-                          _length = 0);
+        return MutList[T](_buffer = _Vm.BufferNew[T](capacity), _length = 0);
     }
 
-    fun EnsureCapacity(capacity: I32)
+    fun _EnsureCapacity(capacity: I32)
     {
         let currentCapacity = _Vm.BufferLength(_buffer);
         if (currentCapacity <= capacity) return;
@@ -30,24 +29,24 @@ pub class MutList[T]
         _buffer = newBuffer;
     }
 
-    pub fun Length(): I32 
+    fun Length(): I32 
         = _length;
 
-    pub fun At(index: I32): mut T
+    fun At(index: I32): mut T
     {
         Require(index >= 0 && index < _length);
         return mut _Vm.BufferAt(_buffer, index);
     }
 
-    pub fun Add(item: T)
+    fun Add(item: T)
     {
         _length = _length + 1;
 
-        EnsureCapacity(_length);
+        _EnsureCapacity(_length);
         _Vm.BufferAt(_buffer, _length - 1) = item;
     }
 
-    pub fun RemoveAt(index: I32)
+    fun RemoveAt(index: I32)
     {
         Require(index >= 0 && index < _length);
 

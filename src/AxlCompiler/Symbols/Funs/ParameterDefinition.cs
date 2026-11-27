@@ -11,7 +11,7 @@ public sealed class ParameterDefinition(
     bool isMut,
     bool isSelf,
     ParamSyntax? declarationSyntax = null)
-    : Definition<ParameterSymbol>(owner.Compilation, name, owner, isPublic: false)
+    : Definition<ParameterSymbol>(owner.Compilation, name, owner)
 {
     public TypeSymbol Type { get; } = type;
 

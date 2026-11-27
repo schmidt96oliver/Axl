@@ -1,14 +1,14 @@
 namespace Base.Io;
 
-pub struct File
+struct File
 {
-    pub const StdIn: File = File(_handle = 0);
-    pub const StdOut: File = File(_handle = 1);
-    pub const StdErr: File = File(_handle = 2);
+    const StdIn: File = File(_handle = 0);
+    const StdOut: File = File(_handle = 1);
+    const StdErr: File = File(_handle = 2);
 
     _handle: I32;
 
-    pub fun WriteFrom(buffer: _Vm.UnsafeMutBuffer[U8], start: I32, length: I32)
+    fun _WriteFrom(buffer: _Vm.UnsafeMutBuffer[U8], start: I32, length: I32)
     {
         Require(start >= 0 && length >= 0);
         Require(start + length <= _Vm.BufferLength(buffer));
@@ -17,7 +17,7 @@ pub struct File
             Panic("Error during write.");
     }
 
-    pub fun ReadInto(buffer: _Vm.UnsafeMutBuffer[U8], offset: I32, maxCount: I32): I32
+    fun _ReadInto(buffer: _Vm.UnsafeMutBuffer[U8], offset: I32, maxCount: I32): I32
     {
         Require(offset >= 0 && maxCount > 0);
         Require(offset + maxCount <= _Vm.BufferLength(buffer));

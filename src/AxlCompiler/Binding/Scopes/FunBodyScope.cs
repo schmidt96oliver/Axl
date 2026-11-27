@@ -5,13 +5,15 @@ namespace AxlCompiler.Binding.Scopes;
 
 public sealed class FunBodyScope : Scope
 {
-    public FunBodyScope(Scope enclosingScope) 
+    public FunBodyScope(Scope enclosingScope)
         : base(enclosingScope, flags: BindingFlags.None)
     {
         Guard.MustBe(OwnerAsFun is not null);
     }
 
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> MakeVisibleSymbols()
-        => [.. OwnerAsFun!.Parameters];
+    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    {
+        return [.. OwnerAsFun!.Parameters];
+    }
 }

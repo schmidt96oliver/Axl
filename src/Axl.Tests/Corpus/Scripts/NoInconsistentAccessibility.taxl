@@ -1,0 +1,20 @@
+//@check
+
+// Members of scripts should effectively be internal, since they cannot
+// be referenced from the outside anyway.
+
+struct _Point { X: I32; }
+
+// Show _would_ be inconsistent on a namespace.
+fun Show(p: _Point) { Print("{p.X}"); }
+ 
+Show(_Point(X = 1));
+
+//---
+namespace Control;
+
+struct _Point { X: I32; }
+
+fun Show(p: _Point)         //~error InconsistentAccessibility
+{ Print("{p.X}"); }
+

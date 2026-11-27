@@ -3,10 +3,12 @@ using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Binding.Scopes;
 
-public sealed class OwnerScope(Scope enclosingScope, Symbol owner) 
-    : Scope(enclosingScope, owner: owner, flags: BindingFlags.None)
+public sealed class OwnerScope(Scope enclosingScope, Symbol owner)
+    : Scope(enclosingScope, owner, BindingFlags.None)
 {
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> MakeVisibleSymbols()
-        => [];
+    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    {
+        return [];
+    }
 }

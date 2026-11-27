@@ -1,8 +1,8 @@
 ﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
+
 // ReSharper disable InconsistentNaming
 
 namespace AxlCompiler;
@@ -16,15 +16,15 @@ public enum KnownName
     F64,
     Bool,
     String,
-    Unit, 
+    Unit,
     Never,
     UnsafeMutBuffer_T,
-    Range,
+    Range
 }
 
 /// <summary>
-/// The `Base.Range` type with its `Start: I32` and `End: I32` fields.
-/// <paramref name="Type"/> is never error.
+///     The `Base.Range` type with its `Start: I32` and `End: I32` fields.
+///     <paramref name="Type" /> is never error.
 /// </summary>
 public sealed record RangeTypeInfo(TypeSymbol Type, FieldSymbol StartField, FieldSymbol EndField);
 
@@ -46,7 +46,7 @@ public sealed class BaseLibrary(Compilation compilation)
         [KnownName.Range] = "Range",
         [KnownName.UnsafeMutBuffer_T] = "UnsafeMutBuffer"
     }.ToFrozenDictionary();
-    
+
     public static readonly ImmutableHashSet<string> KnownPrimitives =
     [
         "Base.Bool",
@@ -58,7 +58,7 @@ public sealed class BaseLibrary(Compilation compilation)
         "Base.Never",
         "Base._Vm.UnsafeMutBuffer[T]"
     ];
-    
+
     public static readonly FrozenDictionary<string, Intrinsic> KnownIntrinsics = new Dictionary<string, Intrinsic>
     {
         // --- Vm calls
@@ -68,36 +68,36 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base._Vm.BufferLength[T]"] = Intrinsic.BufferLength,
         ["Base._Vm.BufferCopy[T]"] = Intrinsic.BufferCopy,
         ["Base._Vm.BufferFreeze[T]"] = Intrinsic.BufferFreeze,
-        
+
         ["Base._Vm.WriteFile"] = Intrinsic.WriteFile,
         ["Base._Vm.ReadFile"] = Intrinsic.ReadFile,
-        
+
         ["Base._Vm.I32ToUtf8"] = Intrinsic.I32ToUtf8,
         ["Base._Vm.I64ToUtf8"] = Intrinsic.I64ToUtf8,
         ["Base._Vm.F32ToUtf8"] = Intrinsic.F32ToUtf8,
         ["Base._Vm.F64ToUtf8"] = Intrinsic.F64ToUtf8,
-        
+
         // --- Intrinsic operators
         ["Base.Bool.!"] = Intrinsic.NotBool,
         ["Base.Bool.=="] = Intrinsic.EqualsBool,
-        
+
         ["Base.U8.ToI32"] = Intrinsic.WidenU8ToI32,
         ["Base.U8.TruncateFromI32"] = Intrinsic.TruncateI32ToU8,
-        
+
         ["Base.I32.AddWrapped"] = Intrinsic.AddWrappedI32,
         ["Base.I32.SubWrapped"] = Intrinsic.SubWrappedI32,
         ["Base.I32.MulWrapped"] = Intrinsic.MulWrappedI32,
-        ["Base.I32.DivUnchecked"] = Intrinsic.DivUncheckedI32,
+        ["Base.I32._DivUnchecked"] = Intrinsic.DivUncheckedI32,
         ["Base.I32.<"] = Intrinsic.LessThanI32,
         ["Base.I32.=="] = Intrinsic.EqualsI32,
-        
+
         ["Base.I64.AddWrapped"] = Intrinsic.AddWrappedI64,
         ["Base.I64.SubWrapped"] = Intrinsic.SubWrappedI64,
         ["Base.I64.MulWrapped"] = Intrinsic.MulWrappedI64,
-        ["Base.I64.DivUnchecked"] = Intrinsic.DivUncheckedI64,
+        ["Base.I64._DivUnchecked"] = Intrinsic.DivUncheckedI64,
         ["Base.I64.<"] = Intrinsic.LessThanI64,
         ["Base.I64.=="] = Intrinsic.EqualsI64,
-        
+
         ["Base.F32.Negate"] = Intrinsic.NegF32,
         ["Base.F32.+"] = Intrinsic.AddF32,
         ["Base.F32.-"] = Intrinsic.SubF32,
@@ -105,19 +105,23 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.F32./"] = Intrinsic.DivF32,
         ["Base.F32.<"] = Intrinsic.LessThanF32,
         ["Base.F32.=="] = Intrinsic.EqualsF32,
-        
+
         ["Base.F64.Negate"] = Intrinsic.NegF64,
         ["Base.F64.+"] = Intrinsic.AddF64,
         ["Base.F64.-"] = Intrinsic.SubF64,
         ["Base.F64.*"] = Intrinsic.MulF64,
         ["Base.F64./"] = Intrinsic.DivF64,
         ["Base.F64.<"] = Intrinsic.LessThanF64,
-        ["Base.F64.=="] = Intrinsic.EqualsF64,
+        ["Base.F64.=="] = Intrinsic.EqualsF64
     }.ToFrozenDictionary();
-    
-    
+
+
     private readonly Dictionary<KnownName, TypeSymbol> _baseTypes = [];
     private readonly DiagnosticBag _diagnosticBag = new();
+
+    private bool _hasRangeInfo = false;
+
+    private bool _hasStringInfo = false;
 
     public ErrorTypeSymbol Error { get; } = new(compilation);
 
@@ -129,16 +133,16 @@ public sealed class BaseLibrary(Compilation compilation)
             if (field is not null)
                 return field;
 
-            var lookupResult = compilation.RootNamespace.LookupMembers(Names.BaseNamespace)
+            var lookupResult = compilation.RootNamespace.LookupMembers(Names.BaseNamespace, from: compilation)
                 .Concat(compilation
                     .ReferencedCompilations
-                    .SelectMany(c => c.RootNamespace.LookupMembers(Names.BaseNamespace)))
+                    .SelectMany(c => c.RootNamespace.LookupMembers(Names.BaseNamespace, from: compilation)))
                 .OfType<NamespaceSymbol>()
                 .ToImmutableArray();
             if (lookupResult.Length != 1)
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseNamespace(lookupResult));
-                
+
                 if (lookupResult.Length == 0)
                 {
                     field = new MissingBaseNamespaceSymbol(compilation.RootNamespace);
@@ -172,7 +176,8 @@ public sealed class BaseLibrary(Compilation compilation)
                 var buffer = Get(KnownName.UnsafeMutBuffer_T);
                 if (buffer.TypeParameters.Length != 1)
                 {
-                    _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.UnsafeMutBuffer_T, [buffer]));
+                    _diagnosticBag.ReportError(
+                        new Diagnostic.CannotFindBaseType(KnownName.UnsafeMutBuffer_T));
                     field = Error;
                     return field;
                 }
@@ -184,25 +189,24 @@ public sealed class BaseLibrary(Compilation compilation)
         }
     }
 
-    private bool _hasRangeInfo = false;
     public RangeTypeInfo? RangeInfo
     {
         get
         {
             if (_hasRangeInfo) return field;
             _hasRangeInfo = true;
-            
+
             if (Range is ErrorTypeSymbol)
             {
                 field = null;
                 return null;
             }
 
-            var startField = Range.Members.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "Start");
-            var endField = Range.Members.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "End");
+            var startField = Range.AllMembers.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "Start");
+            var endField = Range.AllMembers.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "End");
             if (startField?.Type != I32 || endField?.Type != I32)
             {
-                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.Range, [Range]));
+                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.Range));
                 field = null;
                 return null;
             }
@@ -211,8 +215,6 @@ public sealed class BaseLibrary(Compilation compilation)
             return field;
         }
     }
-
-    private bool _hasStringInfo = false;
 
     public StringTypeInfo? StringInfo
     {
@@ -228,10 +230,10 @@ public sealed class BaseLibrary(Compilation compilation)
                 return null;
             }
 
-            if (String.Members.OfType<FieldSymbol>().ToArray() is not [{ Name: "_utf8" } utf8Field] ||
+            if (String.AllMembers.OfType<FieldSymbol>().ToArray() is not [{ Name: "_utf8" } utf8Field] ||
                 utf8Field.Type != UnsafeMutBufferU8)
             {
-                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.String, [String]));
+                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.String));
                 field = null;
                 return null;
             }
@@ -240,7 +242,7 @@ public sealed class BaseLibrary(Compilation compilation)
             return field;
         }
     }
-    
+
     public TypeSymbol DefaultIntType => I32;
     public TypeSymbol DefaultFloatType => F64;
 
@@ -250,21 +252,20 @@ public sealed class BaseLibrary(Compilation compilation)
             return symbol;
 
         var name = KnownNames[kind];
-        var lookupResult = BaseNamespace.LookupMembers(name);
-        if (lookupResult is [] && BaseNamespace.LookupMembers("_Vm") is [NamespaceSymbol vmNs])
-            lookupResult = vmNs.LookupMembers(name);
+        var lookupResult = BaseNamespace.AllMembers.Where(s => s.Name == name).ToImmutableArray();
+        if (lookupResult is [] && BaseNamespace.AllMembers.Where(s => s.Name is "_Vm").ToImmutableArray() is [NamespaceSymbol vmNs])
+            lookupResult = vmNs.AllMembers.Where(s => s.Name == name).ToImmutableArray();
 
-        if (lookupResult is not [TypeSymbol single])
+        if (lookupResult is not [TypeSymbol type])
         {
             if (BaseNamespace is not MissingBaseNamespaceSymbol)
-                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(kind, lookupResult));
+                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(kind));
             _baseTypes[kind] = Error;
             return Error;
         }
 
-        symbol = single;
-        _baseTypes[kind] = symbol;
-        return symbol;
+        _baseTypes[kind] = type;
+        return type;
     }
 
 
@@ -275,7 +276,7 @@ public sealed class BaseLibrary(Compilation compilation)
             _ = Get(baseKind);
         _ = RangeInfo;
         _ = StringInfo;
-        
+
         diagnosticBag.AddRange(_diagnosticBag.Diagnostics);
     }
 }

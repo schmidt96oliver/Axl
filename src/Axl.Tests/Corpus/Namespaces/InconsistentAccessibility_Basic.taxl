@@ -2,25 +2,25 @@
 
 namespace Test;
 
-struct Private;          // Within: Test
+struct _Internal;          // Within: Test
 
-pub fun A1(): Private  //~error InconsistentAccessibility
-    = Private();
-fun A2(): Private
-    = Private();
+pub fun A1(): _Internal  //~error InconsistentAccessibility
+    = _Internal();
+fun _A2(): _Internal
+    = _Internal();
     
 pub struct B
 {
-    pub Field1: Private;    //~error InconsistentAccessibility
+    pub Field1: _Internal;    //~error InconsistentAccessibility
     
-    // Private members are fine, because they are less accessible.
-    Field2: Private;
-    fun PrivateFun(): Private
-        = Private();
+    // Internal members are fine, because they are less accessible.
+    _Field2: _Internal;
+    fun _InternalFun(): _Internal
+        = _Internal();
 }
 
-struct C
+struct _C
 {
     // Fine, it has same accessibility
-    pub Field: Private;
+    pub Field: _Internal;
 }

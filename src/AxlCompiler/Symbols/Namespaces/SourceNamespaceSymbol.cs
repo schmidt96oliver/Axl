@@ -22,23 +22,24 @@ public sealed class SourceNamespaceSymbol(
     private bool _isBindingMembers = false;
 
     private ImmutableArray<LazyUsingsScope> _scopes;
-    
+
     public NamespaceDeclaration Declaration { get; } = declaration;
 
     /// <inheritdoc />
-    public override ImmutableArray<SyntaxNode> DeclaringSyntax => [.. Declaration.SyntaxTrees.Select(tree => tree.FileSyntax)];
+    public override ImmutableArray<SyntaxNode> DeclaringSyntax =>
+        [.. Declaration.SyntaxTrees.Select(tree => tree.FileSyntax)];
 
     /// <inheritdoc />
     public override ImmutableArray<Token> NameSyntax => [.. Declaration.NameTokens];
-    
+
     /// <summary>
-    /// A source declared namespace is nameable, only if
-    /// it is not the root.
+    ///     A source declared namespace is nameable, only if
+    ///     it is not the root.
     /// </summary>
     public override bool CanBeReferencedByName => !IsRoot;
-    
 
-    public override ImmutableArray<Symbol> Members
+
+    public override ImmutableArray<Symbol> AllMembers
     {
         get
         {
@@ -49,16 +50,16 @@ public sealed class SourceNamespaceSymbol(
             _isBindingMembers = true;
 
             // Global scope already sees root namespace.
-            var binder = new Binder(Owner is null 
-                    ? enclosingScope.WithOwner(this) 
+            var binder = new Binder(Owner is null
+                    ? enclosingScope.WithOwner(this)
                     : new MemberScope(enclosingScope, this),
                 _sideEffects);
-            
+
             // Binding namespace files produces the usings scopes of
             // that file, which is lazy and must be completed by this
             // symbol.
             var scopes = ImmutableArray.CreateBuilder<LazyUsingsScope>();
-            
+
             field =
             [
                 .. Declaration.MemberRoots.SelectMany(memberRoot => BindNamespaceFile(memberRoot)),
@@ -86,13 +87,13 @@ public sealed class SourceNamespaceSymbol(
 
     public override void Complete(BinderSideEffects sideEffects)
     {
-        foreach (var member in Members)
+        foreach (var member in AllMembers)
             member.Complete(sideEffects);
-        
+
         Debug.Assert(!_scopes.IsDefault);
         foreach (var scope in _scopes)
             scope.Complete(sideEffects);
-        
+
         sideEffects.MergeWith(_sideEffects);
     }
 }

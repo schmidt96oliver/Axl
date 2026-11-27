@@ -27,8 +27,6 @@ public sealed class ConstSymbol : Symbol
     /// <inheritdoc />
     public override bool CanBeReferencedByName => Definition.CanBeReferencedByName;
 
-    public override bool IsPublic => Definition.IsPublic;
-
     /// <inheritdoc />
     public override bool IsConcrete => Owner.IsConcrete && Type.IsConcrete;
 

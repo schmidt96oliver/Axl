@@ -1,12 +1,12 @@
 namespace Base;
 
-pub struct Range
+struct Range
 {
-    pub Start: I32;
+    Start: I32;
 
     // End is exclusive.
-    pub End: I32;
+    End: I32;
 
-    pub fun ToString(): String
+    fun ToString(): String
         = "{Start}..{End}";
 }

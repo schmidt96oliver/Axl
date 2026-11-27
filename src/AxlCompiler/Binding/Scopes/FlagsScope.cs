@@ -7,6 +7,8 @@ public sealed class FlagsScope(Scope enclosingScope, BindingFlags flags)
     : Scope(enclosingScope, flags: flags)
 {
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> MakeVisibleSymbols()
-        => [];
+    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    {
+        return [];
+    }
 }

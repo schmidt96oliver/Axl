@@ -35,7 +35,7 @@ public sealed class TaxlProject : IProject
         var sourceText = SourceText.From(text, uri.GetFileSystemPath());
         var testFile = TestFile.From(sourceText);
         var compilation = Compilation
-            .From(testFile.Fragments.Select(f => f.SourceText))
+            .From(testFile)
             .With(ProjectStore.BaseLibraryProject.Compilation);
         return new TaxlProject(uri, testFile, compilation);
     }
@@ -63,7 +63,7 @@ public sealed class TaxlProject : IProject
         var testFile = TestFile.From(SourceText.From(text, uri.GetFileSystemPath()));
         TestFile = testFile;
         Compilation = Compilation
-            .From(testFile.Fragments.Select(f => f.SourceText))
+            .From(testFile)
             .With(ProjectStore.BaseLibraryProject.Compilation);
         Updated?.Invoke(new UpdatedEvent(oldCompilation, Compilation));
     }

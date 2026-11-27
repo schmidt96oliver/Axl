@@ -128,7 +128,6 @@ public sealed partial class SemanticModelTests
                 Range (struct Base.Range)
                 String (struct Base.String)
                 Io (namespace Base.Io)
-                _Vm (namespace Base._Vm)
                 """);
 
 

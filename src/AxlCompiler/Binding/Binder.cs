@@ -17,13 +17,13 @@ namespace AxlCompiler.Binding;
 public enum TypeUsage
 {
     /// <summary>
-    /// The type will not be visible outside the current owner.
+    ///     The type will not be visible outside the current owner.
     /// </summary>
     Local,
-    
+
     /// <summary>
-    /// The type will be visible outside the current owner, so
-    /// the type must at least be as visible as owner.
+    ///     The type will be visible outside the current owner, so
+    ///     the type must at least be as visible as owner.
     /// </summary>
     Signature
 }
@@ -32,29 +32,29 @@ public enum TypeUsage
 public enum ValueUsage
 {
     /// <summary>
-    /// The value will not be used.
+    ///     The value will not be used.
     /// </summary>
     None = 0,
-    
+
     /// <summary>
-    /// Value will be read as a value.
+    ///     Value will be read as a value.
     /// </summary>
     Read = 1 << 1,
 
     /// <summary>
-    /// Value will be assigned to.
+    ///     Value will be assigned to.
     /// </summary>
     Assign = 1 << 2,
 
     /// <summary>
-    /// Value will be passed through "mut" to a mut fun parameter.
+    ///     Value will be passed through "mut" to a mut fun parameter.
     /// </summary>
     PassAsMut = 1 << 3,
 
     /// <summary>
-    /// Value will be returned from a mut-returning fun.
+    ///     Value will be returned from a mut-returning fun.
     /// </summary>
-    ReturnAsMut = 1 << 4,
+    ReturnAsMut = 1 << 4
 }
 
 public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
@@ -62,50 +62,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     public Scope Scope { get; } = scope;
     public BinderSideEffects SideEffects { get; } = sideEffects;
 
-    #region Comfort Stuff
-
-    private TypeSymbol Bool => Scope.Compilation.BaseLibrary.Bool;
-    
-    private TypeSymbol I32 => Scope.Compilation.BaseLibrary.I32;
-    
-    private TypeSymbol String => Scope.Compilation.BaseLibrary.String;
-    
-    private TypeSymbol Unit => Scope.Compilation.BaseLibrary.Unit;
-
-    private ErrorTypeSymbol ErrorType => Scope.Compilation.BaseLibrary.Error;
-    
-    private TypeSymbol NeverType => Scope.Compilation.BaseLibrary.Never;
-    
-    
-    public Binder WithSideEffects(BinderSideEffects sideEffects)
-        => new(Scope, sideEffects);
-
-    public Binder WithScope(Scope scope)
-        => new(scope, SideEffects);
-    
-    public Binder EnterFunSignature(FunSymbol fun)
-        => WithScope(Scope.WithOwner(fun));
-
-    public Binder EnterFunBody()
-    {
-        Guard.IsState(Scope.Owner is FunSymbol);
-        return WithScope(new FunBodyScope(Scope));
-    }
-
-    public Binder EnterBlock()
-        => WithScope(new BlockScope(Scope));
-
-    public Binder WithAdditionalFlags(BindingFlags flags)
-        => WithScope(new FlagsScope(Scope, Scope.Flags | flags));
-    
-    #endregion
-
 
     private bool IsAssignableTo(TypeSymbol source, TypeSymbol target)
     {
         // Errors are silent
         if (source is ErrorTypeSymbol || target is ErrorTypeSymbol) return true;
-        
+
         // Never assigns to anything
         if (source == NeverType) return true;
 
@@ -117,25 +79,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (!IsAssignableTo(value.Type, expected))
         {
             SideEffects.ReportError(new Diagnostic.TypeMismatch(
-                Value: value,
-                Expected: expected));
+                value,
+                expected));
             return false;
         }
 
         return true;
     }
-    
-    private bool CheckAccessibility(Symbol symbol, SyntaxNode syntax)
-    {
-        if (!Scope.IsAccessible(symbol))
-        {
-            SideEffects.ReportError(new Diagnostic.NotAccessible([symbol], syntax));
-            return false;
-        }
-
-        return true;
-    }
-
 
     private BoundError BindError(SyntaxNode syntax, Diagnostic.Error? error)
     {
@@ -143,29 +93,301 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundError(ErrorType, syntax);
     }
 
-    
+
+    private BoundNode BindExpr(ExprSyntax syntax, LookupOptions lookupOptions)
+    {
+        var node = syntax switch
+        {
+            MemberAccessExprSyntax memberAccessExprSyntax => BindMemberAccess(memberAccessExprSyntax, lookupOptions),
+            NameRefSyntax nameRefSyntax => BindNameRef(nameRefSyntax, lookupOptions),
+            SelfSyntax selfSyntax => BindSelf(selfSyntax),
+            CallExprSyntax callExprSyntax => BindCall(callExprSyntax),
+            SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, lookupOptions),
+
+            // Strings and Literals
+            NumberLiteralSyntax numberLiteralSyntax => BindNumberLiteral(numberLiteralSyntax),
+            TrueLiteralSyntax => new BoundConstLiteral(true, Bool, syntax),
+            FalseLiteralSyntax => new BoundConstLiteral(false, Bool, syntax),
+            StringExprSyntax stringExprSyntax => BindString(stringExprSyntax),
+
+            // Operators
+            BinaryExprSyntax binaryExprSyntax => BindBinary(binaryExprSyntax),
+            UnaryExprSyntax unaryExprSyntax => BindUnary(unaryExprSyntax),
+
+            // Blocks and Control Flow
+            BlockExprSyntax blockExprSyntax => BindBlock(blockExprSyntax),
+            IfExprSyntax ifExprSyntax => BindIfExpr(ifExprSyntax),
+            GroupExprSyntax groupExprSyntax => BindGroup(groupExprSyntax),
+            BreakExprSyntax breakExprSyntax => BindBreakOrContinue(breakExprSyntax),
+            ContinueExprSyntax or BreakExprSyntax => BindBreakOrContinue(syntax),
+            ReturnExprSyntax returnExprSyntax => BindReturn(returnExprSyntax),
+
+            // Error
+            ErrorExprSyntax errorExprSyntax => new BoundError(ErrorType, errorExprSyntax)
+        };
+
+        SideEffects.ResolveBoundNode(node);
+        return node;
+    }
+
+    private BoundValue BindGroup(GroupExprSyntax groupExprSyntax)
+    {
+        var bound = BindValue(groupExprSyntax.Inner, ValueUsage.Read);
+        SideEffects.ResolveBoundNode(bound, groupExprSyntax);
+        return bound;
+    }
+
+    public BoundValue BindValue(ExprSyntax syntax, ValueUsage usage)
+    {
+        var bound = BindExpr(syntax, LookupOptions.Any);
+        bound = ReplaceBoundValueOrTypeRef(bound, null);
+
+        if (bound is not BoundValue value)
+            return BindError(syntax, new Diagnostic.NotAValue(bound));
+
+        if (value is BoundError)
+            return value;
+
+        if (!CheckValueUsage(value, usage))
+            return new BoundError(ErrorType, syntax);
+
+        return value;
+    }
+
+    private bool CheckValueUsage(BoundValue value, ValueUsage usage)
+    {
+        if ((usage & ValueUsage.Assign) != 0 && value.PlaceKind is not PlaceKind.MutPlace)
+        {
+            SideEffects.ReportError(new Diagnostic.CannotAssign(value));
+            return false;
+        }
+
+        if ((usage & ValueUsage.PassAsMut) != 0 && value.PlaceKind is not PlaceKind.MutPlace)
+        {
+            // + BindCall will do an exclusivity check on the arguments.
+            SideEffects.ReportError(new Diagnostic.CannotPassAsMut(value));
+            return false;
+        }
+
+        if ((usage & ValueUsage.ReturnAsMut) != 0)
+        {
+            if (value.PlaceKind is not PlaceKind.MutPlace)
+            {
+                SideEffects.ReportError(new Diagnostic.CannotReturnAsMut(value));
+                return false;
+            }
+
+            if (!CanMutReturnValueEscape(value))
+            {
+                SideEffects.ReportError(new Diagnostic.MutReturnEscapesScope(value));
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool CanMutReturnValueEscape(BoundValue root)
+    {
+        // Stay silent on errors.
+        if (root is BoundError)
+            return true;
+
+        // If the place is reached through a reference type, it may
+        // escape, because memory management will keep it alive.
+        // So even fields of reference typed locals may escape.
+        // The local or the field itself must not escape though, because it will
+        // not be kept alive.
+        if (root.PlacePath.Length > 1 && root.PlacePath[..^1].Any(v => v.Type.IsReferenceType))
+            return true;
+
+        // The place is only reached through value types, so what can escape is:
+        //    - Parameters
+        //    - mut return values of calls, where every argument (including receiver) can escape.
+        return root.PlaceRoot switch
+        {
+            BoundLocal
+            {
+                Local: ParameterSymbol { IsMut: true }
+            } => true, // Includes mut self, since that is a parameter
+            BoundCall { IsMutReturn: true } call => call.ReceiverAndArguments
+                .Where(arg => arg.IsMut)
+                .All(arg => CanMutReturnValueEscape(arg.Value)),
+
+            _ => false
+        };
+    }
+
+    public BoundTypeRef BindType(ExprSyntax syntax, TypeUsage usage)
+    {
+        var bound = BindExpr(syntax, LookupOptions.OnlyType);
+        if (bound is BoundUnspecializedTypeRef unspecializedTypeRef)
+        {
+            SideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax));
+            return new BoundTypeRef(ErrorType, [], syntax);
+        }
+
+        var typeRef = bound as BoundTypeRef;
+        if (bound is BoundValueOrTypeRef valueOrType)
+            typeRef = valueOrType.AsTypeRef;
+
+        if (typeRef is null)
+        {
+            if (bound is not BoundError)
+            {
+                // Only values land here, because normal name and member lookups
+                // check the lookup options and return an error.
+                SideEffects.ReportError(new Diagnostic.NotAType([], syntax));
+            }
+
+            return new BoundTypeRef(ErrorType, [], syntax);
+        }
+
+        if (!CheckTypeUsage(typeRef, usage))
+            return new BoundTypeRef(ErrorType, [], syntax);
+
+        return typeRef;
+    }
+
+    private bool CheckTypeUsage(BoundTypeRef typeRef, TypeUsage usage)
+    {
+        if (usage is TypeUsage.Local)
+            return true;
+
+        // If this symbol is public, it cannot show something internal from
+        // its signature.
+
+        if (Scope.Owner.IsInternal || Scope.Compilation.CanSeeInternals)
+            return true;
+
+        return CheckRecursive(typeRef);
+
+        bool CheckRecursive(BoundTypeRef currentRef)
+        {
+            if (currentRef.Type.IsInternal)
+            {
+                SideEffects.DiagnosticBag.ReportError(
+                    new Diagnostic.InconsistentAccessibility(currentRef, Scope.Owner));
+                return false;
+            }
+
+            return currentRef.TypeArguments.All(CheckRecursive);
+        }
+    }
+
+    #region Subscripts
+
+    private BoundNode BindSubscript(SubscriptExprSyntax syntax, LookupOptions lookupOptions)
+    {
+        var left = BindExpr(syntax.Left, lookupOptions);
+        var typeArgs = syntax.ArgList.Arguments
+            .Select(arg => BindType(arg, TypeUsage.Local))
+            .ToImmutableArray();
+
+        if (left is BoundError)
+            return new BoundError(ErrorType, syntax);
+
+        switch (left)
+        {
+            case BoundFunGroup { HasTypeArguments: false } funGroup:
+                return funGroup.WithTypeArguments(typeArgs, syntax);
+
+            case BoundUnspecializedTypeRef unspecializedTypeRef:
+            {
+                if (typeArgs.Any(a => a.Type is ErrorTypeSymbol))
+                {
+                    return new BoundLookupError([unspecializedTypeRef.Type],
+                        ErrorType, syntax);
+                }
+
+                if (unspecializedTypeRef.Type.TypeParameters.Length != typeArgs.Length)
+                {
+                    SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
+                        unspecializedTypeRef.Type, typeArgs.Length, syntax));
+                    return new BoundLookupError([unspecializedTypeRef.Type],
+                        ErrorType, syntax);
+                }
+
+                var specializedType = unspecializedTypeRef.Type.Specialize([.. typeArgs.Select(a => a.Type)]);
+                return new BoundTypeRef(specializedType, typeArgs, syntax);
+            }
+
+            case BoundTypeRef { Type.TypeParameters.Length: 0 } nonGenericTypeRef:
+                return BindError(syntax, new Diagnostic.NotGeneric(nonGenericTypeRef.Type, syntax));
+
+            default:
+                return BindError(syntax, new Diagnostic.SubscriptNotAllowed(syntax));
+        }
+    }
+
+    #endregion
+
+    #region Comfort Stuff
+
+    private TypeSymbol Bool => Scope.Compilation.BaseLibrary.Bool;
+
+    private TypeSymbol I32 => Scope.Compilation.BaseLibrary.I32;
+
+    private TypeSymbol String => Scope.Compilation.BaseLibrary.String;
+
+    private TypeSymbol Unit => Scope.Compilation.BaseLibrary.Unit;
+
+    private ErrorTypeSymbol ErrorType => Scope.Compilation.BaseLibrary.Error;
+
+    private TypeSymbol NeverType => Scope.Compilation.BaseLibrary.Never;
+
+
+    public Binder WithSideEffects(BinderSideEffects sideEffects)
+    {
+        return new Binder(Scope, sideEffects);
+    }
+
+    public Binder WithScope(Scope scope)
+    {
+        return new Binder(scope, SideEffects);
+    }
+
+    public Binder EnterFunSignature(FunSymbol fun)
+    {
+        return WithScope(Scope.WithOwner(fun));
+    }
+
+    public Binder EnterFunBody()
+    {
+        Guard.IsState(Scope.Owner is FunSymbol);
+        return WithScope(new FunBodyScope(Scope));
+    }
+
+    public Binder EnterBlock()
+    {
+        return WithScope(new BlockScope(Scope));
+    }
+
+    public Binder WithAdditionalFlags(BindingFlags flags)
+    {
+        return WithScope(new FlagsScope(Scope, Scope.Flags | flags));
+    }
+
+    #endregion
+
+
     #region Lookup
 
-    
-    
     private LookupViability GetViability(Symbol symbol, LookupOptions options)
     {
-        if (!Scope.IsAccessible(symbol)) 
-            return LookupViability.NotAccessible;
-
         return options switch
         {
             LookupOptions.Any => LookupViability.Viable,
 
-            LookupOptions.OnlyType 
+            LookupOptions.OnlyType
                 => symbol is TypeSymbol ? LookupViability.Viable : LookupViability.WrongKind,
-            LookupOptions.OnlyNamespace 
+            LookupOptions.OnlyNamespace
                 => symbol is NamespaceSymbol ? LookupViability.Viable : LookupViability.WrongKind,
             LookupOptions.OnlyTypeOrNamespace
                 => symbol is TypeSymbol or NamespaceSymbol ? LookupViability.Viable : LookupViability.WrongKind,
-            
-            LookupOptions.OnlyCallable 
-                => symbol is TypeSymbol or FunSymbol ? LookupViability.Viable : LookupViability.WrongKind,
+
+            LookupOptions.OnlyCallable
+                => symbol is TypeSymbol or FunSymbol ? LookupViability.Viable : LookupViability.WrongKind
         };
     }
 
@@ -198,7 +420,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         for (var scope = Scope; scope != null; scope = scope.EnclosingScope)
         {
             var byName = scope.VisibleSymbols.Where(s => s.Name is not "").GroupBy(s => s.Name);
-            
+
             foreach (var grp in byName)
             {
                 if (!lookupByName.TryGetValue(grp.Key, out var result))
@@ -206,9 +428,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                     result = new LookupResult(options);
                     lookupByName.Add(grp.Key, result);
                 }
+
                 if (result.Viability is LookupViability.Viable)
                     continue;
-                
+
                 var here = new LookupResult(options);
                 foreach (var s in grp)
                     here.MergeSingle(s, GetViability(s, options));
@@ -224,29 +447,34 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         var result = new LookupResult(options);
 
-        foreach (var s in parent.LookupMembers(name))
+        foreach (var s in parent.LookupMembers(name, Scope.Compilation))
             result.MergeSingle(s, GetViability(s, options));
 
         return result;
     }
-    
+
     #endregion
-    
-    
+
+
     #region Namespaces and Scripts
 
     public static NamespaceSymbol BindRootNamespace(Compilation compilation)
     {
-        var decl = GetRootNamespaceDeclaration([.. compilation.SyntaxTrees.Where(tree =>
-            tree.FileSyntax.NamespaceDecl is not null)]);
-        return new SourceNamespaceSymbol(compilation, decl, owner: null, compilation.GlobalScope, isRoot: true);
+        var decl = GetRootNamespaceDeclaration([
+            .. compilation.SyntaxTrees.Where(tree =>
+                tree.FileSyntax.NamespaceDecl is not null)
+        ]);
+        return new SourceNamespaceSymbol(compilation, decl, null, compilation.GlobalScope, true);
     }
 
-    public static ImmutableArray<ScriptSymbol> BindScripts(Compilation compilation) =>
-    [
-        .. compilation.SyntaxTrees.Where(tree => tree.FileSyntax.NamespaceDecl is null)
-            .Select(tree => new ScriptSymbol(tree, compilation.GlobalScope))
-    ];
+    public static ImmutableArray<ScriptSymbol> BindScripts(Compilation compilation)
+    {
+        return
+        [
+            .. compilation.SyntaxTrees.Where(tree => tree.FileSyntax.NamespaceDecl is null)
+                .Select(tree => new ScriptSymbol(tree, compilation.GlobalScope))
+        ];
+    }
 
     private static NamespaceDeclaration GetRootNamespaceDeclaration(ImmutableArray<SyntaxTree> trees)
     {
@@ -260,31 +488,31 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             // Namespace names have multiple parts "A.B.C" and each part needs
             // to declare a new namespace. "A" and "A.B" are seen as declared
             // inside this file too.
-            
+
             var decl = rootNamespaceDeclaration;
             foreach (var namePart in syntax.Name.Parts)
             {
                 // For an empty name, always insert a new namespace,
                 // don't group them together.
                 var name = namePart.Text.ToString();
-                
+
                 var child = decl.TryGetChild(name);
                 if (child is null || name is "")
                     child = decl.AddChild(name);
                 child.AddSyntaxRef(tree, namePart);
-                
+
                 decl = child;
             }
-            
+
             // Only the rightmost namespace gets the members declared in this file.
-            
+
             decl.AddMemberRoot(tree.FileSyntax);
         }
 
         return rootNamespaceDeclaration.ToNamespaceDeclaration();
     }
 
-    
+
     public BoundBlock BindScriptBody(FileSyntax syntax)
     {
         var inBlockBinder = EnterBlock();
@@ -292,7 +520,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var stmts = inBlockBinder.BindStmts([.. syntax.SyntaxNodes()]);
         return new BoundBlock(stmts, Unit, syntax);
     }
-    
+
     public ImmutableArray<Symbol> BindScriptMembers(FileSyntax syntax, out LazyUsingsScope usingsScope)
     {
         usingsScope = new LazyUsingsScope(Scope, [.. syntax.UsingDirectives]);
@@ -302,7 +530,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         [
             .. syntax.Children.OfType<StructOrClassDeclSyntax>().Select(usingsBinder.BindStructOrClassDeclaration),
             .. syntax.Children.OfType<FunDeclSyntax>().Select(usingsBinder.BindSourceFunDeclaration),
-            .. syntax.Children.OfType<ConstDeclSyntax>().Select(usingsBinder.BindConstDeclaration),
+            .. syntax.Children.OfType<ConstDeclSyntax>().Select(usingsBinder.BindConstDeclaration)
         ];
     }
 
@@ -310,16 +538,16 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         if (Scope.Owner.Owner is null &&
             Scope.Compilation.ReferencedCompilations.Any(c =>
-                c.RootNamespace.LookupMembers(declaration.Name).Length > 0))
+                c.RootNamespace.LookupMembers(declaration.Name, Scope.Compilation).Length > 0))
         {
             // The namespace is being declared on global or root namespace
             // but is already declared in a referenced compilation.
             SideEffects.ReportError(new Diagnostic.NamespaceAlreadyDeclared(declaration));
         }
 
-        return new SourceNamespaceSymbol(Scope.Compilation, declaration, Scope.Owner, Scope, isRoot: false);
+        return new SourceNamespaceSymbol(Scope.Compilation, declaration, Scope.Owner, Scope, false);
     }
-    
+
     public ImmutableArray<Symbol> BindNamespaceFile(FileSyntax memberRoot, out LazyUsingsScope usingsScope)
     {
         // In a namespace file, the first declaration must be the namespace
@@ -331,11 +559,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // We cannot complete it here, because it might look up inside this namespace's members.
         usingsScope = new LazyUsingsScope(Scope, [.. memberRoot.UsingDirectives]);
         var usingsBinder = WithScope(usingsScope);
-        
+
         // Declarations
         var symbols = ImmutableArray.CreateBuilder<Symbol>();
         foreach (var node in memberRoot.SyntaxNodes())
-        {
             switch (node)
             {
                 case FunDeclSyntax funDecl:
@@ -345,7 +572,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 case StructOrClassDeclSyntax structDecl:
                     symbols.Add(usingsBinder.BindStructOrClassDeclaration(structDecl));
                     break;
-                
+
                 case ConstDeclSyntax constDecl:
                     symbols.Add(usingsBinder.BindConstDeclaration(constDecl));
                     break;
@@ -361,7 +588,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                     SideEffects.ReportError(new Diagnostic.UnsupportedFeature(node));
                     break;
             }
-        }
 
         return symbols.DrainToImmutable();
     }
@@ -377,6 +603,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 // name and member lookup checks the lookup options.
                 SideEffects.ReportError(new Diagnostic.NotANamespace([], syntax));
             }
+
             return null;
         }
 
@@ -403,16 +630,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         return namespaces.DrainToImmutable();
     }
-    
-    
+
     #endregion
-    
+
     #region Declarations
-    
+
     public FunSymbol BindSourceFunDeclaration(FunDeclSyntax syntax)
     {
         Debug.Assert(Scope.Owner is TypeSymbol or NamespaceSymbol);
-        
+
         var annotations = syntax.Annotations.Select(BindAnnotation);
         BoundAnnotation? intrinsicAnnotation = null;
         foreach (var annotation in annotations)
@@ -424,7 +650,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 SideEffects.ReportError(new Diagnostic.InvalidFunAnnotation(annotation));
         }
 
-        var isPublic = syntax.PubKw is not null;
         var role = SyntaxFacts.IsDeclarableOperator(syntax.Name.Token.Kind)
             ? FunRole.Operator
             : FunRole.None;
@@ -432,7 +657,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (role is FunRole.Operator && Scope.OwnerAsType is null)
             SideEffects.ReportError(new Diagnostic.OperatorOutsideType(syntax.Name));
 
-        var funSymbol = new SourceFunDefinition(syntax, Scope, role, isPublic, intrinsicAnnotation).Identity;
+        var funSymbol = new SourceFunDefinition(syntax, Scope, role, intrinsicAnnotation).Identity;
 
         return funSymbol;
     }
@@ -447,17 +672,18 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SideEffects.ReportError(new Diagnostic.OperatorCannotBeStatic(fun.Name, syntax.StaticKw));
             isStatic = false;
         }
-        
-        var type = isStatic ? null : (fun.Owner as TypeSymbol);
+
+        var type = isStatic ? null : fun.Owner as TypeSymbol;
         isStatic = type is null;
-        
+
         var isMut = syntax.MutKw is not null;
-        
+
         if (syntax.MutKw is not null && fun.Role is FunRole.Operator)
         {
             SideEffects.ReportError(new Diagnostic.OperatorCannotBeMut(fun.Name, syntax.MutKw));
             isMut = false;
         }
+
         if (syntax.MutKw is not null && fun.Owner is NamedTypeSymbol { Definition: not StructDefinition })
         {
             SideEffects.ReportError(new Diagnostic.ClassFunCannotBeMut(syntax.MutKw, fun.Name));
@@ -468,12 +694,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SideEffects.ReportError(new Diagnostic.StaticFunCannotBeMut(syntax.MutKw, fun.Name));
             isMut = false;
         }
-        
+
         return type is not null
-            ? new ParameterDefinition(Names.Self, owner: fun.Identity, type, isMut, isSelf: true).Identity
+            ? new ParameterDefinition(Names.Self, fun.Identity, type, isMut, true).Identity
             : null;
     }
-    
+
     public TypeSymbol BindStructOrClassDeclaration(StructOrClassDeclSyntax syntax)
     {
         // Primitive annotation
@@ -491,17 +717,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var fullName = $"{Scope.Owner.FullName}.{syntax.Name.Text}{syntax.TypeParameterList?.Text.ToString() ?? ""}";
         if (isPrimitive && !BaseLibrary.KnownPrimitives.Contains(fullName))
             SideEffects.ReportError(new Diagnostic.UnknownPrimitive(syntax, fullName));
-        
-        var isPublic = syntax.PubKw is not null;
+
         if (syntax.PubKw is not null && Scope.Owner is ScriptSymbol)
-        {
             SideEffects.ReportError(new Diagnostic.InvalidScriptTypeModifier(syntax.PubKw));
-            isPublic = false;
-        }
 
         return syntax.StructOrClassKw.Kind is TokenKind.ClassKw
-            ? new ClassDefinition(syntax, enclosingScope: Scope, isPublic, isPrimitive).Identity
-            : new StructDefinition(syntax, enclosingScope: Scope, isPublic, isPrimitive).Identity;
+            ? new ClassDefinition(syntax, Scope, isPrimitive).Identity
+            : new StructDefinition(syntax, Scope, isPrimitive).Identity;
     }
 
     public FieldSymbol BindFieldDeclaration(FieldDeclSyntax syntax)
@@ -509,10 +731,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (Scope.Owner is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
             throw new InvalidOperationException("Can only bind fields inside structs/classes.");
         var typeOwner = (TypeSymbol)Scope.Owner;
-        
+
         if (typeOwner.IsPrimitive)
             SideEffects.ReportError(new Diagnostic.FieldDeclarationOnPrimitive(syntax, typeOwner));
-        
+
         return new FieldDefinition(syntax, Scope, typeOwner).Identity;
     }
 
@@ -521,10 +743,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // Reject annotations
         var annotations = constDecl.Annotations.Select(BindAnnotation);
         foreach (var annotation in annotations)
-        {
             if (annotation is not null)
                 SideEffects.ReportError(new Diagnostic.InvalidConstAnnotation(annotation));
-        }
 
         return new ConstDefinition(constDecl, Scope, Scope.Owner).Identity;
     }
@@ -548,12 +768,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (Enum.TryParse(syntax.NameRef.Text, out AnnotationKind kind))
             return new BoundAnnotation(kind, syntax);
-        
+
         SideEffects.ReportError(new Diagnostic.UnknownAnnotation(syntax));
         return null;
     }
-    
-    
+
+
     public void CheckDuplicateDeclarations(ImmutableArray<Symbol> declared)
     {
         var symbolsByName = declared
@@ -563,7 +783,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             .ToImmutableArray();
 
         foreach (var duplicateArray in symbolsByName.Where(duplicates => duplicates.Length > 1))
-        {
             if (duplicateArray.All(s => s is FunSymbol))
             {
                 // Funs can still be declared with differing arity.
@@ -574,13 +793,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 foreach (var sameArityGroup in withSameArity)
                     SideEffects.ReportError(new Diagnostic.DuplicateFunDeclarations(sameArityGroup));
             }
-            
+
             // Anything mixed-type is an error
-            else 
-            {
+            else
                 SideEffects.ReportError(new Diagnostic.AlreadyDeclared(duplicateArray));
-            }
-        }
     }
 
     public void CheckRecursiveStructLayout(NamedTypeSymbol symbol)
@@ -588,9 +804,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (symbol.LayoutGraphNode.TryGetCyclicPath() is { } cyclePath)
             SideEffects.ReportError(new Diagnostic.RecursiveStructLayout(symbol, cyclePath));
     }
-    
+
     #endregion
-    
+
     #region Fun Signature/Body
 
     public BoundBlock BindSourceFunBody(FunBodySyntax syntax)
@@ -611,7 +827,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (syntax.IsExpressionBodied)
         {
             var value = bodyBinder.BindReturnValue(syntax.Expr, syntax.MutKw);
-            return new BoundBlock([new BoundReturn(value, isMut: syntax.MutKw is not null, NeverType)], Unit);
+            return new BoundBlock([new BoundReturn(value, syntax.MutKw is not null, NeverType)], Unit);
         }
 
         // --- Block body
@@ -626,7 +842,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (syntax.IsExpressionBodied || syntax.Expr is not null)
             SideEffects.DiagnosticBag.ReportError(new Diagnostic.IntrinsicFunWithBody(fun, syntax));
-        
+
         if (!BaseLibrary.KnownIntrinsics.TryGetValue(fun.FullName, out var intrinsic))
         {
             SideEffects.DiagnosticBag.ReportError(new Diagnostic.UnknownIntrinsic(fun));
@@ -635,14 +851,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         return intrinsic;
     }
-    
+
     public (TypeSymbol Type, bool IsMut) BindFunReturnType(ReturnTypeAnnotationSyntax? returnTypeAnnotation)
     {
         return returnTypeAnnotation is not null
-            ? (BindType(returnTypeAnnotation.TypeExpr, TypeUsage.Signature).Type, returnTypeAnnotation.MutKw is not null)
+            ? (BindType(returnTypeAnnotation.TypeExpr, TypeUsage.Signature).Type,
+                returnTypeAnnotation.MutKw is not null)
             : (Unit, false);
     }
-    
+
     public ImmutableArray<ParameterSymbol> BindParameters(ParamListSyntax syntax)
     {
         var parameters = syntax.Parameters
@@ -671,9 +888,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new ParameterDefinition(syntax.Name.Identifier,
             Scope.OwnerAsFun!,
             type,
-            isMut: syntax.MutKw is not null,
-            isSelf: false,
-            declarationSyntax: syntax).Identity;
+            syntax.MutKw is not null,
+            false,
+            syntax).Identity;
     }
 
     public ImmutableArray<TypeParameterSymbol> BindTypeParameters(TypeParamListSyntax syntax)
@@ -683,7 +900,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SideEffects.ReportError(new Diagnostic.OperatorCannotDeclareTypeParameters(
                 Scope.OwnerAsFun.Name, syntax));
         }
-        
+
         var typeParameters = syntax.TypeParameters
             .Select(BindTypeParameter)
             .ToImmutableArray();
@@ -702,9 +919,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // (c) hide a visible type (lint)
         // Only one of those should be reported.
         if (symbol.Name == Scope.Owner.Name)
-        {
             SideEffects.ReportError(new Diagnostic.TypeParameterHasOwnerName(symbol, Scope.Owner));
-        }
         else if (symbol.Name is not "" &&
                  Scope.Owner.Owners()
                      .SelectMany(s => s switch
@@ -714,14 +929,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                          _ => []
                      })
                      .FirstOrDefault() is { } hiddenTypeParameter)
-        {
             SideEffects.ReportError(new Diagnostic.TypeParametersHideOuterTypeParameter(syntax, hiddenTypeParameter));
-        }
         else if (symbol.Name is not "" && LookupName(symbol.Name, LookupOptions.OnlyType) is
                      { Viability: LookupViability.Viable, Symbols: [TypeSymbol hiddenType, ..] })
-        {
             SideEffects.ReportLint(new Diagnostic.TypeParameterHidesType(symbol, hiddenType));
-        }
 
         return symbol;
     }
@@ -731,7 +942,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // Be silent, if the operator is not declared on a type.
         if (Scope.Owner.Owner is not TypeSymbol)
             return;
-        
+
         var opToken = funSymbol.DeclarationSyntax.Name.Token;
         var isUnary = SyntaxFacts.IsUnaryOperator(opToken.Kind);
         var isBinary = SyntaxFacts.IsBinaryOperator(opToken.Kind);
@@ -747,16 +958,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // Comparison operators must return bool
         if (SyntaxFacts.IsComparisonOperator(opToken.Kind) &&
             funSymbol.ReturnType != Bool && funSymbol.ReturnType is not ErrorTypeSymbol)
-        {
             SideEffects.ReportError(new Diagnostic.WrongOperatorReturnType(funSymbol, Bool));
-        }
-        
+
         // Parameters and return type cannot be `mut`
         foreach (var mutParam in funSymbol.Parameters.Where(p => p.IsMut))
-        {
             SideEffects.ReportError(new Diagnostic.OperatorParameterCannotBeMut(funSymbol.Name,
                 mutParam.DeclarationSyntax!.MutKw!));
-        }
 
         if (funSymbol.IsReturnMut)
         {
@@ -766,7 +973,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
     #endregion
-    
+
     #region Stmts
 
     private BoundStmt BindStmt(StmtSyntax syntax)
@@ -776,7 +983,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             VarDeclSyntax varDeclSyntax => BindVarDecl(varDeclSyntax),
             ExprStmtSyntax exprStmt => BindExprStmt(exprStmt.Expr),
             WhileStmtSyntax whileStmtSyntax => BindWhile(whileStmtSyntax),
-            ForStmtSyntax forStmtSyntax => BindForStmt(forStmtSyntax),
+            ForStmtSyntax forStmtSyntax => BindForStmt(forStmtSyntax)
         };
 
         if (syntax is not ExprStmtSyntax)
@@ -795,15 +1002,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         return BindValue(exprSyntax, ValueUsage.None);
     }
-    
+
     private BoundStmt BindVarDecl(VarDeclSyntax syntax)
     {
         var variableType = syntax.TypeAnnotation is not null
             ? BindType(syntax.TypeAnnotation, TypeUsage.Local).Type
             : null;
-        
+
         var boundInitializer = BindVarDeclInitializer(syntax);
-    
+
         if (variableType is null)
         {
             // Infer type
@@ -816,28 +1023,28 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         var variable = new VariableSymbol(
-            syntax.Name.Identifier, 
+            syntax.Name.Identifier,
             Scope.Owner,
-            kind: syntax.VarOrLetKwToken.Kind is TokenKind.LetKw ? VariableKind.Let : VariableKind.Var, 
+            syntax.VarOrLetKwToken.Kind is TokenKind.LetKw ? VariableKind.Let : VariableKind.Var,
             variableType,
             syntax);
-    
+
         return new BoundVarDecl(variable, boundInitializer, syntax);
     }
-    
+
     private BoundValue BindVarDeclInitializer(VarDeclSyntax syntax)
     {
         if (syntax.Initializer is null)
             return BindError(syntax, new Diagnostic.MissingInitializer(syntax));
-    
+
         return BindValue(syntax.Initializer, ValueUsage.Read);
     }
-    
+
     private BoundStmt BindWhile(WhileStmtSyntax syntax)
     {
         var condition = BindCondition(syntax.Condition);
         var body = WithAdditionalFlags(BindingFlags.InsideLoop).BindStmt(syntax.Body);
-        
+
         return new BoundWhile(condition, body, syntax);
     }
 
@@ -847,10 +1054,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var iterationItemType = CheckType(iterator, Scope.Compilation.BaseLibrary.Range)
             ? I32
             : ErrorType;
-        
+
         var iterationVariable = new IterationVariableSymbol(
             Scope.Owner,
-            type: iterationItemType,
+            iterationItemType,
             syntax);
 
         var loopBinder = WithAdditionalFlags(BindingFlags.InsideLoop);
@@ -860,190 +1067,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (Scope.Compilation.BaseLibrary.RangeInfo is not { } rangeInfo)
             return new BoundError(ErrorType, syntax);
-        
+
         return new BoundFor(iterationVariable, iterator, rangeInfo.StartField, rangeInfo.EndField, body, syntax);
     }
-    
+
     #endregion
 
-    
-    private BoundNode BindExpr(ExprSyntax syntax, LookupOptions lookupOptions)
-    {
-        var node = syntax switch
-        {
-            MemberAccessExprSyntax memberAccessExprSyntax => BindMemberAccess(memberAccessExprSyntax, lookupOptions),
-            NameRefSyntax nameRefSyntax => BindNameRef(nameRefSyntax, lookupOptions),
-            SelfSyntax selfSyntax => BindSelf(selfSyntax),
-            CallExprSyntax callExprSyntax => BindCall(callExprSyntax),
-            SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, lookupOptions),
-
-            // Strings and Literals
-            NumberLiteralSyntax numberLiteralSyntax => BindNumberLiteral(numberLiteralSyntax),
-            TrueLiteralSyntax => new BoundConstLiteral(value: true, type: Bool, syntax),
-            FalseLiteralSyntax => new BoundConstLiteral(value: false, type: Bool, syntax),
-            StringExprSyntax stringExprSyntax => BindString(stringExprSyntax),
-
-            // Operators
-            BinaryExprSyntax binaryExprSyntax => BindBinary(binaryExprSyntax),
-            UnaryExprSyntax unaryExprSyntax => BindUnary(unaryExprSyntax),
-
-            // Blocks and Control Flow
-            BlockExprSyntax blockExprSyntax => BindBlock(blockExprSyntax),
-            IfExprSyntax ifExprSyntax => BindIfExpr(ifExprSyntax),
-            GroupExprSyntax groupExprSyntax => BindGroup(groupExprSyntax),
-            BreakExprSyntax breakExprSyntax => BindBreakOrContinue(breakExprSyntax),
-            ContinueExprSyntax or BreakExprSyntax => BindBreakOrContinue(syntax),
-            ReturnExprSyntax returnExprSyntax => BindReturn(returnExprSyntax),
-
-            // Error
-            ErrorExprSyntax errorExprSyntax => new BoundError(ErrorType, errorExprSyntax),
-        };
-
-        SideEffects.ResolveBoundNode(node);
-        return node;
-    }
-
-    private BoundValue BindGroup(GroupExprSyntax groupExprSyntax)
-    {
-        var bound = BindValue(groupExprSyntax.Inner, ValueUsage.Read);
-        SideEffects.ResolveBoundNode(bound, groupExprSyntax);
-        return bound;
-    }
-
-    public BoundValue BindValue(ExprSyntax syntax, ValueUsage usage)
-    {
-        var bound = BindExpr(syntax, LookupOptions.Any);
-        bound = ReplaceBoundValueOrTypeRef(bound, null);
-
-        if (bound is not BoundValue value)
-            return BindError(syntax, new Diagnostic.NotAValue(bound));
-
-        if (value is BoundError)
-            return value;
-        
-        if (!CheckValueUsage(value, usage))
-            return new BoundError(ErrorType, syntax);
-
-        return value;
-    }
-
-    private bool CheckValueUsage(BoundValue value, ValueUsage usage)
-    {
-        if ((usage & ValueUsage.Assign) != 0 && value.PlaceKind is not PlaceKind.MutPlace)
-        {
-            SideEffects.ReportError(new Diagnostic.CannotAssign(value));
-            return false;
-        }
-
-        if ((usage & ValueUsage.PassAsMut) != 0 && value.PlaceKind is not PlaceKind.MutPlace)
-        {
-            // + BindCall will do an exclusivity check on the arguments.
-            SideEffects.ReportError(new Diagnostic.CannotPassAsMut(value));
-            return false;
-        }
-
-        if ((usage & ValueUsage.ReturnAsMut) != 0)
-        {
-            if (value.PlaceKind is not PlaceKind.MutPlace)
-            {
-                SideEffects.ReportError(new Diagnostic.CannotReturnAsMut(value));
-                return false;
-            }
-            
-            if (!CanMutReturnValueEscape(value))
-            {
-                SideEffects.ReportError(new Diagnostic.MutReturnEscapesScope(value));
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool CanMutReturnValueEscape(BoundValue root)
-    {
-        // Stay silent on errors.
-        if (root is BoundError)
-            return true;
-        
-        // If the place is reached through a reference type, it may
-        // escape, because memory management will keep it alive.
-        // So even fields of reference typed locals may escape.
-        // The local or the field itself must not escape though, because it will
-        // not be kept alive.
-        if (root.PlacePath.Length > 1 && root.PlacePath[..^1].Any(v => v.Type.IsReferenceType))
-            return true;
-        
-        // The place is only reached through value types, so what can escape is:
-        //    - Parameters
-        //    - mut return values of calls, where every argument (including receiver) can escape.
-        return root.PlaceRoot switch
-        {
-            BoundLocal
-            {
-                Local: ParameterSymbol { IsMut: true }
-            } => true, // Includes mut self, since that is a parameter
-            BoundCall { IsMutReturn: true } call => call.ReceiverAndArguments
-                .Where(arg => arg.IsMut)
-                .All(arg => CanMutReturnValueEscape(arg.Value)),
-            
-            _ => false,
-        };
-    }
-
-    public BoundTypeRef BindType(ExprSyntax syntax, TypeUsage usage)
-    {
-        var bound = BindExpr(syntax, LookupOptions.OnlyType);
-        if (bound is BoundUnspecializedTypeRef unspecializedTypeRef)
-        {
-            SideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax));
-            return new BoundTypeRef(ErrorType, [], syntax);
-        }
-        
-        var typeRef = bound as BoundTypeRef;
-        if (bound is BoundValueOrTypeRef valueOrType)
-            typeRef = valueOrType.AsTypeRef;
-        
-        if (typeRef is null)
-        {
-            if (bound is not BoundError)
-            {
-                // Only values land here, because normal name and member lookups
-                // check the lookup options and return an error.
-                SideEffects.ReportError(new Diagnostic.NotAType([], syntax));
-            }
-            return new BoundTypeRef(ErrorType, [], syntax);
-        }
-
-        if (!CheckTypeUsage(typeRef, usage))
-            return new BoundTypeRef(ErrorType, [], syntax);
-        
-        return typeRef;
-    }
-
-    private bool CheckTypeUsage(BoundTypeRef typeRef, TypeUsage usage)
-    {
-        if (usage is TypeUsage.Local)
-            return true;
-
-        // We must recurse into all type argument to check if they
-        // are accessible.
-        
-        var requiredAccessibility = Scope.Owner.AccessibleWithin;
-        return CheckRecursive(typeRef);
-        
-        bool CheckRecursive(BoundTypeRef currentRef)
-        {
-            if (!currentRef.Type.IsAccessibleFrom(requiredAccessibility))
-            {
-                SideEffects.DiagnosticBag.ReportError(new Diagnostic.InconsistentAccessibility(currentRef, Scope.Owner));
-                return false;
-            }
-            
-            return currentRef.TypeArguments.All(CheckRecursive);
-        }
-    }
-    
     #region Literals and Strings and Self
 
     private BoundNode BindSelf(SelfSyntax syntax)
@@ -1056,23 +1085,24 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private union ParsedNumberLiteral(BigInteger, string);
 
-    private BoundValue CompleteNumberLiteral(ParsedNumberLiteral literal, TypeSymbol target, SyntaxNode syntax, bool isNegated = false)
+    private BoundValue CompleteNumberLiteral(ParsedNumberLiteral literal, TypeSymbol target, SyntaxNode syntax,
+        bool isNegated = false)
     {
-        if(target == Scope.Compilation.BaseLibrary.U8)
+        if (target == Scope.Compilation.BaseLibrary.U8)
         {
             if (literal is not BigInteger bigInt || bigInt < byte.MinValue || bigInt > byte.MaxValue)
                 return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
             return new BoundConstLiteral((byte)bigInt, target, syntax);
         }
-        
-        if(target == Scope.Compilation.BaseLibrary.I32)
+
+        if (target == Scope.Compilation.BaseLibrary.I32)
         {
             if (literal is not BigInteger bigInt || bigInt < int.MinValue || bigInt > int.MaxValue)
                 return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
             return new BoundConstLiteral((int)bigInt, target, syntax);
         }
-        
-        if(target == Scope.Compilation.BaseLibrary.I64)
+
+        if (target == Scope.Compilation.BaseLibrary.I64)
         {
             if (literal is not BigInteger bigInt || bigInt < long.MinValue || bigInt > long.MaxValue)
                 return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
@@ -1087,6 +1117,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 string text => float.Parse(text, CultureInfo.InvariantCulture)
             }, target, syntax);
         }
+
         if (target == Scope.Compilation.BaseLibrary.F64)
         {
             return new BoundConstLiteral(literal switch
@@ -1114,26 +1145,31 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             NumberLiteralBase.Decimal => NumberStyles.Integer,
             NumberLiteralBase.Binary => NumberStyles.BinaryNumber,
-            NumberLiteralBase.HexaDecimal => NumberStyles.HexNumber,
+            NumberLiteralBase.HexaDecimal => NumberStyles.HexNumber
         });
     }
 
-    private TypeSymbol GetNumberLiteralTargetType(NumberLiteralSyntax syntax) => syntax.Token.Suffix switch
+    private TypeSymbol GetNumberLiteralTargetType(NumberLiteralSyntax syntax)
     {
-        NumberLiteralSuffix.I32 => Scope.Compilation.BaseLibrary.I32,
-        NumberLiteralSuffix.I64 => Scope.Compilation.BaseLibrary.I64,
-        NumberLiteralSuffix.F32 => Scope.Compilation.BaseLibrary.F32,
-        NumberLiteralSuffix.F64 => Scope.Compilation.BaseLibrary.F64,
-        NumberLiteralSuffix.U8 => Scope.Compilation.BaseLibrary.U8,
+        return syntax.Token.Suffix switch
+        {
+            NumberLiteralSuffix.I32 => Scope.Compilation.BaseLibrary.I32,
+            NumberLiteralSuffix.I64 => Scope.Compilation.BaseLibrary.I64,
+            NumberLiteralSuffix.F32 => Scope.Compilation.BaseLibrary.F32,
+            NumberLiteralSuffix.F64 => Scope.Compilation.BaseLibrary.F64,
+            NumberLiteralSuffix.U8 => Scope.Compilation.BaseLibrary.U8,
 
-        NumberLiteralSuffix.None => syntax.Token.HasDecimalPoint
-            ? Scope.Compilation.BaseLibrary.DefaultFloatType
-            : Scope.Compilation.BaseLibrary.DefaultIntType
-    };
+            NumberLiteralSuffix.None => syntax.Token.HasDecimalPoint
+                ? Scope.Compilation.BaseLibrary.DefaultFloatType
+                : Scope.Compilation.BaseLibrary.DefaultIntType
+        };
+    }
 
-    
-    private BoundValue BindNumberLiteral(NumberLiteralSyntax syntax) 
-        => CompleteNumberLiteral(ParseNumberLiteral(syntax), GetNumberLiteralTargetType(syntax), syntax);
+
+    private BoundValue BindNumberLiteral(NumberLiteralSyntax syntax)
+    {
+        return CompleteNumberLiteral(ParseNumberLiteral(syntax), GetNumberLiteralTargetType(syntax), syntax);
+    }
 
 
     private BoundValue BindString(StringExprSyntax syntax)
@@ -1150,7 +1186,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (parts.OfType<BoundError>().Any())
             return new BoundError(ErrorType, syntax);
-        
+
         var concatCall = TryBindMethodCall(parts[0], Names.StringConcatMethod, [parts[1]], syntax);
         if (concatCall is null)
             return BindError(syntax, new Diagnostic.CannotConcatString(syntax, String));
@@ -1161,17 +1197,19 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             if (concatCall is null)
                 return BindError(syntax, new Diagnostic.CannotConcatString(syntax, String));
         }
-        
+
         return concatCall;
     }
-    
+
     private BoundValue BindStringPart(StringPartSyntax syntax)
-        => syntax switch
+    {
+        return syntax switch
         {
             StringTextSyntax textSyntax => BindStringConst(textSyntax.TextToken.ProcessedText, syntax),
-            StringInterpolationSyntax interpolationSyntax => BindStringInterpolation(interpolationSyntax),
+            StringInterpolationSyntax interpolationSyntax => BindStringInterpolation(interpolationSyntax)
         };
-    
+    }
+
     private BoundValue BindStringInterpolation(StringInterpolationSyntax syntax)
     {
         if (syntax.Expr is null)
@@ -1180,7 +1218,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             // to an empty text const.
             return BindStringConst("", syntax);
         }
-                
+
         var boundExpr = BindValue(syntax.Expr, ValueUsage.Read);
 
         if (IsAssignableTo(boundExpr.Type, String))
@@ -1188,9 +1226,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (TryBindMethodCall(boundExpr, Names.ToStringMethod, [], syntax) is not BoundCall boundCall
             || boundCall.Type != String)
-        {
             return BindError(syntax, new Diagnostic.CannotConvertToString(boundExpr));
-        }
 
         return boundCall;
     }
@@ -1199,7 +1235,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         if (Scope.Compilation.BaseLibrary.StringInfo is not { } stringInfo)
             return new BoundError(ErrorType, syntax);
-        
+
         var utf8Bytes = Encoding.UTF8.GetBytes(text);
         var stringConst = new ConstStructValue(
             stringInfo.Type,
@@ -1208,10 +1244,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                     [stringInfo.Utf8Field] = new ConstUnsafeMutBufferU8Value(utf8Bytes)
                 }
                 .ToFrozenDictionary());
-            
+
         return new BoundConstLiteral(stringConst, stringInfo.Type, syntax);
     }
-    
+
     #endregion
 
     #region Operators and Assignment
@@ -1220,7 +1256,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         // Special case "-10" to go into number literal binding directly,
         // because "2147483648" is too big, but "-2147483648" isn't.
-        if (syntax.Operator.Kind is TokenKind.Minus && 
+        if (syntax.Operator.Kind is TokenKind.Minus &&
             syntax.Operand is NumberLiteralSyntax numberOperand &&
             SourceRange.Between(syntax.Operator.Location.Range, syntax.Operand.Location.Range).IsEmpty)
         {
@@ -1231,30 +1267,33 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 string text => "-" + text
             };
 
-            var boundLiteral = CompleteNumberLiteral(negated, GetNumberLiteralTargetType(numberOperand), syntax, isNegated: true);
+            var boundLiteral = CompleteNumberLiteral(negated, GetNumberLiteralTargetType(numberOperand), syntax, true);
             SideEffects.ResolveBoundNode(boundLiteral, numberOperand);
             return boundLiteral;
         }
-        
+
         return BindSynthesizedOperatorCall(BindValue(syntax.Operand, ValueUsage.Read), syntax.Operator, [], syntax);
     }
 
-    private BoundValue BindBinary(BinaryExprSyntax syntax) => syntax.Operator.Kind switch
+    private BoundValue BindBinary(BinaryExprSyntax syntax)
     {
-        TokenKind.DoubleAmpersand or TokenKind.DoubleVerticalBar 
-            => BindLogicOperator(syntax),
-        TokenKind.Equal 
-            => BindAssign(syntax),
-        TokenKind.PlusEqual or TokenKind.MinusEqual or TokenKind.StarEqual or TokenKind.SlashEqual
-            => BindCompoundAssign(syntax),
-        TokenKind.DoubleDot
-            => BindRange(syntax),
+        return syntax.Operator.Kind switch
+        {
+            TokenKind.DoubleAmpersand or TokenKind.DoubleVerticalBar
+                => BindLogicOperator(syntax),
+            TokenKind.Equal
+                => BindAssign(syntax),
+            TokenKind.PlusEqual or TokenKind.MinusEqual or TokenKind.StarEqual or TokenKind.SlashEqual
+                => BindCompoundAssign(syntax),
+            TokenKind.DoubleDot
+                => BindRange(syntax),
 
-        _ => BindSynthesizedOperatorCall(BindValue(syntax.Left, ValueUsage.Read),
-            syntax.Operator,
-            [BindValue(syntax.Right, ValueUsage.Read)],
-            syntax),
-    };
+            _ => BindSynthesizedOperatorCall(BindValue(syntax.Left, ValueUsage.Read),
+                syntax.Operator,
+                [BindValue(syntax.Right, ValueUsage.Read)],
+                syntax)
+        };
+    }
 
     private BoundValue BindSynthesizedOperatorCall(BoundValue receiver, Token @operator,
         ImmutableArray<BoundValue> arguments, SyntaxNode syntax)
@@ -1264,7 +1303,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             // If any operand had an error, stay silent.
             if (receiver.Type is ErrorTypeSymbol || arguments.Any(arg => arg.Type is ErrorTypeSymbol))
                 return new BoundError(ErrorType, syntax);
-            
+
             return BindError(syntax, new Diagnostic.UndefinedOperator(
                 @operator, @operator.Text.ToString(),
                 [receiver.Type, .. arguments.Select(arg => arg.Type)]));
@@ -1276,7 +1315,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundValue BindLogicOperator(BinaryExprSyntax syntax)
     {
         Debug.Assert(syntax.Operator.Kind is TokenKind.DoubleAmpersand or TokenKind.DoubleVerticalBar);
-    
+
         var left = BindValue(syntax.Left, ValueUsage.Read);
         var right = BindValue(syntax.Right, ValueUsage.Read);
         if (left.Type is ErrorTypeSymbol || right.Type is ErrorTypeSymbol)
@@ -1285,19 +1324,17 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             // be silent and wrap in an error expression.
             return new BoundError(ErrorType, syntax);
         }
-    
+
         // Type-check against bool
         if (!CheckType(left, Bool) ||
             !CheckType(right, Bool))
-        {
             return new BoundError(ErrorType, syntax);
-        }
-    
+
         if (syntax.Operator.Kind is TokenKind.DoubleAmpersand)
             return new BoundLogicAnd(left, right, Bool, syntax);
         if (syntax.Operator.Kind is TokenKind.DoubleVerticalBar)
             return new BoundLogicOr(left, right, Bool, syntax);
-    
+
         throw new UnreachableException();
     }
 
@@ -1324,10 +1361,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (target.Type is ErrorTypeSymbol || right.Type is ErrorTypeSymbol)
             return new BoundError(ErrorType, syntax);
-        
+
         Debug.Assert(syntax.Operator.Text.Length >= 2 && syntax.Operator.Text[^1] is '=');
         var operatorText = syntax.Operator.Text[..^1].ToString();
-        
+
         // Lowering will write target into a temp, so it isn't evaluated
         // twice. So we throw away the bound call and keep only the fun.
         var boundOperator = TryBindMethodCall(target, operatorText, [right], syntax);
@@ -1342,7 +1379,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return BindError(syntax, new Diagnostic.CompoundAssignTypeMismatch(target.Type,
                 opCall.Fun, syntax.Operator));
         }
-        
+
         return new BoundCompoundAssign(target, right, opCall.Fun, Unit, syntax);
     }
 
@@ -1352,7 +1389,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var right = BindValue(syntax.Right, ValueUsage.Read);
         if (!CheckType(left, I32) | !CheckType(right, I32))
             return new BoundError(ErrorType, syntax);
-            
+
         if (Scope.Compilation.BaseLibrary.RangeInfo is not { } range)
             return new BoundError(ErrorType, syntax);
 
@@ -1363,15 +1400,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             ],
             syntax);
     }
-    
+
     #endregion
-    
+
     #region Blocks, Control Flow
-    
+
     private BoundBlock BindBlock(SyntaxNode syntax)
     {
         var inBlockBinder = EnterBlock();
-        
+
         var stmts = inBlockBinder.BindStmts([.. syntax.SyntaxNodes()]);
         return new BoundBlock(stmts, Unit, syntax);
     }
@@ -1417,12 +1454,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundValue BindCondition(ExprSyntax syntax)
     {
         var condition = BindValue(syntax, ValueUsage.Read);
-        if (!CheckType(condition, expected: Bool))
+        if (!CheckType(condition, Bool))
             condition = new BoundError(ErrorType, syntax);
 
         return condition;
     }
-    
+
     private BoundValue BindIfExpr(IfExprSyntax syntax)
     {
         var condition = BindCondition(syntax.Condition);
@@ -1432,16 +1469,16 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // In some cases (e.g. Never type), one branch is assignable to
         // the other but not vice versa. Pick the one that works.
         TypeSymbol type;
-        if (IsAssignableTo(source: @else.Type, target: body.Type))
+        if (IsAssignableTo(@else.Type, body.Type))
             type = body.Type;
-        else if (IsAssignableTo(source: body.Type, target: @else.Type))
+        else if (IsAssignableTo(body.Type, @else.Type))
             type = @else.Type;
         else
         {
             SideEffects.ReportError(new Diagnostic.IncompatibleBranches(body, @else));
             type = ErrorType;
         }
-        
+
         return new BoundIfExpr(condition, body, @else, type, syntax);
     }
 
@@ -1458,21 +1495,21 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         // If in stmt position does not require matching arm types
         // and always evaluates to unit.
-        
+
         var condition = BindCondition(syntax.Condition);
         var body = BindExprStmt(syntax.Body);
         var @else = syntax.ElseBody is not null ? BindExprStmt(syntax.ElseBody) : null;
-        
+
         return new BoundIfStmt(condition, body, @else, syntax);
     }
-    
+
     private BoundValue BindBreakOrContinue(ExprSyntax syntax)
     {
         Debug.Assert(syntax is BreakExprSyntax or ContinueExprSyntax);
-        
+
         if (!Scope.IsInsideLoop)
             return BindError(syntax, new Diagnostic.BreakOrContinueOutsideLoop(syntax));
-    
+
         return syntax is BreakExprSyntax
             ? new BoundBreak(NeverType, syntax)
             : new BoundContinue(NeverType, syntax);
@@ -1488,19 +1525,20 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SideEffects.ReportError(new Diagnostic.ReturnOutsideFun(syntax));
             return new BoundError(ErrorType, syntax);
         }
-        
+
         if (syntax.Expr is null)
         {
             if (fun.ReturnType != Unit)
             {
                 SideEffects.ReportError(new Diagnostic.MissingReturnValue(fun, syntax));
-                return new BoundReturn(new BoundError(ErrorType), isMut: false, NeverType, syntax);
+                return new BoundReturn(new BoundError(ErrorType), false, NeverType, syntax);
             }
-            return new BoundReturn(null, isMut: false, NeverType, syntax);
+
+            return new BoundReturn(null, false, NeverType, syntax);
         }
 
         var value = BindReturnValue(syntax.Expr, syntax.MutKw);
-        return new BoundReturn(value, isMut: syntax.MutKw is not null, NeverType, syntax);
+        return new BoundReturn(value, syntax.MutKw is not null, NeverType, syntax);
     }
 
     private BoundValue BindReturnValue(ExprSyntax syntax, Token? mutKw)
@@ -1509,13 +1547,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             throw new InvalidOperationException("Return values can only be bound on fun bodies.");
 
         var value = BindValue(syntax, mutKw is not null ? ValueUsage.ReturnAsMut : ValueUsage.Read);
-        
+
         if (mutKw is not null && !fun.IsReturnMut)
             return BindError(syntax, new Diagnostic.UnexpectedMutReturn(mutKw, fun));
-            
+
         if (value is BoundError)
             return new BoundError(ErrorType, syntax);
-        
+
         if (mutKw is null && fun.IsReturnMut)
             return BindError(syntax, new Diagnostic.MissingMutReturn(syntax, fun));
 
@@ -1528,11 +1566,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     #region Names and Member access
 
-    private void ResolveProbe(IEnumerable<Symbol> visible, BoundNode? left, LookupOptions lookupOptions, ExprSyntax probeSyntax)
+    private void ResolveProbe(IEnumerable<Symbol> visible, BoundNode? left, LookupOptions lookupOptions,
+        ExprSyntax probeSyntax)
     {
         // We need to filter all symbols that would not make it through binding
         // and filter as well as possible.
-        
+
         var symbols = ImmutableArray.CreateBuilder<Symbol>();
         var binder = WithSideEffects(new BinderSideEffects());
         foreach (var symbol in visible)
@@ -1544,27 +1583,28 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
             var lookupResult = new LookupResult(LookupOptions.Any);
             lookupResult.MergeSingle(symbol, LookupViability.Viable);
-            
+
             var bound = binder.BindLookupResult(lookupResult, left, probeSyntax);
             if (bound is BoundError)
                 continue;
-            
+
             if (bound is IBoundSymbolRef symbolRef)
                 symbols.Add(symbolRef.Symbol);
             else if (bound is BoundFunGroup funGroup)
             {
                 Debug.Assert(funGroup.Candidates.Length == 1);
-                if (binder.BindFunReceiver(funGroup.Candidates[0], funGroup.Receiver, funGroup.Syntax!) is not BoundError)
+                if (binder.BindFunReceiver(funGroup.Candidates[0], funGroup.Receiver, funGroup.Syntax!) is not
+                    BoundError)
                     symbols.Add(funGroup.Candidates[0]);
             }
         }
 
         SideEffects.ResolveProbe(symbols.DrainToImmutable(), Scope);
     }
-    
+
     /// <summary>
-    /// Binds the result of looking up a plain name or a member. <paramref name="syntax"/>
-    /// is the entire reference, so the name ref or the member access.
+    ///     Binds the result of looking up a plain name or a member. <paramref name="syntax" />
+    ///     is the entire reference, so the name ref or the member access.
     /// </summary>
     private BoundNode BindLookupResult(LookupResult result, BoundNode? left, ExprSyntax syntax)
     {
@@ -1588,17 +1628,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             });
             return new BoundLookupError([.. result.Symbols], ErrorType, syntax);
         }
-        
+
         Debug.Assert(result.Symbols.Length >= 1);
 
-        if (result.Viability is LookupViability.NotAccessible)
-        {
-            SideEffects.ReportError(new Diagnostic.NotAccessible(result.Symbols, syntax));
-            return new BoundLookupError([.. result.Symbols], ErrorType, syntax);
-        }
-
         if (result.Symbols.All(s => s is FunSymbol))
-            return new BoundFunGroup([.. result.Symbols.Cast<FunSymbol>()], receiver: left, syntax);
+            return new BoundFunGroup([.. result.Symbols.Cast<FunSymbol>()], left, syntax);
 
         if (result.Symbols.Length > 1)
         {
@@ -1614,17 +1648,17 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             NamespaceSymbol @namespace => new BoundNamespaceRef(@namespace, syntax),
             TypeSymbol type => type.TypeParameters.Length > 0
                 ? new BoundUnspecializedTypeRef(type, syntax)
-                : new BoundTypeRef(type, typeArguments: [], syntax),
+                : new BoundTypeRef(type, [], syntax),
 
             LocalSymbol local => new BoundLocal(local, syntax),
             FieldSymbol field => BindFieldAccess(field, receiver, syntax),
             ConstSymbol constSymbol => BindConstAccess(constSymbol, receiver, syntax),
-            FunSymbol => throw new UnreachableException("Handled above"),
+            FunSymbol => throw new UnreachableException("Handled above")
         };
 
         return boundSymbol;
     }
-    
+
     private BoundNode BindNameRef(NameRefSyntax syntax, LookupOptions lookupOptions)
     {
         if (syntax.Token.IsMissing)
@@ -1633,12 +1667,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (syntax.Token == Scope.Compilation.Probe)
         {
             // The probed symbol will for sure return nothing useful.
-            ResolveProbe(LookupVisibleSymbols(lookupOptions), left: null, lookupOptions, syntax);
+            ResolveProbe(LookupVisibleSymbols(lookupOptions), null, lookupOptions, syntax);
             return new BoundError(ErrorType, syntax);
         }
-        
+
         var lookupResult = LookupName(syntax.Token.Identifier, lookupOptions);
-        return BindLookupResult(lookupResult, left: null, syntax);
+        return BindLookupResult(lookupResult, null, syntax);
     }
 
 
@@ -1651,12 +1685,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             LookupOptions.Any or LookupOptions.OnlyCallable
                 => LookupOptions.Any,
-            
-            LookupOptions.OnlyType or LookupOptions.OnlyTypeOrNamespace 
+
+            LookupOptions.OnlyType or LookupOptions.OnlyTypeOrNamespace
                 => LookupOptions.OnlyTypeOrNamespace,
-            
-            LookupOptions.OnlyNamespace 
-                => LookupOptions.OnlyNamespace,
+
+            LookupOptions.OnlyNamespace
+                => LookupOptions.OnlyNamespace
         });
         if (left is BoundError)
             return new BoundLookupError([], ErrorType, syntax);
@@ -1670,17 +1704,17 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         };
         if (lookupOn is ErrorTypeSymbol)
             return new BoundLookupError([], ErrorType, syntax);
-        
+
         if (syntax.Member.Token == Scope.Compilation.Probe)
         {
-            ResolveProbe(lookupOn.Members, left, LookupOptions.Any, syntax);
+            ResolveProbe(lookupOn.Members(Scope.Compilation), left, LookupOptions.Any, syntax);
             return new BoundError(ErrorType, syntax);
         }
-        
+
         var memberName = syntax.Member.Text.ToString();
         if (memberName is "")
             return new BoundLookupError([], ErrorType, syntax);
-        
+
         var lookupResult = LookupMembers(lookupOn, memberName, options);
 
         return BindLookupResult(lookupResult, left, syntax);
@@ -1693,16 +1727,16 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return left switch
         {
             BoundValue or BoundTypeRef or BoundNamespaceRef => left,
-            
-            BoundUnspecializedTypeRef unspecializedTypeRef 
+
+            BoundUnspecializedTypeRef unspecializedTypeRef
                 => BindError(syntax.Left, new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax.Left)),
-            BoundFunGroup funGroup 
+            BoundFunGroup funGroup
                 => BindError(syntax.Left, new Diagnostic.FunHasNoMembers(funGroup, syntax)),
 
             BoundStmt => throw new UnreachableException("Stmt can never be the left side of member access.")
         };
     }
-    
+
     private BoundNode ReplaceBoundValueOrTypeRef(BoundNode node, Symbol? resolvedSymbol)
     {
         if (node is not BoundValueOrTypeRef valueOrType)
@@ -1713,15 +1747,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             // Fields are instance members.
             // Variables should not be here, but for resilience, return as value anyway.
             FieldSymbol or VariableSymbol => valueOrType.AsValue,
-            
+
             // Funs can be static or instance members.
             FunSymbol fun => fun.IsStatic ? valueOrType.AsTypeRef : valueOrType.AsValue,
-            
+
             // Types/Namespaces/Consts are always accessed through the type.
             TypeSymbol or NamespaceSymbol or ConstSymbol => valueOrType.AsTypeRef,
-            
+
             // No symbol access through it means it's a value
-            _ => valueOrType.AsValue,
+            _ => valueOrType.AsValue
         };
 
         SideEffects.ResolveBoundNode(replaced);
@@ -1740,7 +1774,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             // Try to bind it as type as well.
             var typeLookup = LookupName(nameSyntax.Text.ToString(), LookupOptions.OnlyType);
             if (typeLookup.SingleViable is TypeSymbol { TypeParameters.Length: 0 } type)
-                asTypeRef = new BoundTypeRef(type, typeArguments: [], syntax);
+                asTypeRef = new BoundTypeRef(type, [], syntax);
         }
 
         if (receiver is null)
@@ -1770,7 +1804,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 return asTypeRef;
             }
 
-            receiver = new BoundLocal(Scope.OwnerAsFun.SelfParameter);    
+            receiver = new BoundLocal(Scope.OwnerAsFun.SelfParameter);
         }
 
         if (receiver is not BoundValue valueReceiver)
@@ -1790,60 +1824,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SideEffects.ReportError(new Diagnostic.StaticMemberThroughInstance(constSymbol, syntax));
             return new BoundLookupError([constSymbol], ErrorType, syntax);
         }
-        
+
         return new BoundConstAccess(constSymbol, syntax);
     }
-    
+
     #endregion
-    
-    #region Subscripts
 
-    private BoundNode BindSubscript(SubscriptExprSyntax syntax, LookupOptions lookupOptions)
-    {
-        var left = BindExpr(syntax.Left, lookupOptions);
-        var typeArgs = syntax.ArgList.Arguments
-            .Select(arg => BindType(arg, TypeUsage.Local))
-            .ToImmutableArray();
-        
-        if (left is BoundError)
-            return new BoundError(ErrorType, syntax);
-
-        switch (left)
-        {
-            case BoundFunGroup { HasTypeArguments: false } funGroup:
-                return funGroup.WithTypeArguments(typeArgs, syntax);
-
-            case BoundUnspecializedTypeRef unspecializedTypeRef:
-            {
-                if (typeArgs.Any(a => a.Type is ErrorTypeSymbol))
-                {
-                    return new BoundLookupError([unspecializedTypeRef.Type],
-                        ErrorType, syntax);
-                }
-                
-                if (unspecializedTypeRef.Type.TypeParameters.Length != typeArgs.Length)
-                {
-                    SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
-                        unspecializedTypeRef.Type, typeArgs.Length, syntax));
-                    return new BoundLookupError([unspecializedTypeRef.Type],
-                        ErrorType, syntax);
-                }
-
-                var specializedType = unspecializedTypeRef.Type.Specialize([.. typeArgs.Select(a => a.Type)]);
-                return new BoundTypeRef(specializedType, typeArgs, syntax);
-            }
-            
-            case BoundTypeRef { Type.TypeParameters.Length: 0 } nonGenericTypeRef:
-                return BindError(syntax, new Diagnostic.NotGeneric(nonGenericTypeRef.Type, syntax));
-
-            default:
-                return BindError(syntax, new Diagnostic.SubscriptNotAllowed(syntax));
-
-        }
-    }
-
-    #endregion 
-    
     #region Call and Type Initializer
 
     private BoundValue BindCall(CallExprSyntax syntax)
@@ -1878,13 +1864,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (syntax.MutKw is not null)
         {
             var value = BindValue(syntax.Expr, ValueUsage.PassAsMut);
-            return new BoundArgument(syntax.Name, value, isMut: true, syntax);
+            return new BoundArgument(syntax.Name, value, true, syntax);
         }
 
-        return new BoundArgument(syntax.Name, BindValue(syntax.Expr, ValueUsage.Read), isMut: false, syntax);
+        return new BoundArgument(syntax.Name, BindValue(syntax.Expr, ValueUsage.Read), false, syntax);
     }
-    
-    
+
+
     private BoundValue BindFunCall(BoundFunGroup callee, ImmutableArray<BoundArgument> arguments, CallExprSyntax syntax)
     {
         // --- Resolve overloads by arity
@@ -1909,9 +1895,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundLookupError([fun], ErrorType, syntax);
 
         var receiverArgument = receiver is not null
-            ? new BoundArgument(null, receiver, isMut: fun.SelfParameter!.IsMut, null)
+            ? new BoundArgument(null, receiver, fun.SelfParameter!.IsMut, null)
             : null;
-        
+
         // --- Specialize and infer type arguments if necessary
         if (!callee.HasTypeArguments && fun.TypeParameters.Length > 0)
         {
@@ -1925,6 +1911,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                     SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(fun, syntax));
                 return new BoundLookupError([fun], ErrorType, syntax);
             }
+
             fun = fun.Specialize(inferred.Value);
         }
         else if (callee.TypeArguments.Length != fun.TypeParameters.Length)
@@ -1934,18 +1921,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 SideEffects.ReportError(new Diagnostic.NotGeneric(fun, syntax));
                 return new BoundLookupError([fun], ErrorType, syntax);
             }
-            else
-            {
-                SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
-                    fun, callee.TypeArguments.Length, syntax));
-                return new BoundLookupError([fun], ErrorType, syntax);
-            }
+
+            SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
+                fun, callee.TypeArguments.Length, syntax));
+            return new BoundLookupError([fun], ErrorType, syntax);
         }
         else
-        {
             fun = fun.Specialize([.. callee.TypeArguments.Select(a => a.Type)]);
-        }
-        
+
         // --- Type-check arguments
         var hasArgumentTypeMismatch = false;
         for (var i = 0; i < arguments.Length; i++)
@@ -1958,18 +1941,18 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 hasArgumentTypeMismatch = true;
             }
         }
-        
+
         if (hasArgumentTypeMismatch)
             return new BoundLookupError([fun], ErrorType, syntax);
 
         // --- Done :)
         return new BoundCall(fun, receiverArgument, arguments, syntax);
     }
-    
+
     /// <summary>
-    /// Returns the value receiver for <paramref name="fun"/>, <c>null</c> for static funs,
-    /// or a <see cref="BoundError"/> (after reporting) if the receiver doesn't fit.
-    /// Uses an implicit self if no receiver is given and the fun is an instance fun.
+    ///     Returns the value receiver for <paramref name="fun" />, <c>null</c> for static funs,
+    ///     or a <see cref="BoundError" /> (after reporting) if the receiver doesn't fit.
+    ///     Uses an implicit self if no receiver is given and the fun is an instance fun.
     /// </summary>
     private BoundValue? BindFunReceiver(FunSymbol fun, BoundNode? receiverNode, SyntaxNode calleeSyntax)
     {
@@ -2021,11 +2004,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return valueReceiver;
     }
 
-    
+
     /// <summary>
-    /// Looks up <paramref name="methodName"/> on <paramref name="receiver"/> and tries
-    /// to bind a synthesized call to it (operators, string concat, ToString).
-    /// Returns <c>null</c> if it cannot, and does _not_ report any errors.
+    ///     Looks up <paramref name="methodName" /> on <paramref name="receiver" /> and tries
+    ///     to bind a synthesized call to it (operators, string concat, ToString).
+    ///     Returns <c>null</c> if it cannot, and does _not_ report any errors.
     /// </summary>
     private BoundCall? TryBindMethodCall(BoundValue receiver, string methodName,
         ImmutableArray<BoundValue> arguments,
@@ -2040,28 +2023,25 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (lookup.Symbols.OfType<FunSymbol>().Where(f => f.Arity == arguments.Length).ToImmutableArray()
             is not [var fun])
-        {
             return null;
-        }
 
         if (fun.TypeParameters.Length > 0 ||
             fun.SelfParameter is null || fun.SelfParameter.IsMut ||
             !IsAssignableTo(receiver.Type, fun.SelfParameter.Type) ||
             fun.Parameters.Zip(arguments, (p, a) => p.IsMut || !IsAssignableTo(a.Type, p.Type)).Any(x => x))
-        {
             return null;
-        }
 
         return new BoundCall(fun,
-            receiver: new BoundArgument(null, receiver, isMut: false, null),
-            arguments: [.. arguments.Select(v => new BoundArgument(null, v, isMut: false, null))],
+            new BoundArgument(null, receiver, false, null),
+            [.. arguments.Select(v => new BoundArgument(null, v, false, null))],
             syntax);
     }
 
-    
+
     private union BoundMaybeUnspecializedTypeRef(BoundTypeRef, BoundUnspecializedTypeRef);
-    
-    private BoundValue BindStructOrClassCall(BoundMaybeUnspecializedTypeRef maybeUnspecializedTypeRef, ImmutableArray<BoundArgument> arguments,
+
+    private BoundValue BindStructOrClassCall(BoundMaybeUnspecializedTypeRef maybeUnspecializedTypeRef,
+        ImmutableArray<BoundArgument> arguments,
         CallExprSyntax syntax)
     {
         var type = maybeUnspecializedTypeRef switch
@@ -2080,7 +2060,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // Bind arguments to fields
         if (BindTypeInitArgumentsToFields(arguments, type) is not { } fieldsByArg)
             return new BoundTypeInitError(type, arguments, ErrorType, syntax);
-        
+
         var duplicateNames = arguments
             .GroupBy(a => a.NameSyntax!.Text.ToString())
             .Select(grp => grp.ToImmutableArray())
@@ -2093,7 +2073,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundTypeInitError(type, arguments, ErrorType, syntax);
         }
 
-        var uninitializedFields = type.Members.OfType<FieldSymbol>()
+        var uninitializedFields = type.Members(Scope.Compilation).OfType<FieldSymbol>()
             .Where(f => !fieldsByArg.Contains(f))
             .ToImmutableArray();
         if (uninitializedFields.Length > 0)
@@ -2106,9 +2086,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (maybeUnspecializedTypeRef is BoundUnspecializedTypeRef)
         {
             var inferred = InferTypeArguments(
-                typeParameters: type.TypeParameters,
-                parameters: [.. fieldsByArg.Select(f => f.Type)],
-                arguments: [.. arguments.Select(a => a.Type)]);
+                type.TypeParameters,
+                [.. fieldsByArg.Select(f => f.Type)],
+                [.. arguments.Select(a => a.Type)]);
             if (inferred is null)
             {
                 // If any argument had an error, be silent.
@@ -2116,13 +2096,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                     SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(type, syntax));
                 return new BoundTypeInitError(type, arguments, ErrorType, syntax);
             }
-            
+
             // Specialize the type and all fields
             type = type.Specialize(inferred.Value);
             fieldsByArg =
             [
-                .. fieldsByArg.Select(f =>
-                    type.Members.OfType<FieldSymbol>().First(member => member.OriginalDefinition == f))
+                .. fieldsByArg.Select(f => type.Members(Scope.Compilation)
+                    .OfType<FieldSymbol>()
+                    .First(member => member.OriginalDefinition == f))
             ];
         }
 
@@ -2143,11 +2124,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
             TypeParameterSymbol or
                 ErrorTypeSymbol or
-                RefTypeSymbol => throw new UnreachableException(),
+                RefTypeSymbol => throw new UnreachableException()
         };
     }
 
-    private ImmutableArray<FieldSymbol>? BindTypeInitArgumentsToFields(ImmutableArray<BoundArgument> arguments, TypeSymbol type)
+    private ImmutableArray<FieldSymbol>? BindTypeInitArgumentsToFields(ImmutableArray<BoundArgument> arguments,
+        TypeSymbol type)
     {
         var fields = ImmutableArray.CreateBuilder<FieldSymbol?>();
 
@@ -2162,7 +2144,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             }
 
             var fieldName = argument.NameSyntax.Text.ToString();
-            var field = type.Members.OfType<FieldSymbol>().FirstOrDefault(field => field.Name == fieldName);
+            var field = type.LookupSingle<FieldSymbol>(fieldName, Scope.Compilation);
 
             if (field is null)
             {
@@ -2181,31 +2163,24 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundFieldInit? BindFieldInitializer(BoundArgument argument, FieldSymbol field)
     {
-        if (argument.IsMut)
-        {
-            SideEffects.ReportError(new Diagnostic.UnexpectedMutInTypeInit(argument.Syntax!));
-        }
-        
-        if (!CheckAccessibility(field, argument.NameSyntax!) ||
-            !CheckType(argument.Value, field.Type))
-        {
-            return null;
-        }
+        if (argument.IsMut) SideEffects.ReportError(new Diagnostic.UnexpectedMutInTypeInit(argument.Syntax!));
+
+        if (!CheckType(argument.Value, field.Type)) return null;
 
         return new BoundFieldInit(field, argument.Value, argument.Syntax);
     }
 
-    
-     /// <summary>
-    /// Tries to fill all <paramref name="typeParameters"/> by collecting hints from
-    /// <paramref name="arguments"/> that are assigned to <paramref name="parameters"/>.
-    /// Expected that <paramref name="arguments"/> and <paramref name="parameters"/> have
-    /// the same length. Returns an array of same length as <paramref name="typeParameters"/>
-    /// if inference was successful, otherwise <c>null</c>.
+
+    /// <summary>
+    ///     Tries to fill all <paramref name="typeParameters" /> by collecting hints from
+    ///     <paramref name="arguments" /> that are assigned to <paramref name="parameters" />.
+    ///     Expected that <paramref name="arguments" /> and <paramref name="parameters" /> have
+    ///     the same length. Returns an array of same length as <paramref name="typeParameters" />
+    ///     if inference was successful, otherwise <c>null</c>.
     /// </summary>
     private ImmutableArray<TypeSymbol>? InferTypeArguments(
         ImmutableArray<TypeParameterSymbol> typeParameters,
-        ImmutableArray<TypeSymbol> parameters, 
+        ImmutableArray<TypeSymbol> parameters,
         ImmutableArray<TypeSymbol> arguments)
     {
         Debug.Assert(parameters.Length == arguments.Length);
@@ -2213,8 +2188,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             .Range(0, parameters.Length)
             .SelectMany(i =>
                 CollectTypeArgumentHints(
-                    target: parameters[i],
-                    argument: arguments[i]));
+                    parameters[i],
+                    arguments[i]));
 
         var hintsByParam = new Dictionary<TypeParameterSymbol, TypeSymbol>();
         foreach (var hint in hints)
@@ -2242,7 +2217,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                     return null;
             }
         }
-        
+
         var typeArgs = ImmutableArray.CreateBuilder<TypeSymbol>();
         foreach (var param in typeParameters)
         {
@@ -2250,7 +2225,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 return null;
             typeArgs.Add(argumentHint);
         }
-        
+
         return typeArgs.DrainToImmutable();
     }
 
@@ -2270,6 +2245,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         return [];
     }
-    
+
     #endregion
 }

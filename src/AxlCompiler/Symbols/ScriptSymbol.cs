@@ -6,13 +6,20 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Symbols;
 
-public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope) 
-    : NamespaceSymbol(enclosingScope.Compilation, name: "<script>", owner: null, isRoot: false)
+public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope)
+    : NamespaceSymbol(enclosingScope.Compilation, "<script>", null, false)
 {
     private readonly BinderSideEffects _sideEffects = new();
-    private LazyUsingsScope? _lazyUsingsScope;
     private bool _isBindingMembers;
     private bool _isBindingScriptFun;
+    private LazyUsingsScope? _lazyUsingsScope;
+
+    /// <summary>
+    /// Scripts members can only be referenced from inside the script, so they
+    /// will effectively be internal. Return <c>true</c> means, that checks
+    /// for inconsistent accessibility will be evaded.
+    /// </summary>
+    public override bool IsInternal => true;
 
     /// <inheritdoc />
     public override bool CanBeReferencedByName => false;
@@ -24,7 +31,7 @@ public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope)
     public override ImmutableArray<Token> NameSyntax => [];
 
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> Members
+    public override ImmutableArray<Symbol> AllMembers
     {
         get
         {
@@ -36,14 +43,14 @@ public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope)
 
                 var binder = new Binder(new MemberScope(enclosingScope, this), _sideEffects);
                 field = binder.BindScriptMembers(syntax.FileSyntax, out _lazyUsingsScope);
-                
+
                 _isBindingMembers = false;
 
                 binder.CheckDuplicateDeclarations(field);
             }
 
             return field;
-        } 
+        }
     }
 
     public FunSymbol Fun
@@ -55,28 +62,28 @@ public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope)
                 if (_isBindingScriptFun)
                     throw new CycleException();
                 _isBindingScriptFun = true;
-                
+
                 // Trigger Member completion, so we get the usings scope
-                _ = Members;
+                _ = AllMembers;
                 Debug.Assert(_lazyUsingsScope is not null);
 
                 field = new ScriptFunDefinition(syntax.FileSyntax, _lazyUsingsScope).Identity;
-                
+
                 _isBindingScriptFun = false;
             }
 
             return field;
         }
     }
-    
+
     /// <inheritdoc />
     public override void Complete(BinderSideEffects sideEffects)
     {
-        foreach (var member in Members)
+        foreach (var member in AllMembers)
             member.Complete(sideEffects);
         Fun.Complete(sideEffects);
         _lazyUsingsScope?.Complete(sideEffects);
-        
+
         sideEffects.MergeWith(_sideEffects);
     }
 }

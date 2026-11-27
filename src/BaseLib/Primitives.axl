@@ -1,42 +1,42 @@
 namespace Base;
 
 @Primitive
-pub struct Never;   //TODO: Implement as empty enum
+struct Never;   //TODO: Implement as empty enum
 
-pub struct Unit
+struct Unit
 {
-    pub fun ==(right: Unit): Bool
+    fun ==(right: Unit): Bool
         = true;
-    pub fun !=(right: Unit): Bool
+    fun !=(right: Unit): Bool
         = false;
 }
 
 @Primitive
-pub struct Bool
+struct Bool
 {
     @Intrinsic
-    pub fun !(): Bool;
+    fun !(): Bool;
     
     @Intrinsic
-    pub fun ==(right: Bool): Bool;
+    fun ==(right: Bool): Bool;
     
-    pub fun !=(right: Bool): Bool
+    fun !=(right: Bool): Bool
         = !(self == right);
 
-    pub fun ToString(): String
+    fun ToString(): String
         = if (self) "true" else "false";
 }
 
 @Primitive
-pub struct U8
+struct U8
 {
-    pub const Min: U8 = 0_u8;
-    pub const Max: U8 = 255_u8;
+    const Min: U8 = 0_u8;
+    const Max: U8 = 255_u8;
 
     @Intrinsic
-    pub static fun TruncateFromI32(i: I32): U8;
+    static fun TruncateFromI32(i: I32): U8;
 
-    pub static fun FromI32(i: I32): U8
+    static fun FromI32(i: I32): U8
     {
         if (i < Min.ToI32() || i > Max.ToI32())
             Panic("Integer overflow.");
@@ -44,53 +44,53 @@ pub struct U8
     }
 
     @Intrinsic
-    pub fun ToI32(): I32;
+    fun ToI32(): I32;
 
 
-    pub fun +(right: U8): U8
+    fun +(right: U8): U8
         = FromI32(ToI32().AddWrapped(right.ToI32()));
     
-    pub fun -(right: U8): U8
+    fun -(right: U8): U8
         = FromI32(ToI32().SubWrapped(right.ToI32()));
 
-    pub fun *(right: U8): U8
+    fun *(right: U8): U8
         = FromI32(ToI32().MulWrapped(right.ToI32()));
 
-    pub fun /(right: U8): U8
+    fun /(right: U8): U8
         = TruncateFromI32(self.ToI32() / right.ToI32());
 
-    pub fun ==(right: U8): Bool
+    fun ==(right: U8): Bool
         = self.ToI32() == right.ToI32();
 
-    pub fun !=(right: U8): Bool
+    fun !=(right: U8): Bool
         = !(self == right);
 
-    pub fun <(right: U8): Bool
+    fun <(right: U8): Bool
         = self.ToI32() < right.ToI32();
 
-    pub fun <=(right: U8): Bool
+    fun <=(right: U8): Bool
         = self.ToI32() <= right.ToI32();
 
-    pub fun >(right: U8): Bool
+    fun >(right: U8): Bool
         = self.ToI32() > right.ToI32();
 
-    pub fun >=(right: U8): Bool
+    fun >=(right: U8): Bool
         = self.ToI32() >= right.ToI32();
 
-    pub fun ToString(): String
+    fun ToString(): String
         = ToI32().ToString();
 }
 
 @Primitive
-pub struct I32
+struct I32
 {
-    pub const Min: I32 = -2147483648;
-    pub const Max: I32 = 2147483647;
+    const Min: I32 = -2147483648;
+    const Max: I32 = 2147483647;
 
     @Intrinsic
-    pub fun AddWrapped(right: I32): I32;
+    fun AddWrapped(right: I32): I32;
 
-    pub fun +(right: I32): I32
+    fun +(right: I32): I32
     {
         if (right > 0 && self > Max.SubWrapped(right) ||
             right < 0 && self < Min.SubWrapped(right))
@@ -102,9 +102,9 @@ pub struct I32
     }
 
     @Intrinsic
-    pub fun SubWrapped(right: I32): I32;
+    fun SubWrapped(right: I32): I32;
 
-    pub fun -(right: I32): I32
+    fun -(right: I32): I32
     {
         if (right < 0 && self > Max.AddWrapped(right) ||
             right > 0 && self < Min.AddWrapped(right))
@@ -115,7 +115,7 @@ pub struct I32
         return SubWrapped(right);
     }
 
-    pub fun -(): I32
+    fun -(): I32
     {
         if (self == Min)
             Panic("Integer overflow.");
@@ -123,9 +123,9 @@ pub struct I32
     }
 
     @Intrinsic
-    pub fun MulWrapped(right: I32): I32;
+    fun MulWrapped(right: I32): I32;
 
-    pub fun *(right: I32): I32
+    fun *(right: I32): I32
     {
         if (self == -1 && right == Min || self == Min && right == -1)
             Panic("Integer overflow.");    
@@ -138,51 +138,51 @@ pub struct I32
     }
 
     @Intrinsic
-    fun DivUnchecked(right: I32): I32;
+    fun _DivUnchecked(right: I32): I32;
 
-    pub fun /(right: I32): I32
+    fun /(right: I32): I32
     {
         if (right == 0)
             Panic("Division by zero.");
         if (self == Min && right == -1)
             Panic("Integer overflow.");
         
-        return DivUnchecked(right);
+        return _DivUnchecked(right);
     }
     
     
     @Intrinsic
-    pub fun <(right: I32): Bool;
+    fun <(right: I32): Bool;
     
-    pub fun <=(right: I32): Bool
+    fun <=(right: I32): Bool
         = self < right || self == right;
         
-    pub fun >(right: I32): Bool
+    fun >(right: I32): Bool
         = right < self;
         
-    pub fun >=(right: I32): Bool
+    fun >=(right: I32): Bool
         = self > right || self == right;
         
     @Intrinsic
-    pub fun ==(right: I32): Bool;
+    fun ==(right: I32): Bool;
     
-    pub fun !=(right: I32): Bool
+    fun !=(right: I32): Bool
         = !(self == right);
 
-    pub fun ToString(): String
+    fun ToString(): String
         = String(_utf8 = _Vm.I32ToUtf8(self));
 }
 
 @Primitive
-pub struct I64
+struct I64
 {
-    pub const Min: I64 = -9223372036854775808_i64;
-    pub const Max: I64 = 9223372036854775807_i64;
+    const Min: I64 = -9223372036854775808_i64;
+    const Max: I64 = 9223372036854775807_i64;
 
     @Intrinsic
-    pub fun AddWrapped(right: I64): I64;
+    fun AddWrapped(right: I64): I64;
 
-    pub fun +(right: I64): I64
+    fun +(right: I64): I64
     {
         if (right > 0_i64 && self > Max.SubWrapped(right) ||
             right < 0_i64 && self < Min.SubWrapped(right))
@@ -194,9 +194,9 @@ pub struct I64
     }
 
     @Intrinsic
-    pub fun SubWrapped(right: I64): I64;
+    fun SubWrapped(right: I64): I64;
 
-    pub fun -(right: I64): I64
+    fun -(right: I64): I64
     {
         if (right < 0_i64 && self > Max.AddWrapped(right) ||
             right > 0_i64 && self < Min.AddWrapped(right))
@@ -207,7 +207,7 @@ pub struct I64
         return SubWrapped(right);
     }
 
-    pub fun -(): I64
+    fun -(): I64
     {
         if (self == Min)
             Panic("Integer overflow.");
@@ -215,9 +215,9 @@ pub struct I64
     }
 
     @Intrinsic
-    pub fun MulWrapped(right: I64): I64;
+    fun MulWrapped(right: I64): I64;
 
-    pub fun *(right: I64): I64
+    fun *(right: I64): I64
     {
         if (self == -1_i64 && right == Min || self == Min && right == -1_i64)
             Panic("Integer overflow.");    
@@ -230,121 +230,121 @@ pub struct I64
     }
 
     @Intrinsic
-    fun DivUnchecked(right: I64): I64;
+    fun _DivUnchecked(right: I64): I64;
 
-    pub fun /(right: I64): I64
+    fun /(right: I64): I64
     {
         if (right == 0_i64)
             Panic("Division by zero.");
         if (self == Min && right == -1_i64)
             Panic("Integer overflow.");
         
-        return DivUnchecked(right);
+        return _DivUnchecked(right);
     }
     
 
 
     @Intrinsic
-    pub fun <(right: I64): Bool;
+    fun <(right: I64): Bool;
     
-    pub fun <=(right: I64): Bool
+    fun <=(right: I64): Bool
         = self < right || self == right;
         
-    pub fun >(right: I64): Bool
+    fun >(right: I64): Bool
         = right < self;
         
-    pub fun >=(right: I64): Bool
+    fun >=(right: I64): Bool
         = self > right || self == right;
         
     @Intrinsic
-    pub fun ==(right: I64): Bool;
+    fun ==(right: I64): Bool;
     
-    pub fun !=(right: I64): Bool
+    fun !=(right: I64): Bool
         = !(self == right);
 
-    pub fun ToString(): String
+    fun ToString(): String
         = String(_utf8 = _Vm.I64ToUtf8(self));
 }
 
 
 @Primitive
-pub struct F32
+struct F32
 {
     @Intrinsic
-    pub fun +(right: F32): F32;
+    fun +(right: F32): F32;
     @Intrinsic
-    pub fun -(right: F32): F32;
+    fun -(right: F32): F32;
 
     @Intrinsic
     fun Negate(): F32;
 
-    pub fun -(): F32
+    fun -(): F32
         = Negate();
 
     @Intrinsic
-    pub fun *(right: F32): F32;
+    fun *(right: F32): F32;
     @Intrinsic
-    pub fun /(right: F32): F32;
+    fun /(right: F32): F32;
     
     @Intrinsic
-    pub fun <(right: F32): Bool;
+    fun <(right: F32): Bool;
     
-    pub fun <=(right: F32): Bool
+    fun <=(right: F32): Bool
         = self < right || self == right;
         
-    pub fun >(right: F32): Bool
+    fun >(right: F32): Bool
         = right < self;
         
-    pub fun >=(right: F32): Bool
+    fun >=(right: F32): Bool
         = self > right || self == right;
         
     @Intrinsic
-    pub fun ==(right: F32): Bool;
+    fun ==(right: F32): Bool;
     
-    pub fun !=(right: F32): Bool
+    fun !=(right: F32): Bool
         = !(self == right);
 
-    pub fun ToString(): String
+    fun ToString(): String
         = String(_utf8 = _Vm.F32ToUtf8(self));
 }
 
 @Primitive
-pub struct F64
+struct F64
 {
     @Intrinsic
-    pub fun +(right: F64): F64;
+    fun +(right: F64): F64;
     @Intrinsic
-    pub fun -(right: F64): F64;
+    fun -(right: F64): F64;
 
     @Intrinsic
     fun Negate(): F64;
 
-    pub fun -(): F64
+    fun -(): F64
         = Negate();
 
     @Intrinsic
-    pub fun *(right: F64): F64;
+    fun *(right: F64): F64;
     @Intrinsic
-    pub fun /(right: F64): F64;
+    fun /(right: F64): F64;
     
     @Intrinsic
-    pub fun <(right: F64): Bool;
+    fun <(right: F64): Bool;
     
-    pub fun <=(right: F64): Bool
+    fun <=(right: F64): Bool
         = self < right || self == right;
         
-    pub fun >(right: F64): Bool
+    fun >(right: F64): Bool
         = right < self;
         
-    pub fun >=(right: F64): Bool
+    fun >=(right: F64): Bool
         = self > right || self == right;
         
     @Intrinsic
-    pub fun ==(right: F64): Bool;
+    fun ==(right: F64): Bool;
     
-    pub fun !=(right: F64): Bool
+    fun !=(right: F64): Bool
         = !(self == right);
 
-    pub fun ToString(): String
+    fun ToString(): String
         = String(_utf8 = _Vm.F64ToUtf8(self));
 }

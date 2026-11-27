@@ -1,5 +1,4 @@
 ﻿using System.Collections.Immutable;
-using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax.Tree;
 
@@ -12,7 +11,7 @@ public sealed class LazyUsingsScope(Scope enclosingScope, ImmutableArray<UsingDi
     private bool _isBindingUsings = false;
 
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> MakeVisibleSymbols()
+    protected override ImmutableArray<Symbol> AllVisibleSymbols()
     {
         if (_isBindingUsings)
             throw new CycleException();
@@ -21,7 +20,7 @@ public sealed class LazyUsingsScope(Scope enclosingScope, ImmutableArray<UsingDi
         var usedNamespaces = new Binder(EnclosingScope!, _sideEffects).BindUsingDirectives(usingSyntaxes);
         _isBindingUsings = false;
 
-        return [.. usedNamespaces.SelectMany(ns => ns.Members)];
+        return [.. usedNamespaces.SelectMany(ns => ns.Members(Compilation))];
     }
 
     public void Complete(BinderSideEffects sideEffects)

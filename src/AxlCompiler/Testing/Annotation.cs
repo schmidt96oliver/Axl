@@ -8,13 +8,14 @@ public enum AnnotationKind
     BuildDirective,
     RunDirective,
     IgnoreGlobalDiagnosticsDirective,
-    
+    InternalsVisibleDirective,
+
     ExpectOutput,
     ExpectError,
     ExpectLint,
     ExpectPanic,
-    
-    SetFuel,
+
+    SetFuel
 }
 
 public sealed record Annotation(AnnotationKind Kind, SourceLocation Prefix, SourceLocation Text);

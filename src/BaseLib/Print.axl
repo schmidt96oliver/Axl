@@ -1,12 +1,12 @@
 ﻿namespace Base;
 
-pub fun Print(string: String)
+fun Print(string: String)
 {
     string.WriteTo(Io.File.StdOut);
 }
 
-pub fun PrintLine()
+fun PrintLine()
     = Print("\n");
 
-pub fun PrintLine(string: String)
+fun PrintLine(string: String)
     = Print("{string}\n");
