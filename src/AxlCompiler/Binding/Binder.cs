@@ -750,6 +750,19 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             SideEffects.ReportError(new Diagnostic.WrongOperatorReturnType(funSymbol, Bool));
         }
+        
+        // Parameters and return type cannot be `mut`
+        foreach (var mutParam in funSymbol.Parameters.Where(p => p.IsMut))
+        {
+            SideEffects.ReportError(new Diagnostic.OperatorParameterCannotBeMut(funSymbol.Name,
+                mutParam.DeclarationSyntax!.MutKw!));
+        }
+
+        if (funSymbol.IsReturnMut)
+        {
+            SideEffects.ReportError(new Diagnostic.OperatorReturnTypeCannotBeMut(funSymbol.Name,
+                funSymbol.DeclarationSyntax.ReturnTypeAnnotation!.MutKw!));
+        }
     }
 
     #endregion

@@ -552,6 +552,26 @@ public partial record Diagnostic
             $"Operator ‘{FunName}’ cannot declare type parameters.";
     }
 
+    public sealed record OperatorParameterCannotBeMut(string FunName, Token Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        /// <inheritdoc />
+        public override string Message =>
+            $"Operator ‘{FunName}’ cannot declare ‘mut‘ parameters.";
+    }
+
+    public sealed record OperatorReturnTypeCannotBeMut(string FunName, Token Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        /// <inheritdoc />
+        public override string Message =>
+            $"Operator ‘{FunName}’ cannot declare a ‘mut‘ return type.";
+    }
+
     public sealed record WrongOperatorParameterCount(FunDefinition Fun) : Error
     {
         /// <inheritdoc />

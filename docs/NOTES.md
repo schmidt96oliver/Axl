@@ -3,6 +3,21 @@
 
 # Now
 
+//@check
+pub mut fun +(a: I32): I32 = a;
+  // Too many errors
+
+//@check
+let s = S();
+let t = s + s;
+struct S { pub fun +[T](o: S): S = o; }
+  // Don't cry twice
+
+//@check
+var s = S();
+let t = s + s;
+struct S { pub fun +(mut o: S): S = o; }
+  // Reject mut arguments and mut return value
 
 # Questions / Little ones
 
@@ -14,12 +29,12 @@
 
 * Separate IfStmt and IfExpr in syntax (-> SemanticModel.BoundNodeFor tests)
 
+* LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
+
 # Milestones
 
 ## Target-typed literals
-
-## Named Arguments
-  * Makes transition to `init` funs easier
+  * Interaction with generics?
 
 ## Accessibility through `_`
   * `_Name` = Visible to compilation. 
@@ -32,6 +47,7 @@
   * With lints/naming errors
 
 ## Maybe: Struct init 
+  * Transition: Named arguments and receiver type argument inference
   * `init` and `_init`. See Claude for details
 
 ## Maybe: `@Make(init)`
