@@ -2,11 +2,9 @@ using Base.Io;
 
 PrintLine("Please enter anything :).");
 
-let buffer = _Vm.BufferNew[U8](100);
 while (true)
 {
-    let read = File.StdIn.ReadInto(buffer, 0, _Vm.BufferLength(buffer));
-    if (read <= 0) break;
-
-    File.StdOut.WriteFrom(buffer, 0, read);
+    let read = File.StdIn.ReadString(100);
+    if (read.Length() == 0) break;
+    Print(read);
 }

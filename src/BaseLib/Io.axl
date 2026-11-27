@@ -27,5 +27,25 @@ struct File
             Panic("Read failed.");
         return read;
     }
+
+    fun ReadString(maxLength: I32): String 
+    {
+        Require(maxLength > 0);
+
+        let buffer = _Vm.BufferNew[U8](maxLength);
+        let read = _ReadInto(buffer, 0, maxLength);
+
+        if (read == maxLength)
+            return String(_utf8 = buffer);
+        
+        let utf8 = _Vm.BufferNew[U8](read);
+        _Vm.BufferCopy(buffer, 0, utf8, 0, read);
+        return String(_utf8 = utf8);
+    }
+
+    fun WriteString(string: String)
+    {
+        _WriteFrom(string._utf8, 0, _Vm.BufferLength(string._utf8));
+    }
 }
 

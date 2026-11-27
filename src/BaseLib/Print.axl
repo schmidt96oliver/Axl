@@ -2,7 +2,7 @@
 
 fun Print(string: String)
 {
-    string.WriteTo(Io.File.StdOut);
+    Io.File.StdOut.WriteString(string);
 }
 
 fun PrintLine()
