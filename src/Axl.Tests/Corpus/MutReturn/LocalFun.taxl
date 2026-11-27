@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 4
 
 var c = Counter(X=0);
@@ -10,8 +10,8 @@ fun Get(mut c: Counter): mut I32
 
 struct Counter
 {
-    pub X: I32;
+    X: I32;
 
-    pub fun ToString(): String
+    fun ToString(): String
         = "{X}";
 }

@@ -5,9 +5,6 @@ namespace AxlCompiler.Syntax.Tree;
 public sealed class StructOrClassDeclSyntax(ImmutableArray<SyntaxElement> children)
     : SyntaxNode(SyntaxKind.StructOrClassDecl, children)
 {
-    public Token? PubKw
-        => Children.OfType<Token>().FirstOrDefault(child => child is { Kind: TokenKind.PubKw });
-    
     public Token StructOrClassKw
         => Children.OfType<Token>().First(child => child is { Kind: TokenKind.ClassKw or TokenKind.StructKw });
     

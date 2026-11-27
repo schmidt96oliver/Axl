@@ -1,17 +1,17 @@
-﻿//@check
+//@check
 
 namespace Test;
 
 struct _Internal;          // Within: Test
 
-pub fun A1(): _Internal  //~error InconsistentAccessibility
+fun A1(): _Internal  //~error InconsistentAccessibility
     = _Internal();
 fun _A2(): _Internal
     = _Internal();
     
-pub struct B
+struct B
 {
-    pub Field1: _Internal;    //~error InconsistentAccessibility
+    Field1: _Internal;    //~error InconsistentAccessibility
     
     // Internal members are fine, because they are less accessible.
     _Field2: _Internal;
@@ -22,5 +22,5 @@ pub struct B
 struct _C
 {
     // Fine, it has same accessibility
-    pub Field: _Internal;
+    Field: _Internal;
 }

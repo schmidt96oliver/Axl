@@ -1,4 +1,4 @@
-﻿using AxlCompiler;
+using AxlCompiler;
 using AxlCompiler.Symbols;
 using AxlCompiler.Text;
 using Meziantou.Framework.InlineSnapshotTesting;
@@ -44,7 +44,7 @@ public sealed partial class SemanticModelTests
         public void Shadowing_3()
             // Here, P is shadowed, but lookup is specific to types only.
             => InlineSnapshot.Validate(VisibleSymbolsAt("""
-                                                        struct P { pub X: I32; }
+                                                        struct P { X: I32; }
                                                         let P = 2;
                                                         let a: |
                                                         """), "P (struct P)");
@@ -53,7 +53,7 @@ public sealed partial class SemanticModelTests
         public void Shadowing_4()
             // Here, P is shadowed normally.
             => InlineSnapshot.Validate(VisibleSymbolsAt("""
-                                                        struct P { pub X: I32; }
+                                                        struct P { X: I32; }
                                                         let P: I32 = 2;
                                                         |
                                                         let P: String = "";

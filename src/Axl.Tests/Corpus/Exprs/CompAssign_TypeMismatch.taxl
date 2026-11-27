@@ -2,11 +2,11 @@
 
 struct A
 {
-    pub Value: I32;
-    pub fun +(right: A): I32 = Value + right.Value;
-    pub fun -(right: A): I32 = Value - right.Value;
-    pub fun *(right: A): I32 = Value * right.Value;
-    pub fun /(right: A): I32 = Value / right.Value;
+    Value: I32;
+    fun +(right: A): I32 = Value + right.Value;
+    fun -(right: A): I32 = Value - right.Value;
+    fun *(right: A): I32 = Value * right.Value;
+    fun /(right: A): I32 = Value / right.Value;
 }
 
 var a = A(Value = 1);

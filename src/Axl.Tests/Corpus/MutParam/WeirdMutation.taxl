@@ -1,7 +1,7 @@
-﻿//@run
+//@run
 //= 5 0
 
-class Counter { pub N: I32; }
+class Counter { N: I32; }
 
 fun Reset(mut n: I32, mut c: Counter) { c = Counter(N = 0); n = 5; }
 

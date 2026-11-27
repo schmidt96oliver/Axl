@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 // Types only find types and calls only find callables, which
 // means that the struct initializer below actually refers to
@@ -6,9 +6,9 @@
 
 struct Test
 {
-    pub Color: Color;
+    Color: Color;
     
-    pub fun Output(p: Color)
+    fun Output(p: Color)
     {
         let b: Color = Color(Field = 1);
         
@@ -18,4 +18,4 @@ struct Test
     }
 } 
 
-struct Color { pub Field: I32; }
+struct Color { Field: I32; }

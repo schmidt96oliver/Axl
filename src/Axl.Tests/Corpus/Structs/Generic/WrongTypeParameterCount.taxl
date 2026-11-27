@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 let a: Test[I32, String] = 1;              //~error WrongTypeArgumentCount
 let a: Test[I32, String, I32] = 1;         //~error WrongTypeArgumentCount
@@ -15,5 +15,5 @@ let a: Test[I32, String, I32] = 1;         //~error WrongTypeArgumentCount
 
 struct Test[T]
 {
-    pub static fun A() { }
+    static fun A() { }
 }

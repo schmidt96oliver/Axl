@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 2
 //= 3
 
@@ -11,8 +11,8 @@ PrintLine("{ t.Int }");
 
 class Ref 
 { 
-    pub Int: I32; 
-    pub fun ModifyMethod()
+    Int: I32; 
+    fun ModifyMethod()
         = Int = 3; 
 }
 

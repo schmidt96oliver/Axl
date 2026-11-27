@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 // TypeInit type arg inference logic inferred T to be I32 here, which
 // is of course invalid. A guard was added, so that inference only happens
@@ -8,8 +8,8 @@ var b = Box[I32](Value = 1);
 b.Weird();
 struct Box[T]
 {
-    pub Value: T;
-    pub fun Weird()
+    Value: T;
+    fun Weird()
     {  
         let x = Box[T](Value = 1);  //~error TypeMismatch
         let y: I32 = x.Value;

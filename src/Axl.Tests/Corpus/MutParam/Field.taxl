@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 5 0
 
 var p = Pair(A=0, B=0);
@@ -12,9 +12,9 @@ fun Set(mut target: I32, value: I32)
 
 struct Pair
 {
-    pub A: I32;
-    pub B: I32;
+    A: I32;
+    B: I32;
 
-    pub fun ToString(): String
+    fun ToString(): String
         = "{A} {B}";
 }

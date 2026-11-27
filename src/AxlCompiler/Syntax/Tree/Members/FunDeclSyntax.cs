@@ -5,9 +5,6 @@ namespace AxlCompiler.Syntax.Tree;
 public sealed class FunDeclSyntax(ImmutableArray<SyntaxElement> children)
     : SyntaxNode(SyntaxKind.FunDecl, children)
 {
-    public Token? PubKw 
-        => Children.OfType<Token>().FirstOrDefault(child => child is { Kind: TokenKind.PubKw });
-
     public Token? StaticKw 
         => Children.OfType<Token>().FirstOrDefault(child => child is { Kind: TokenKind.StaticKw });
 

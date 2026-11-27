@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 2
 
 var c = Counter(X=0);
@@ -13,13 +13,13 @@ fun IncTwice(mut c: Counter)
 
 struct Counter
 {
-    pub X: I32;
+    X: I32;
 
-    pub mut fun Inc()
+    mut fun Inc()
     {
         X = X + 1;
     }
 
-    pub fun ToString(): String
+    fun ToString(): String
         = "{X}";
 }

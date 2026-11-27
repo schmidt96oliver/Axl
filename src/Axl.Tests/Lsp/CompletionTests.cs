@@ -1,4 +1,4 @@
-﻿using AxlCompiler;
+using AxlCompiler;
 using AxlCompiler.Text;
 using AxlLsp.Handlers;
 using Meziantou.Framework.InlineSnapshotTesting;
@@ -39,7 +39,7 @@ public sealed partial class CompletionTests
 
     [Fact]
     public void Empty()
-        => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct pub const class for true false");
+        => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const class for true false");
 
     [Fact]
     public void Nothing_Comment1()
@@ -90,14 +90,7 @@ public sealed partial class CompletionTests
 
     [Fact]
     public void InStruct()
-        => InlineSnapshot.Validate(ItemsWithBase("struct S { | }"), "fun pub static mut const");
-    
-    [Fact]
-    public void AfterPub1()
-        => InlineSnapshot.Validate(ItemsWithBase("pub |"), "fun struct const class");
-    [Fact]
-    public void AfterPub2()
-        => InlineSnapshot.Validate(ItemsWithBase("namespace Test; pub |"), "fun struct const class");
+        => InlineSnapshot.Validate(ItemsWithBase("struct S { | }"), "fun static mut const");
 
     [Fact]
     public void Members1()
@@ -151,11 +144,11 @@ public sealed partial class CompletionTests
     
     [Fact]
     public void AfterIf1()
-        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct pub const class for true false");
+        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const class for true false");
     
     [Fact]
     public void AfterIf2()
-        => InlineSnapshot.Validate(Items("if (c) {}; |"), "fun var let return if else while struct pub const class for true false");
+        => InlineSnapshot.Validate(Items("if (c) {}; |"), "fun var let return if else while struct const class for true false");
 
     [Fact]
     public void StringInterpolation1()
@@ -185,7 +178,7 @@ public sealed partial class CompletionTests
 
     [Fact]
     public void NamespaceFile()
-        => InlineSnapshot.Validate(ItemsWithBase("namespace Test; |"), "fun using struct pub const class");
+        => InlineSnapshot.Validate(ItemsWithBase("namespace Test; |"), "fun using struct const class");
     
     [Theory]
     [InlineData("|", true)]
@@ -204,9 +197,7 @@ public sealed partial class CompletionTests
     [InlineData("|", false)]
     [InlineData("namespace Test; |", false)]
     [InlineData("struct Test { | }", true)]
-    [InlineData("struct Test { pub | }", true)]
     [InlineData("class Test { | }", false)]
-    [InlineData("class Test { pub | }", false)]
     [InlineData("fun A(|", true)]
     [InlineData("fun A(m|", true)]
     [InlineData("fun A(m|u", true)]

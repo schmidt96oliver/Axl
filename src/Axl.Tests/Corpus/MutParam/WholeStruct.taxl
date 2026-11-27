@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 11
 //= 0
 
@@ -20,8 +20,8 @@ fun Reset(mut c: Counter)
 
 struct Counter
 {
-    pub X: I32;
+    X: I32;
 
-    pub fun ToString(): String
+    fun ToString(): String
         = "{X}";
 }

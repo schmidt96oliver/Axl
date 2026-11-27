@@ -14,4 +14,4 @@ _Vm.BufferAt(buffer, 1).Field = 3;
 PrintLine("{item.Field}");
 
 
-class Item { pub Field: I32; }
+class Item { Field: I32; }

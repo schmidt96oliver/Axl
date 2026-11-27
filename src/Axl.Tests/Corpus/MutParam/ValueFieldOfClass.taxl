@@ -1,7 +1,7 @@
-﻿//@run
+//@run
 //= 0
 
-class Counter { pub N: I32; }
+class Counter { N: I32; }
 
 fun Reset(mut field: I32) { field = 0; }
 

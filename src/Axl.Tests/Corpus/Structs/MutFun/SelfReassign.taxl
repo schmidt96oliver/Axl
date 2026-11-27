@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 10
 
 // Self can be reassigned
@@ -9,9 +9,9 @@ Print("{t.X}");
 
 struct Test 
 {
-    pub X: I32;
+    X: I32;
     
-    pub mut fun Reassign()
+    mut fun Reassign()
     {
         self = Test(X = 10);
     }

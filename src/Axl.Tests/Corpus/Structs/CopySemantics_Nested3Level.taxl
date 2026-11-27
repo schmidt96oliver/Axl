@@ -1,13 +1,13 @@
-﻿//@run
+//@run
 //= 1 2
 //= 2 3
 //= 3 4
 
 // Nested structs are deep-copied and mutate in place.
 
-struct Outer { pub Mid: Mid; }
-struct Mid { pub Inner: Inner; }
-struct Inner { pub Value: I32; }
+struct Outer { Mid: Mid; }
+struct Mid { Inner: Inner; }
+struct Inner { Value: I32; }
 
 var a = Outer(Mid = Mid(Inner = Inner(Value = 0)));
 a.Mid.Inner.Value = 1;

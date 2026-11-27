@@ -1,19 +1,19 @@
-﻿//@run
+//@run
 //= 012
 
 struct Test 
 {
     X: I32;
 
-    pub mut fun Set(x: I32)
+    mut fun Set(x: I32)
     { X = x; }
     
-    pub fun Get(): I32 = X;
+    fun Get(): I32 = X;
     
-    pub fun Calc(): I32
+    fun Calc(): I32
         = Get() * 2;
     
-    pub static fun Make(x: I32): Test
+    static fun Make(x: I32): Test
         = Test(X = x);
 }
 

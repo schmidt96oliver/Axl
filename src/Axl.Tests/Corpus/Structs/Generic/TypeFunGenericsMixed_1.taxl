@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 
 let w = Wonder[I32](Value = 1);
 PrintLine("{w.Field[String]("X")}");
@@ -30,10 +30,10 @@ PrintLine("{w.Param[Bool](true)}");
 
 struct Wonder[T]
 {
-    pub Value: T;
+    Value: T;
      
-    pub fun Field[U](u: U): T
+    fun Field[U](u: U): T
         = Value;
-    pub fun Param[U](u: U): U
+    fun Param[U](u: U): U
         = u;
 }

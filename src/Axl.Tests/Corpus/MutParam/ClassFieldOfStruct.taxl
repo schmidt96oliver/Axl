@@ -1,8 +1,8 @@
-﻿//@run
+//@run
 //= 0
 
-class Counter { pub N: I32; }
-struct Box { pub C: Counter; }
+class Counter { N: I32; }
+struct Box { C: Counter; }
 
 fun Reset(mut c: Counter) { c = Counter(N = 0); }
 

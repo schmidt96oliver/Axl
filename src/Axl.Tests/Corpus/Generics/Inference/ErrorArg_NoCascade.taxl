@@ -7,4 +7,4 @@ Id(nope);       //~error UndefinedName
 fun Id[T](t: T): T = t;
 
 let b = Box(Value = nope);  //~error UndefinedName
-struct Box[T] { pub Value: T; }
+struct Box[T] { Value: T; }

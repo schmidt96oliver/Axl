@@ -643,14 +643,6 @@ public partial record Diagnostic
             $"The namespace '{Declaration.Name}' is already declared in a dependency. Namespaces are only open across the same project.";
     }
 
-    public sealed record InvalidScriptTypeModifier(Token Syntax) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        public override string Message => $"‘{Syntax.Text}‘ is not valid on types inside scripts.";
-    }
-
     public sealed record InconsistentAccessibility(BoundTypeRef TypeRef, Symbol? Owner) : Error
     {
         /// <inheritdoc />

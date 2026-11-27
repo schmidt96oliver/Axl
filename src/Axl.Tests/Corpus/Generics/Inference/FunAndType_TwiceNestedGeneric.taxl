@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 1
 //= X
 //= true
@@ -16,4 +16,4 @@ fun Scnd[A, B, C](a: Pair[A,Pair[B,C]]): B
 fun Third[A, B, C](a: Pair[A,Pair[B,C]]): C
     = a.Scnd.Scnd;
 
-struct Pair[A, B] { pub First: A; pub Scnd: B; }
+struct Pair[A, B] { First: A; Scnd: B; }

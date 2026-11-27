@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 2
 //= 3
 //= 4
@@ -13,7 +13,7 @@ PrintLine("{c.N}");
 ThroughDirect(c) = 4;
 PrintLine("{c.N}");
 
-class Counter { pub N: I32; }
+class Counter { N: I32; }
 
 fun Id(mut x: I32): mut I32 = mut x;
 fun Direct(c: Counter): mut I32 = mut c.N;

@@ -1,23 +1,23 @@
-﻿//@check
+//@check
 
 // mut funs can not be called through let bindings.
 
 struct Test
 {
-    pub X: I32;
-    pub Inn: Inner;
+    X: I32;
+    Inn: Inner;
    
-    pub mut fun Mutate() { }
+    mut fun Mutate() { }
     
-    pub static fun Make(): Test 
+    static fun Make(): Test 
         = Test(X = 1, Inn = Inner(Y = 1));
 }
 
 struct Inner 
 {
-    pub Y: I32;
+    Y: I32;
     
-    pub mut fun Mutate() { }
+    mut fun Mutate() { }
 }
 
 fun Make(): Test 

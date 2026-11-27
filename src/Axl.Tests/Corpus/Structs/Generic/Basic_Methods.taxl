@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 
 var b = Box[I32].Make(1);
 PrintLine("{b.Get()}");
@@ -34,18 +34,18 @@ struct Box[T]
 {  
     Value: T;
     
-    pub fun Get(): T
+    fun Get(): T
         = Value;
         
-    pub mut fun Set(t: T)
+    mut fun Set(t: T)
         = Value = t;
         
-    pub mut fun Mut(): mut T
+    mut fun Mut(): mut T
         = mut Value;
         
-    pub static fun Make(t: T): Box[T]
+    static fun Make(t: T): Box[T]
         = Box[T](Value = t);
         
-    pub static fun MakeI32(t: I32): Box[I32]
+    static fun MakeI32(t: I32): Box[I32]
         = Box[I32](Value = t);
 }

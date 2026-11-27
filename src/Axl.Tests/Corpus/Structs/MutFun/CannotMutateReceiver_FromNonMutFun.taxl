@@ -1,18 +1,18 @@
-﻿//@check
+//@check
 
 // Non-mut funs cannot call mut funs
 
 struct Test
 {
-    pub X: I32;
-    pub Inn: Inner;
+    X: I32;
+    Inn: Inner;
    
-    pub mut fun Mutate() 
+    mut fun Mutate() 
     { 
         X = 10;
     }
     
-    pub fun NonMut() 
+    fun NonMut() 
     { 
         self.Mutate();          //~error CannotMutateReceiver
         Mutate();               //~error CannotMutateReceiver
@@ -23,7 +23,7 @@ struct Test
 
 struct Inner 
 {
-    pub Y: I32;
+    Y: I32;
     
-    pub mut fun Mutate() { }
+    mut fun Mutate() { }
 }

@@ -1,6 +1,6 @@
-﻿//@check
+//@check
 
-struct A { pub X: I32; pub Y: F64; }
+struct A { X: I32; Y: F64; }
 
 // Fields are typechecked
 let a = A(X = 1.1, Y = 1.1);        //~error TypeMismatch

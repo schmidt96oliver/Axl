@@ -1,9 +1,9 @@
-﻿//@check
+//@check
 
 struct List[T]
 {
     First: T;
-    pub fun Do()
+    fun Do()
     {
         let t: T = self.First;
         let t: List[T] = self;

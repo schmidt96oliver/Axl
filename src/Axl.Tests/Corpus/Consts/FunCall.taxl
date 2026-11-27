@@ -13,8 +13,8 @@ fun Outer(): I32
 
 struct Test 
 {
-    pub const A: I32 = Outer();
-    pub const B: I32 = Inner();
+    const A: I32 = Outer();
+    const B: I32 = Inner();
 
     static fun Inner(): I32
     {

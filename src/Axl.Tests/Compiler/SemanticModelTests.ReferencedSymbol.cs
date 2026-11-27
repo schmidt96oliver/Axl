@@ -1,4 +1,4 @@
-﻿using AxlCompiler;
+using AxlCompiler;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax.Tree;
 using AxlCompiler.Testing;
@@ -165,7 +165,7 @@ public partial class SemanticModelTests
         public void Types_GenericWithoutArguments()
         {
             InlineSnapshot.Validate(Info("""
-                                         struct Box[T] { pub Value: T; }
+                                         struct Box[T] { Value: T; }
                                          let a: |Box;
                                          |Box.Value; 
                                          """), """
@@ -209,13 +209,13 @@ public partial class SemanticModelTests
                 """,
                 """
                 namespace Lib;
-                pub struct Thing { pub V: I32; }
-                pub struct Same;
+                struct Thing { V: I32; }
+                struct Same;
                 """,
                 """
                 namespace Lib.Inner;
-                pub struct Deep;
-                pub struct Same;
+                struct Deep;
+                struct Same;
                 """), """
                 'Lib' Resolved: namespace Lib
                 'Lib' Resolved: namespace Lib
@@ -237,7 +237,7 @@ public partial class SemanticModelTests
         public void StructInit_Inference()
         {
             InlineSnapshot.Validate(Info("""
-                                         struct Box[T] { pub Value: T; }
+                                         struct Box[T] { Value: T; }
                                          let b = |Box(Value = 1);
                                          let d = |Box(Bla = 1);
                                          let e = |Box();
@@ -252,7 +252,7 @@ public partial class SemanticModelTests
         public void StructInit_FieldNames()
         {
             InlineSnapshot.Validate(Info("""
-                                         struct Box { pub Val1: I32; }
+                                         struct Box { Val1: I32; }
                                          let a = Box(Va|l1 = 1);
                                          """), "'Val1' Resolved: field Box.Val1: Base.I32");
         }
@@ -340,10 +340,10 @@ public partial class SemanticModelTests
         {
             InlineSnapshot.Validate(Info("""
                                          struct P {
-                                             pub X: I32;
-                                             pub fun Len(): I32 = X;
-                                             pub mut fun Bump() { X = X + 1; }
-                                             pub static fun Make(): P = P(X = 1);
+                                             X: I32;
+                                             fun Len(): I32 = X;
+                                             mut fun Bump() { X = X + 1; }
+                                             static fun Make(): P = P(X = 1);
                                          }
                                          let p = P.Make();
                                          var q = P.Make();
@@ -375,7 +375,7 @@ public partial class SemanticModelTests
         {
             InlineSnapshot.Validate(Info("""
                                          struct Box[T] {
-                                             pub Value: T;
+                                             Value: T;
                                              fun Get(): |T = |Value;                    // Resolved: T, field Box[T].Value
                                              fun Copy(): |Box[T] = Box(Value = Value);  // Resolved: Box[T]
                                          }
@@ -393,9 +393,9 @@ public partial class SemanticModelTests
         public void Members_ColorColor()
         {
             InlineSnapshot.Validate(Info("""
-                                         struct Color { pub R: I32; pub static fun Red(): Color = Color(R = 1); }
+                                         struct Color { R: I32; static fun Red(): Color = Color(R = 1); }
                                          struct S {
-                                             pub Color: Color;
+                                             Color: Color;
                                              fun F() { |Color.|R; }             // Resolved: field Color (value), field R
                                              fun G() { |Color.|Red(); }         // Resolved: struct Color (static access), fun Red
                                              fun H() { |Color; }                // Resolved: field Color (implicit self)

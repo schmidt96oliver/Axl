@@ -1,11 +1,11 @@
-﻿//@run
+//@run
 //= 21
 
 struct Test 
 {
-    pub Field: I32;
+    Field: I32;
 
-    pub fun Test(Field: F64)
+    fun Test(Field: F64)
     {
         Print("{Field}");
         

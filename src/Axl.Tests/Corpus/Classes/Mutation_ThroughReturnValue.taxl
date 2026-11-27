@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 2
 
 let t = Ref(Int = 1);
@@ -7,7 +7,7 @@ PrintLine("{ t.Int }");
 
 class Ref 
 { 
-    pub Int: I32; 
+    Int: I32; 
     
-    pub fun Self(): Ref = self;
+    fun Self(): Ref = self;
 }

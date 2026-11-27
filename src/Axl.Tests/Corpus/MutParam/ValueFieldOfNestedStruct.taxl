@@ -1,8 +1,8 @@
 //@run
 //= 0 7
 
-struct Pair { pub A: I32; pub B: I32; }
-struct Outer { pub P: Pair; }
+struct Pair { A: I32; B: I32; }
+struct Outer { P: Pair; }
 
 fun Set(mut x: I32) { x = 7; }
 

@@ -8,9 +8,9 @@ F();            //~error AmbiguousCall
 //---
 namespace A;
 
-pub fun F() { }
+fun F() { }
 
 //---
 namespace B;
 
-pub fun F() { }
+fun F() { }

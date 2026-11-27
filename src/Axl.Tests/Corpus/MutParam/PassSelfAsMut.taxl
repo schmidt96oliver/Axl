@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 0
 
 var c = Counter(X=5);
@@ -7,18 +7,18 @@ PrintLine("{c}");
 
 struct Counter
 {
-    pub X: I32;
+    X: I32;
 
-    pub mut fun ResetViaFun()
+    mut fun ResetViaFun()
     {
         Reset(mut self);
     }
     
-    pub static fun Reset(mut c: Counter)
+    static fun Reset(mut c: Counter)
     {
         c = Counter(X=0);
     }
 
-    pub fun ToString(): String
+    fun ToString(): String
         = "{X}";
 }

@@ -1,44 +1,44 @@
-﻿//@run
+//@run
 
 // Operators are source-declarable and accepts overloads.
 // Note that this is not a faithful Vec2 implementation :D.
 
 struct Vec2
 {
-    pub X: F64;
-    pub Y: F64;
+    X: F64;
+    Y: F64;
     
-    pub fun +(right: Vec2): Vec2
+    fun +(right: Vec2): Vec2
         = Vec2(X = self.X + right.X, Y = self.Y + right.Y);
         
-    pub fun -(right: Vec2): Vec2
+    fun -(right: Vec2): Vec2
         = Vec2(X = self.X - right.X, Y = self.Y - right.Y);
-    pub fun -(): Vec2
+    fun -(): Vec2
         = Vec2(X = -self.X, Y = -self.Y);
-    pub fun !(): Vec2
+    fun !(): Vec2
         = Vec2(X = -self.X, Y = -self.Y);
         
-    pub fun *(right: F64): Vec2
+    fun *(right: F64): Vec2
         = Vec2(X = self.X * right, Y = self.Y * right);
         
-    pub fun /(right: F64): Vec2
+    fun /(right: F64): Vec2
         = Vec2(X = self.X / right, Y = self.Y / right);
         
-    pub fun ==(right: Vec2): Bool
+    fun ==(right: Vec2): Bool
         = self.X == right.X && self.Y == right.Y;
         
-    pub fun !=(right: Vec2): Bool = !(self == right);
+    fun !=(right: Vec2): Bool = !(self == right);
     
-    pub fun <(right: Vec2): Bool
+    fun <(right: Vec2): Bool
         = self.X < right.X && self.Y < right.Y;
-    pub fun <=(right: Vec2): Bool
+    fun <=(right: Vec2): Bool
         = self < right || self == right;
-    pub fun >(right: Vec2): Bool
+    fun >(right: Vec2): Bool
         = right < self;
-    pub fun >=(right: Vec2): Bool
+    fun >=(right: Vec2): Bool
         = self > right || self == right;
         
-    pub fun ToString(): String
+    fun ToString(): String
         = "({X}, {Y})";
 }
 

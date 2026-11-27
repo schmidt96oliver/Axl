@@ -1,4 +1,0 @@
-﻿//@check
-
-pub struct Test1;    //~error InvalidScriptTypeModifier
-pub class Test2;        //~error InvalidScriptTypeModifier

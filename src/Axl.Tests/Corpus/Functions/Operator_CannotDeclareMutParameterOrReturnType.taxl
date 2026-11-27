@@ -2,7 +2,7 @@
 
 struct S 
 { 
-    pub fun +(mut o: S)     //~error OperatorParameterCannotBeMut
+    fun +(mut o: S)     //~error OperatorParameterCannotBeMut
         : mut S             //~error OperatorReturnTypeCannotBeMut
         = mut o; 
 }

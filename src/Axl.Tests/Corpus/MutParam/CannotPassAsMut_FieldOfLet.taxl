@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 let c = Counter(X=0);
 Inc(mut c.X); //~error CannotPassAsMut
@@ -10,5 +10,5 @@ fun Inc(mut a: I32)
 
 struct Counter
 {
-    pub X: I32;
+    X: I32;
 }

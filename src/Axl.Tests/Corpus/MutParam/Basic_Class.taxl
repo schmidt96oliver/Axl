@@ -1,8 +1,8 @@
-﻿//@run
+//@run
 //= 1
 //= 9
 
-class Counter { pub N: I32; }
+class Counter { N: I32; }
 
 var c = Counter(N = 0);
 Bump(c);

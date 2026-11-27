@@ -1,8 +1,8 @@
-﻿//@check
+//@check
 
 // In struct initializers, all fields must be named.
 
-struct A { pub X: I32; pub Y: F64; }
+struct A { X: I32; Y: F64; }
 
 let a = A(10,       //~error MissingFieldName
           10);      //~error MissingFieldName

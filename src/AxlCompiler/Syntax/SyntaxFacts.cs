@@ -1,4 +1,4 @@
-﻿using System.Collections.Frozen;
+using System.Collections.Frozen;
 using System.Diagnostics;
 namespace AxlCompiler.Syntax;
 
@@ -29,7 +29,6 @@ public static class SyntaxFacts
         TokenKind.UsingKw => "using",
         TokenKind.LetKw => "let",
         TokenKind.StructKw => "struct",
-        TokenKind.PubKw => "pub",
         TokenKind.StaticKw => "static",
         TokenKind.SelfKw => "self",
         TokenKind.MutKw => "mut",
@@ -110,7 +109,6 @@ public static class SyntaxFacts
             "var" => TokenKind.VarKw,
             "let" => TokenKind.LetKw,
             "struct" => TokenKind.StructKw,
-            "pub" => TokenKind.PubKw,
             "static" => TokenKind.StaticKw,
             "self" => TokenKind.SelfKw,
             "mut" => TokenKind.MutKw,

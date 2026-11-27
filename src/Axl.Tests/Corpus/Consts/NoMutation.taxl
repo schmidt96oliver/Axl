@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 0
 
 // Should a runtime accidentally pass a reference instead of a copy of the
@@ -10,6 +10,6 @@ PrintLine("{S.Origin.X}");
 
 struct S
 {
-    pub X: I32;
-    pub const Origin: S = S(X = 0);  
+    X: I32;
+    const Origin: S = S(X = 0);  
 }

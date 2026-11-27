@@ -1,12 +1,12 @@
-﻿//@check
+//@check
 
 // Non-mut funs cannot assign to fields.
 
 struct Test
 {
-    pub X: I32;
+    X: I32;
    
-    pub fun NonMut() 
+    fun NonMut() 
     { 
         X = 10;                 //~error CannotAssign
         self.X = 10;            //~error CannotAssign

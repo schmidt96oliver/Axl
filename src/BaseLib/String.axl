@@ -4,10 +4,21 @@ struct String
 { 
     _utf8: _Vm.UnsafeMutBuffer[U8];
 
-    fun WriteTo(file: Io.File)
+    fun Concat(right: String): String
     {
-        file._WriteFrom(_utf8, 0, _Vm.BufferLength(_utf8));
+        let thisLength = _Vm.BufferLength(_utf8);
+        let rightLength = _Vm.BufferLength(right._utf8);
+        let concatBuffer = _Vm.BufferNew[U8](thisLength + rightLength);
+
+        _Vm.BufferCopy(_utf8, 0, concatBuffer, 0, thisLength);
+        _Vm.BufferCopy(right._utf8, 0, concatBuffer, thisLength, rightLength);
+        _Vm.BufferFreeze(concatBuffer);
+
+        return String(_utf8 = concatBuffer);
     }
+
+    fun Length(): I32
+        = _Vm.BufferLength(_utf8);
 
     fun ==(right: String): Bool
     {
@@ -25,17 +36,4 @@ struct String
     
     fun !=(right: String): Bool
         = !(self == right);
-          
-    fun Concat(right: String): String
-    {
-        let thisLength = _Vm.BufferLength(_utf8);
-        let rightLength = _Vm.BufferLength(right._utf8);
-        let concatBuffer = _Vm.BufferNew[U8](thisLength + rightLength);
-
-        _Vm.BufferCopy(_utf8, 0, concatBuffer, 0, thisLength);
-        _Vm.BufferCopy(right._utf8, 0, concatBuffer, thisLength, rightLength);
-        _Vm.BufferFreeze(concatBuffer);
-
-        return String(_utf8 = concatBuffer);
-    }
 }

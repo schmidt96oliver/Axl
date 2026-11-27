@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 2
 //= 3
 
@@ -11,9 +11,9 @@ PrintLine("{ t }");
 
 struct Val1 
 { 
-    pub Ref: Ref; 
-    pub fun ToString(): String 
+    Ref: Ref; 
+    fun ToString(): String 
         = Ref.Val.Int.ToString();
 }
-class Ref { pub Val: Val2; }
-struct Val2 { pub Int: I32; }
+class Ref { Val: Val2; }
+struct Val2 { Int: I32; }

@@ -718,9 +718,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (isPrimitive && !BaseLibrary.KnownPrimitives.Contains(fullName))
             SideEffects.ReportError(new Diagnostic.UnknownPrimitive(syntax, fullName));
 
-        if (syntax.PubKw is not null && Scope.Owner is ScriptSymbol)
-            SideEffects.ReportError(new Diagnostic.InvalidScriptTypeModifier(syntax.PubKw));
-
         return syntax.StructOrClassKw.Kind is TokenKind.ClassKw
             ? new ClassDefinition(syntax, Scope, isPrimitive).Identity
             : new StructDefinition(syntax, Scope, isPrimitive).Identity;

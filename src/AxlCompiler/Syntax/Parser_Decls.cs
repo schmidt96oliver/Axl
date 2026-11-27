@@ -23,8 +23,6 @@ public partial class Parser
                 break;
         }
         
-        // Pub
-        _scanner.EatIfPresent(TokenKind.PubKw);
 
         if (!_scanner.IsAt(allowedAfterHeader))
         {
@@ -77,7 +75,7 @@ public partial class Parser
         var body = _scanner.Open();
         EnsureToken(TokenKind.OpenBrace);
 
-        var bodyAnchor = anchor | TokenKind.PubKw | TokenKind.CloseBrace | TokenKind.Semicolon;
+        var bodyAnchor = anchor | TokenKind.CloseBrace | TokenKind.Semicolon;
         
         foreach (var _ in _scanner.MustEatEachIteration())
         {

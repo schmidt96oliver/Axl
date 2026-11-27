@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= yy
 
 // Using scopes must handle usings of the same namespace.
@@ -13,16 +13,16 @@ namespace A;
 
 using A.B;
 
-pub fun InA() = InAB();
+fun InA() = InAB();
 
 //---
 namespace A.B;
 
-pub fun InAB() = Print("y");
+fun InAB() = Print("y");
 
 //---
 namespace A;
 
 using B;
 
-pub fun InA2() = InAB();
+fun InA2() = InAB();

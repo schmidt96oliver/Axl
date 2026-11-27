@@ -5,4 +5,4 @@
 
 var s = S();
 s += s;
-struct S { pub mut fun +(o: S): S = o; }        //~error OperatorCannotBeMut
+struct S { mut fun +(o: S): S = o; }        //~error OperatorCannotBeMut

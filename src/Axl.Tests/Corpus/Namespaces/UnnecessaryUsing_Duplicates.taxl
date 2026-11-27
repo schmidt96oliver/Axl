@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 using A;
 using A;    //~lint UnnecessaryUsing
@@ -10,4 +10,4 @@ Do();
 //---
 namespace A;
 
-pub fun Do() { }
+fun Do() { }

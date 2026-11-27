@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 // Non-intrinsic funs must declare a body.
 
@@ -7,9 +7,9 @@ fun A();          //~error MissingFunBody
 //---
 namespace Test;
 
-pub fun A();    //~error MissingFunBody
+fun A();    //~error MissingFunBody
 
 struct B
 {
-    pub fun A();    //~error MissingFunBody
+    fun A();    //~error MissingFunBody
 }

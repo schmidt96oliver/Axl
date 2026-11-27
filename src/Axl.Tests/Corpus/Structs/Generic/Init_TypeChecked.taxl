@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 let t = Box[I32](Value = 1);
 let t = Box[I32](Value = 1.1);          //~error TypeMismatch
@@ -20,5 +20,5 @@ let t: Box[String] = Box[F64](Value = 1.1); //~error TypeMismatch
 
 struct Box[T]
 {
-    pub Value: T;
+    Value: T;
 }

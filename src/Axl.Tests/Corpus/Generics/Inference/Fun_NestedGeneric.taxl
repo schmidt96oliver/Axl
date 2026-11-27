@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 1
 //= X
 
@@ -10,4 +10,4 @@ fun First[A, B](a: Pair[A,B]): A
 fun Scnd[A, B](a: Pair[A,B]): B
     = a.Scnd;
 
-struct Pair[A, B] { pub First: A; pub Scnd: B; }
+struct Pair[A, B] { First: A; Scnd: B; }

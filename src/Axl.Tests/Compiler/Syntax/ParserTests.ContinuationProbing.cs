@@ -1,4 +1,4 @@
-﻿using AxlCompiler.Diagnostics;
+using AxlCompiler.Diagnostics;
 using AxlCompiler.Syntax;
 using AxlCompiler.Text;
 using Meziantou.Framework.InlineSnapshotTesting;
@@ -73,7 +73,7 @@ public partial class ParserTests
         [Fact]
         public void Continuations_Empty()
             => InlineSnapshot.Validate(Continuations("|"), """
-                fun var let namespace return if while break continue using struct pub static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
+                fun var let namespace return if while break continue using struct static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
                 """);
 
         [Fact]
@@ -103,16 +103,12 @@ public partial class ParserTests
                 """);
 
         [Fact]
-        public void Continuations_Members1()
-            => InlineSnapshot.Validate(Continuations("pub |"), "fun struct static mut const class");
-
-        [Fact]
         public void Continuations_Members2()
             => InlineSnapshot.Validate(Continuations("static |"), "fun mut");
 
         [Fact]
         public void Continuations_Members3()
-            => InlineSnapshot.Validate(Continuations("@foo |"), "fun struct pub static mut const class @");
+            => InlineSnapshot.Validate(Continuations("@foo |"), "fun struct static mut const class @");
 
         [Fact]
         public void Continuations_Members4()
@@ -160,7 +156,7 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Struct2()
-            => InlineSnapshot.Validate(Continuations("struct S { | }"), "fun pub static mut const Identifier @ }");
+            => InlineSnapshot.Validate(Continuations("struct S { | }"), "fun static mut const Identifier @ }");
 
         [Fact]
         public void Continuations_If1()
@@ -183,20 +179,17 @@ public partial class ParserTests
         [Fact]
         public void Continuations_AfterError1()
             => InlineSnapshot.Validate(Continuations("## |"), """
-                fun var let return if while break continue struct pub static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
                 """);
         [Fact]
         public void Continuations_AfterError2()
             => InlineSnapshot.Validate(Continuations("## pu|b"), """
-                fun var let return if while break continue struct pub static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
                 """);
         [Fact]
         public void Continuations_AfterError3()
             => InlineSnapshot.Validate(Continuations("#|"), """
-                fun var let return if while break continue struct pub static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
                 """);
-        [Fact]
-        public void Continuations_AfterError4()
-            => InlineSnapshot.Validate(Continuations("## pub |"), "fun struct static mut const class");
     }
 }

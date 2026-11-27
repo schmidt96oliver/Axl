@@ -10,5 +10,5 @@ Print("{t.Field}");
 
 class Test 
 {
-    pub Field: I32;
+    Field: I32;
 }

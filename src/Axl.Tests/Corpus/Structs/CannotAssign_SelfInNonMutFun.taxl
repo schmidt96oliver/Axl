@@ -1,8 +1,8 @@
-﻿//@check
+//@check
 
 struct Test 
 {
-    pub fun TryReassign()
+    fun TryReassign()
     {
         self = Test();      //~error CannotAssign
     }

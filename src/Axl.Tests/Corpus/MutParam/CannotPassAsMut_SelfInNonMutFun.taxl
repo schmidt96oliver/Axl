@@ -1,10 +1,10 @@
-﻿//@check
+//@check
 
 struct Counter
 {
-    pub X: I32;
+    X: I32;
 
-    pub fun Bad()
+    fun Bad()
     {
         Inc(mut X); //~error CannotPassAsMut
     }

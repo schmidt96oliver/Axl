@@ -1,4 +1,4 @@
-﻿using System.Collections.Immutable;
+using System.Collections.Immutable;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Syntax;
 using AxlCompiler.Text;
@@ -79,7 +79,7 @@ public sealed class LexerTests
 
     [Fact]
     public void Keywords()
-        => InlineSnapshot.Validate(NoWhitespace("for in class const mut self static struct pub let fun var namespace return if else while break continue true false using"), """
+        => InlineSnapshot.Validate(NoWhitespace("for in class const mut self static struct let fun var namespace return if else while break continue true false using"), """
             - ForKw: "for"
             - InKw: "in"
             - ClassKw: "class"
@@ -88,7 +88,6 @@ public sealed class LexerTests
             - SelfKw: "self"
             - StaticKw: "static"
             - StructKw: "struct"
-            - PubKw: "pub"
             - LetKw: "let"
             - FunKw: "fun"
             - VarKw: "var"

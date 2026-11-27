@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 
 let w = Wonder[I32].Make[String]("A");
 PrintLine(w.Value);
@@ -14,8 +14,8 @@ PrintLine("{w.Value}");
 
 struct Wonder[T]
 {
-    pub Value: T;
+    Value: T;
      
-    pub static fun Make[U](u: U): Wonder[U]
+    static fun Make[U](u: U): Wonder[U]
         = Wonder[U](Value = u);
 }

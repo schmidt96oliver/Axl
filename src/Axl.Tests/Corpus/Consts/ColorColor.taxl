@@ -7,15 +7,15 @@ t.PrintAll();
 
 struct Color
 {
-    pub const Red: Color = Color(Value = 100);
-    pub Value: I32;
+    const Red: Color = Color(Value = 100);
+    Value: I32;
 }
 
 struct Test 
 {
-    pub Color: Color;
+    Color: Color;
 
-    pub fun PrintAll()
+    fun PrintAll()
     {
         PrintLine("{Color.Red.Value}");
         PrintLine("{Color.Value}");

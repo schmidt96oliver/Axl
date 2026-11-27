@@ -2,5 +2,5 @@
 
 struct Test 
 {
-    pub fun +[T](a: Test) { }   //~error OperatorCannotDeclareTypeParameters
+    fun +[T](a: Test) { }   //~error OperatorCannotDeclareTypeParameters
 }

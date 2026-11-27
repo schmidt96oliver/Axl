@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= set
 //= get
 //= get
@@ -15,14 +15,14 @@ class Evil
 {
     _item: MutList[I32];
     
-    pub static fun Make(): Evil
+    static fun Make(): Evil
     {
         let list = MutList[I32].Empty();
         list.Add(0);
         return Evil(_item = list);
     }
         
-    pub fun SetAndMutRet(value: I32): mut I32
+    fun SetAndMutRet(value: I32): mut I32
     {
         PrintLine("set");
         let list = MutList[I32].Empty();
@@ -31,7 +31,7 @@ class Evil
         return mut list.At(0);
     }
     
-    pub fun GetMut(): mut I32
+    fun GetMut(): mut I32
     {
         PrintLine("get");
         return mut _item.At(0);

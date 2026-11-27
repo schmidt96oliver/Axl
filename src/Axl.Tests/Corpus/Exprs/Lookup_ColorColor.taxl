@@ -1,4 +1,4 @@
-﻿
+
 //@run
 //= Static
 //= 1
@@ -15,9 +15,9 @@ Test.Static();
 
 struct Test
 {
-    pub Color: Color;
+    Color: Color;
     
-    pub mut fun Output()
+    mut fun Output()
     {
         // Access of static members interpret the left side
         // as the type, rather than the field.
@@ -33,22 +33,22 @@ struct Test
         PrintLine("{Color.Field}");
     }  
     
-    pub static fun Static()
+    static fun Static()
     {
         // From a static context, it is always interpreted
         // as the type (if ambiguous).
         Color.StaticPrint();
     }
     
-    pub static fun New(): Test
+    static fun New(): Test
         = Test(Color = Color(Field = 1));
 } 
 
 struct Color 
 { 
-    pub Field: I32; 
-    pub static fun StaticPrint() 
+    Field: I32; 
+    static fun StaticPrint() 
         = PrintLine("Static"); 
-    pub fun MethodPrint()
+    fun MethodPrint()
         = PrintLine("Method");
 }

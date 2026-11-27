@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 // Parameter count must match unary/binary operator, because
 // everything else would not be found by operator resolution.
@@ -6,45 +6,45 @@
 
 struct Test
 {
-    pub fun +() { }                 //~error WrongOperatorParameterCount
-    pub fun +(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
+    fun +() { }                 //~error WrongOperatorParameterCount
+    fun +(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
     
-    pub fun -(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
-    pub fun !(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
+    fun -(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
+    fun !(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
 
-    pub fun *() { }                 //~error WrongOperatorParameterCount
-    pub fun *(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
+    fun *() { }                 //~error WrongOperatorParameterCount
+    fun *(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
     
-    pub fun /() { }                 //~error WrongOperatorParameterCount
-    pub fun /(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
+    fun /() { }                 //~error WrongOperatorParameterCount
+    fun /(a: I32, b: I32) { }   //~error WrongOperatorParameterCount
     
-    pub fun <(): Bool               //~error WrongOperatorParameterCount
+    fun <(): Bool               //~error WrongOperatorParameterCount
         = false;
-    pub fun <(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
-        = false;
-    
-    pub fun <=(): Bool               //~error WrongOperatorParameterCount
-        = false;
-    pub fun <=(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
+    fun <(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
         = false;
     
-    pub fun >(): Bool               //~error WrongOperatorParameterCount
+    fun <=(): Bool               //~error WrongOperatorParameterCount
         = false;
-    pub fun >(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
-        = false;
-    
-    pub fun >=(): Bool               //~error WrongOperatorParameterCount
-        = false;
-    pub fun >=(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
+    fun <=(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
         = false;
     
-    pub fun ==(): Bool               //~error WrongOperatorParameterCount
+    fun >(): Bool               //~error WrongOperatorParameterCount
         = false;
-    pub fun ==(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
+    fun >(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
         = false;
     
-    pub fun !=(): Bool               //~error WrongOperatorParameterCount
+    fun >=(): Bool               //~error WrongOperatorParameterCount
         = false;
-    pub fun !=(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
+    fun >=(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
+        = false;
+    
+    fun ==(): Bool               //~error WrongOperatorParameterCount
+        = false;
+    fun ==(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
+        = false;
+    
+    fun !=(): Bool               //~error WrongOperatorParameterCount
+        = false;
+    fun !=(a: I32, b: I32): Bool //~error WrongOperatorParameterCount
         = false;
 }

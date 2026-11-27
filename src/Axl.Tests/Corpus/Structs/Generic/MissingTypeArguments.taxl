@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 let a: Test = 1;    //~error MissingTypeArguments
 let a = Test.A();   //~error MissingTypeArguments
@@ -10,5 +10,5 @@ let a: Test[Test] = 1;  //~error MissingTypeArguments
  
 struct Test[T]
 {
-    pub static fun A() { }
+    static fun A() { }
 }

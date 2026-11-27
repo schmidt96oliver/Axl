@@ -1,7 +1,7 @@
-﻿//@check
+//@check
 
 // Fields cannot be initialized multiple times.
-struct A { pub X: I32; }
+struct A { X: I32; }
 
 let a = A(X = 10,       //~error DuplicateArgumentNames
           X = 10);      //~error DuplicateArgumentNames

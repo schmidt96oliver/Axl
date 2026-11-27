@@ -12,4 +12,4 @@ fun F(mut p: P, b: _Vm.UnsafeMutBuffer[P])
     p.X = 2;
 }
 
-struct P { pub X: I32; }
+struct P { X: I32; }

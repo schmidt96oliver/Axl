@@ -1,12 +1,12 @@
-﻿//@check
+//@check
 
 // The struct layout must not produce a cylce, when a field is stored by
 // reference.
 
-class Ref { pub Field: Val; }
-struct Val { pub Ref: Ref; }
+class Ref { Field: Val; }
+struct Val { Ref: Ref; }
 
-class Box[T] { pub Value: T; } 
-struct Value { pub Next: Box[Value]; }
+class Box[T] { Value: T; } 
+struct Value { Next: Box[Value]; }
 
-struct Thing[T] { pub Next: Box[T]; }
+struct Thing[T] { Next: Box[T]; }

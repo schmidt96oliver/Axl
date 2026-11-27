@@ -69,37 +69,6 @@ public partial class ParserTests
                 · · NameRef 'ID2'
                 """);
         [Fact]
-        public void Annotations_Pub_1()
-            => InlineSnapshot.Validate(Tree("""
-                                            @ID pub
-                                            """), """
-                ERROR MissingToken@[7, 7): Expected a member.
-
-
-                Garbage
-                · Annotation
-                · · '@'
-                · · NameRef 'ID'
-                · 'pub'
-                """);
-        [Fact]
-        public void Annotations_Pub_2()
-            => InlineSnapshot.Validate(Tree("""
-                                            @ID @ID2 pub
-                                            """), """
-                ERROR MissingToken@[12, 12): Expected a member.
-
-
-                Garbage
-                · Annotation
-                · · '@'
-                · · NameRef 'ID'
-                · Annotation
-                · · '@'
-                · · NameRef 'ID2'
-                · 'pub'
-                """);
-        [Fact]
         public void Annotations_Fun_1()
             => InlineSnapshot.Validate(Tree("""
                                             @ID fun A() { }
@@ -135,22 +104,6 @@ public partial class ParserTests
         [Fact]
         public void Annotations_Fun_3()
             => InlineSnapshot.Validate(Tree("""
-                                            @ID pub fun A() { }
-                                            """), """
-                FunDecl
-                · Annotation
-                · · '@'
-                · · NameRef 'ID'
-                · 'pub'
-                · 'fun'
-                · FunName 'A'
-                · ParamList '(' ')'
-                · FunBody
-                · · BlockExpr '{' '}'
-                """);
-        [Fact]
-        public void Annotations_Fun_4()
-            => InlineSnapshot.Validate(Tree("""
                                             @ID static fun A() { }
                                             """), """
                 FunDecl
@@ -165,7 +118,7 @@ public partial class ParserTests
                 · · BlockExpr '{' '}'
                 """);
         [Fact]
-        public void Annotations_Fun_5()
+        public void Annotations_Fun_4()
             => InlineSnapshot.Validate(Tree("""
                                             @ID mut fun A() { }
                                             """), """
@@ -196,21 +149,7 @@ public partial class ParserTests
         [Fact]
         public void Annotations_Struct_2()
             => InlineSnapshot.Validate(Tree("""
-                                            @ID pub struct T;
-                                            """), """
-                StructOrClassDecl
-                · Annotation
-                · · '@'
-                · · NameRef 'ID'
-                · 'pub'
-                · 'struct'
-                · 'T'
-                · ';'
-                """);
-        [Fact]
-        public void Annotations_Struct_3()
-            => InlineSnapshot.Validate(Tree("""
-                                            @ID @ID2 pub struct T;
+                                            @ID @ID2 struct T;
                                             """), """
                 StructOrClassDecl
                 · Annotation
@@ -219,7 +158,6 @@ public partial class ParserTests
                 · Annotation
                 · · '@'
                 · · NameRef 'ID2'
-                · 'pub'
                 · 'struct'
                 · 'T'
                 · ';'

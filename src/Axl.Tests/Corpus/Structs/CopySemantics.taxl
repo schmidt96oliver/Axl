@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 0 1
 //= 0 0
 //= 0 2
@@ -7,7 +7,7 @@
 
 // Assignment and variable declaration copies the entire struct.
 
-struct Test { pub Value: I32; }
+struct Test { Value: I32; }
 
 let original = Test(Value = 0);
 

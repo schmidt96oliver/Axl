@@ -1,15 +1,15 @@
-﻿//@run
+//@run
 //= A B
 
 struct Single
 {
-    pub fun ToString(): String = "A";
+    fun ToString(): String = "A";
 }
 struct Overloaded
 {
-    pub static fun ToString(a: I32): String = "XX";
+    static fun ToString(a: I32): String = "XX";
 
-    pub fun ToString(): String = "B";
+    fun ToString(): String = "B";
 }
 
 let t = Single();

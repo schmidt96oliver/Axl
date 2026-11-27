@@ -45,7 +45,7 @@ public partial class SemanticModelTests
         public void NothingShadowed()
             => InlineSnapshot.Validate(Info("""
                                             namespace Geo;
-                                            pub struct Point { pub X: I32; }
+                                            struct Point { X: I32; }
                                             """,
                                             """
                                             fun Move(p: Geo.Point, by: I32): Geo.Point = p;
@@ -96,9 +96,9 @@ public partial class SemanticModelTests
             => InlineSnapshot.Validate(Info("""
                                             struct Counter
                                             {
-                                                pub Value: I32;
-                                                pub fun Inc(): I32 = |Value + 1;       // field Value: I32   (no Counter. inside)
-                                                pub fun Twice(): I32 = |Inc() + 1;     // fun Inc()
+                                                Value: I32;
+                                                fun Inc(): I32 = |Value + 1;       // field Value: I32   (no Counter. inside)
+                                                fun Twice(): I32 = |Inc() + 1;     // fun Inc()
                                             }
                                             let c = Counter(Value = 1);
                                             c.|Value;               // field Counter.Value: I32

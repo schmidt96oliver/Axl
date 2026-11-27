@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 2
 
 var t = Test(Field = 1);
@@ -13,5 +13,5 @@ fun PassInt(mut x: I32): mut I32
     
 struct Test
 {
-    pub Field: I32;
+    Field: I32;
 }

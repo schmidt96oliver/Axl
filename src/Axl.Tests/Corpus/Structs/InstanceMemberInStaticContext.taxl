@@ -1,11 +1,11 @@
-﻿//@check
+//@check
 
 // Instance members (fields, methods, ...) can not be accessed from 
 // static funs on the type, because there is no implicit self available.
 
 struct Test
 {
-    pub Field: I32;
+    Field: I32;
     
     fun Method() { }
     

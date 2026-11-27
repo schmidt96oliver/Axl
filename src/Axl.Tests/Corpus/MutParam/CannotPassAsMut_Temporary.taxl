@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 Inc(mut 5); //~error CannotPassAsMut
 Inc(mut Two()); //~error CannotPassAsMut
@@ -14,5 +14,5 @@ fun Two(): I32
 
 struct Counter
 {
-    pub X: I32;
+    X: I32;
 }

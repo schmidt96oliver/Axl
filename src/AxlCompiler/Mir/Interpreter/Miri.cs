@@ -1,4 +1,4 @@
-﻿using System.Collections.Frozen;
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
@@ -439,7 +439,7 @@ public sealed class Miri
             
             case VmCallKind.BufferCopy:
             {
-                // pub fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
+                // fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
                 // target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
                 
                 var source = ((BufferValue)args[0]).ReadOnly;
@@ -513,7 +513,7 @@ public sealed class Miri
             
             case VmCallKind.Panic:
             {
-                // pub fun _Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
+                // fun _Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
                 var axlBuffer = ((BufferValue)args[0]).ReadOnly;
                 var start = (int)args[1];
                 var length = (int)args[2];

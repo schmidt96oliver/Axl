@@ -47,23 +47,23 @@ public partial class Parser
 
         public static readonly TokenSet FieldDeclAfterHeader = TokenSet.Of(TokenKind.Identifier);
 
-        public static readonly TokenSet FieldDecl = FieldDeclAfterHeader | TokenKind.PubKw;
+        public static readonly TokenSet FieldDecl = FieldDeclAfterHeader;
 
         public static readonly TokenSet StructOrClassDeclAfterHeader = TokenSet.Of(TokenKind.StructKw, TokenKind.ClassKw);
 
-        public static readonly TokenSet StructOrClassDecl = Annotation | TokenKind.PubKw | StructOrClassDeclAfterHeader;
+        public static readonly TokenSet StructOrClassDecl = Annotation | StructOrClassDeclAfterHeader;
         
         public static readonly TokenSet FunDeclAfterHeader =
             TokenSet.Of(TokenKind.StaticKw, TokenKind.MutKw, TokenKind.FunKw);
 
         public static readonly TokenSet FunDeclRecovery =
-            Annotation | TokenKind.PubKw | TokenKind.StaticKw | TokenKind.FunKw;
+            Annotation | TokenKind.StaticKw | TokenKind.FunKw;
         
-        public static readonly TokenSet FunDecl = Annotation | TokenKind.PubKw | FunDeclAfterHeader;
+        public static readonly TokenSet FunDecl = Annotation | FunDeclAfterHeader;
 
         public static readonly TokenSet FunName = SyntaxFacts.DeclarableOperators | TokenKind.Identifier;
 
         public static readonly TokenSet ConstDeclAfterHeader = TokenSet.Of(TokenKind.ConstKw);
-        public static readonly TokenSet ConstDecl = Annotation | TokenKind.PubKw | ConstDeclAfterHeader;
+        public static readonly TokenSet ConstDecl = Annotation | ConstDeclAfterHeader;
     }
 }

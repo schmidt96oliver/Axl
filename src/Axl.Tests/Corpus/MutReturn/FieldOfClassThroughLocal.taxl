@@ -1,8 +1,8 @@
-﻿//@run
+//@run
 //=
 
-class Counter { pub N: I32; }
-struct S { pub C: Counter; }
+class Counter { N: I32; }
+struct S { C: Counter; }
 fun Escape(): mut I32 {
     var s = S(C = Counter(N = 1));
     return mut s.C.N;

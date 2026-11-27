@@ -1,4 +1,4 @@
-﻿using Meziantou.Framework.InlineSnapshotTesting;
+using Meziantou.Framework.InlineSnapshotTesting;
 
 namespace Axl.Tests.Lsp;
 
@@ -9,31 +9,31 @@ public sealed partial class CompletionTests
         [Fact]
         public void Single_1()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(|
                                                      """), "Field1 =  Field2 =  Field3 = ");
         [Fact]
         public void Single_2()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Fi|
                                                      """), "Field1 =  Field2 =  Field3 = ");
         [Fact]
         public void Single_3()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Fi|e
                                                      """), "Field1 =  Field2 =  Field3 = ");
         [Fact]
         public void Single_4()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Field1 |
                                                      """), "");
         [Fact]
         public void Single_5()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Field1 = |
                                                      """), """
                 Base Io
@@ -45,31 +45,31 @@ public sealed partial class CompletionTests
         [Fact]
         public void Single_6()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Field1 = 1,|
                                                      """), "Field2 =  Field3 = ");
         [Fact]
         public void Single_7()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Field1 = 1, |
                                                      """), "Field2 =  Field3 = ");
         [Fact]
         public void Single_8()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Field1 = 1, Fi|
                                                      """), "Field2 =  Field3 = ");
         [Fact]
         public void Single_9()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Field1 = 1, Field2 = 2, |
                                                      """), "Field3 = ");
         [Fact]
         public void Single_10()
             => InlineSnapshot.Validate(ItemsWithBase("""
-                                                     struct Test { pub Field1: I32; pub Field2: I32; pub Field3: I32; }
+                                                     struct Test { Field1: I32; Field2: I32; Field3: I32; }
                                                      let t = Test(Field1 = 1, Field2 = 2, F|)
                                                      """), "Field3 = ");
     }

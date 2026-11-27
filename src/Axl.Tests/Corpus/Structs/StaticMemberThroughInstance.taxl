@@ -1,10 +1,10 @@
-﻿//@check
+//@check
       
 // Static members may not be accessed through instances.
 
 struct Test 
 {
-    pub static fun Static() { }
+    static fun Static() { }
 
     fun Method() { self.Static(); }     //~error StaticMemberThroughInstance
 }

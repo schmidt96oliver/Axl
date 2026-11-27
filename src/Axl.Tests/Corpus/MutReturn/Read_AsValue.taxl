@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= 3
 //= 9
 
@@ -10,11 +10,11 @@ PrintLine("{c}");
 
 struct Counter
 {
-    pub X: I32;
+    X: I32;
 
-    pub mut fun Value(): mut I32
+    mut fun Value(): mut I32
         = mut X;
 
-    pub fun ToString(): String
+    fun ToString(): String
         = "{X}";
 }

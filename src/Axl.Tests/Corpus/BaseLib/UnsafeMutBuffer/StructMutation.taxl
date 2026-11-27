@@ -9,9 +9,9 @@ Print("{_Vm.BufferAt(buffer, 3)}");
 
 struct Item
 {
-    pub A: I32;
-    pub B: I32;
+    A: I32;
+    B: I32;
 
-    pub fun ToString(): String
+    fun ToString(): String
         = "{A} {B}";
 }

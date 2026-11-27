@@ -1,15 +1,15 @@
-﻿//@run
+//@run
 //= 123
 
 struct Test 
 {
-    pub fun A()
+    fun A()
         = Print("1");
         
-    pub static fun A(i: I32)
+    static fun A(i: I32)
         = Print("2");
         
-    pub fun A(a: String, b: String)
+    fun A(a: String, b: String)
         = Print("3");
 }
   

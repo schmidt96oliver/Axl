@@ -26,7 +26,6 @@ public enum TokenKind
     ContinueKw,
     UsingKw,
     StructKw,
-    PubKw,
     StaticKw,
     SelfKw,
     MutKw,

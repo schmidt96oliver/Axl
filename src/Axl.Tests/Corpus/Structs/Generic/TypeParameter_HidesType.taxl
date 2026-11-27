@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 using TestNamespace;
 
@@ -14,4 +14,4 @@ struct Test3[TestType]; //~lint TypeParameterHidesType
 //---
 namespace TestNamespace;
 
-pub struct TestType;
+struct TestType;

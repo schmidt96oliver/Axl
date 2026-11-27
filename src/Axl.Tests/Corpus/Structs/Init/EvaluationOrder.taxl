@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= ABCD
 //= DBCA
 //= BCDA
@@ -14,7 +14,7 @@ PrintLine();
 let a = Test(B = B(), C = C(), D = D(), A = A());
 PrintLine();
 
-struct Test { pub A: I32; pub B: I32; pub C: I32; pub D: I32; }
+struct Test { A: I32; B: I32; C: I32; D: I32; }
 
 fun A(): I32 { Print("A"); return 0; }
 fun B(): I32 { Print("B"); return 0; }

@@ -1,4 +1,4 @@
-﻿//@run
+//@run
 //= y y
 
 using Test1;
@@ -11,15 +11,15 @@ Test2();
 namespace Test1;
 using A;
 
-pub fun Test1() = B.Do();
+fun Test1() = B.Do();
 
 //---
 namespace Test2;
 using A.B;
 
-pub fun Test2() = Do();
+fun Test2() = Do();
 
 //---
 namespace A.B;
 
-pub fun Do() = Print("y ");
+fun Do() = Print("y ");

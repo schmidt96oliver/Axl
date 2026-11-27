@@ -1,4 +1,4 @@
-﻿
+
 # Top-Level
 
 NamespaceFile    = NamespaceDecl UsingDirective* MemberDecl*
@@ -12,7 +12,7 @@ NamespaceName      = Identifier ("." Identifier)*
 ## Member Declarations
 MemberDecl       = ConstDecl | FnDecl | StructOrClassDecl
                 
-FunDecl          = Annotation* "pub"? "static"? "mut"? "fun" FunName TypeParamList? ParamList ReturnTypeAnnotation? FunBody
+FunDecl          = Annotation* "static"? "mut"? "fun" FunName TypeParamList? ParamList ReturnTypeAnnotation? FunBody
 FunName          = Identifier | "+" | "-" | "*" | "/" | "<" | "<=" | ">" | ">=" |"==" | "!=" | "!"
 FunBody          = "=>" "mut"? Expr ";"
                 | BlockExpr
@@ -25,13 +25,13 @@ ParamList       = "(" ")"
                 | "(" Param ("," Param)* ")"
 Param           = "mut"? IdName TypeAnnotation?
 
-StructOrClass   = Annotation* "pub"? ("struct" | "class") IdName TypeParamList? (StructOrClassBody | ";")
+StructOrClass   = Annotation* ("struct" | "class") IdName TypeParamList? (StructOrClassBody | ";")
 StructOrClassBody = "{" (ConstDecl | FieldDecl | FunDecl)* "}"
-FieldDecl       = "pub"? IdName TypeAnnotation ";"
+FieldDecl       = IdName TypeAnnotation ";"
 
 Annotation      = "@" IdName
 
-ConstDecl       = "pub"? "const" IdName TypeAnnotation "=" Expr ";"
+ConstDecl       = "const" IdName TypeAnnotation "=" Expr ";"
 
 ## Statements
 Stmt        = ExprStmt
