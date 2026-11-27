@@ -425,7 +425,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         var isPublic = syntax.PubKw is not null;
-        var role = SyntaxFacts.IsOperator(syntax.Name.Token.Kind)
+        var role = SyntaxFacts.IsDeclarableOperator(syntax.Name.Token.Kind)
             ? FunRole.Operator
             : FunRole.None;
 

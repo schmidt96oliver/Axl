@@ -886,8 +886,6 @@ public partial record Diagnostic
         public override ImmutableArray<SourceLocation> Locations => [Syntax.Children.FirstNonTriviaToken().Location];
 
         /// <inheritdoc />
-        public override string Message => "'return' is not valid on constants.";
+        public override string Message => "'return' is not outside of funs.";
     }
-
-    
 }

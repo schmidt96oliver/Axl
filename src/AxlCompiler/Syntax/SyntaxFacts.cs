@@ -142,8 +142,12 @@ public static class SyntaxFacts
         => kind is TokenKind.DoubleEqual or TokenKind.BangEqual or TokenKind.LessThan or TokenKind.LessThanEqual
             or TokenKind.GreaterThan or TokenKind.GreaterThanEqual;
 
-    public static bool IsOperator(TokenKind kind)
-        => PrefixOperators.Contains(kind) || InfixOperators.Contains(kind) || PostfixOperators.Contains(kind);
+    /// <summary>
+    /// Whether <paramref name="kind"/> describes an operator that can be declared
+    /// in source text.
+    /// </summary>
+    public static bool IsDeclarableOperator(TokenKind kind)
+        => DeclarableOperators.Contains(kind);
     
     public static bool IsIdentifier(ReadOnlySpan<char> name)
     {
@@ -166,7 +170,14 @@ public static class SyntaxFacts
         TokenKind.Equal, TokenKind.PlusEqual, TokenKind.MinusEqual, TokenKind.StarEqual, TokenKind.SlashEqual,
         TokenKind.DoubleDot);
     public static readonly TokenSet PostfixOperators = TokenSet.Of(TokenKind.Dot, TokenKind.OpenParen, TokenKind.OpenBracket);
-    
+
+    /// <summary>
+    /// All operators that can be declared in source text.
+    /// </summary>
+    public static readonly TokenSet DeclarableOperators = TokenSet.Of(
+        TokenKind.Plus, TokenKind.Minus, TokenKind.Star, TokenKind.Slash, TokenKind.Bang,
+        TokenKind.LessThan, TokenKind.LessThanEqual, TokenKind.GreaterThan, TokenKind.GreaterThanEqual,
+        TokenKind.DoubleEqual, TokenKind.BangEqual);
     
     public static Precedence? TryGetPrefixPrecedence(TokenKind kind)
     {

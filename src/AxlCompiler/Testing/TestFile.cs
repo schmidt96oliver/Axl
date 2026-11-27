@@ -123,7 +123,8 @@ public sealed class TestFile
     /// <summary>
     /// Returns the given <paramref name="location"/> relative to the
     /// appropriate fragment. Return <c>null</c>, if <paramref name="location"/>
-    /// does not refer to this test file or one of its fragments.
+    /// does not refer to this test file or one of its fragments or if it
+    /// spans multiple fragments.
     /// </summary>
     public SourceLocation? TryMapToFragment(SourceLocation location)
     {

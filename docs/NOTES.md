@@ -3,22 +3,6 @@
 
 # Now
 
-//@check
-pub mut fun +(a: I32): I32 = a;
-  // Too many errors
-
-//@check
-let s = S();
-let t = s + s;
-struct S { pub fun +[T](o: S): S = o; }
-  // Don't cry twice
-
-//@check
-var s = S();
-let t = s + s;
-struct S { pub fun +(mut o: S): S = o; }
-  // Reject mut arguments and mut return value
-
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`

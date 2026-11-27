@@ -61,10 +61,7 @@ public partial class Parser
         
         public static readonly TokenSet FunDecl = Annotation | TokenKind.PubKw | FunDeclAfterHeader;
 
-        public static readonly TokenSet FunName = TokenSet.Of(TokenKind.Identifier,
-            TokenKind.Plus, TokenKind.Minus, TokenKind.Star, TokenKind.Slash,
-            TokenKind.LessThan, TokenKind.LessThanEqual, TokenKind.GreaterThan, TokenKind.GreaterThanEqual,
-            TokenKind.DoubleEqual, TokenKind.BangEqual, TokenKind.Bang);
+        public static readonly TokenSet FunName = SyntaxFacts.DeclarableOperators | TokenKind.Identifier;
 
         public static readonly TokenSet ConstDeclAfterHeader = TokenSet.Of(TokenKind.ConstKw);
         public static readonly TokenSet ConstDecl = Annotation | TokenKind.PubKw | ConstDeclAfterHeader;

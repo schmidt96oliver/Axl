@@ -33,7 +33,6 @@
 
     <ItemGroup>
       <Compile Remove="BaseLib\**" />
-      <Compile Remove="Binding\BodyOwner.cs" />
     </ItemGroup>
 
     <ItemGroup>
