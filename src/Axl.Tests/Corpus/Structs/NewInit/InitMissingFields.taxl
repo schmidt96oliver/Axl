@@ -1,0 +1,21 @@
+//@check
+
+struct Test
+{
+    X: I32; Y: I32;
+
+    init(c: Bool)
+    {
+        X = 1;
+
+        if (c) 
+        {
+            if (c) return;      //~error InitMissingFields
+        }
+        else 
+        {
+            Y = 2;
+            return;
+        }
+    }   //~error InitMissingFields
+}

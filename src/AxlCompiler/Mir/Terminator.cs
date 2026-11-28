@@ -3,6 +3,11 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Mir;
 
+/// <param name="Syntax">
+/// The entire construct this terminator was lowered from (<c>if</c>, <c>while</c>, <c>return</c>).
+/// It is the fallback location for <see cref="Operands"/> without syntax of their own.
+/// <c>null</c> for implicit terminators, like the return at the end of a body.
+/// </param>
 public closed record Terminator(SyntaxNode? Syntax)
 {
     public abstract ImmutableArray<MutBasicBlock> Successors { get; }

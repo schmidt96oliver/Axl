@@ -81,6 +81,8 @@ public sealed class MutMirFunction
     {
         if (body is FunSymbol { Definition: SourceFunDefinition fun })
             DefiniteReturnCheck.Check(fun, this, diagnosticBag);
+        if (body is FunSymbol { Definition: SourceInitFunDefinition initFun })
+            DefiniteInitializationCheck.Check(initFun, this, diagnosticBag);
     }
 
 

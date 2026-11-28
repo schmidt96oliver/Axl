@@ -4,6 +4,12 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Mir;
 
+/// <param name="Syntax">
+/// Same rule as <see cref="Place.Syntax"/>: the entire syntax of the bound node this
+/// operand was lowered from. <see cref="Copy"/> and <see cref="Ref"/> take it from their place.
+/// <c>null</c> for temps and synthesized operands (e.g. an implicit <c>self</c>); consumers
+/// then fall back to the syntax of the <see cref="Instruction"/> or <see cref="Terminator"/>.
+/// </param>
 public closed record Operand(TypeSymbol Type, SyntaxNode? Syntax)
 {
     public sealed record Copy(Place Place)

@@ -21,7 +21,14 @@ public enum LocalKind
 /// <summary>
 /// A reference to a place.
 /// </summary>
-/// <param name="Syntax">The syntax that references the place.</param>
+/// <param name="Syntax">
+/// The entire syntax of the bound node this place was lowered from, i.e. the usage
+/// (<c>self.X</c>, not just <c>X</c>). Narrow it with <see cref="Diagnostics.SyntaxLocations"/>
+/// when reporting. <c>null</c> for temps and synthesized places; consumers then fall back
+/// to the syntax of the <see cref="Instruction"/> or <see cref="Terminator"/>.
+/// Records compare <c>Syntax</c> too, so two usages of the same place are not <c>==</c>.
+/// Compare by <see cref="LocalId"/> or structurally instead.
+/// </param>
 public closed record Place(TypeSymbol Type, SyntaxNode? Syntax)
 {
     public sealed record Local(LocalId Id, TypeSymbol Type, SyntaxNode? Syntax = null) : Place(Type, Syntax)

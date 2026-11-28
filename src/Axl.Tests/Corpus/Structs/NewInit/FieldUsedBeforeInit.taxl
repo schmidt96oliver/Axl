@@ -1,0 +1,19 @@
+//@check
+
+struct Test
+{
+    X: Box;
+
+    init()
+    {
+        let a = X;          //~error FieldUsedBeforeInit
+        let a = X           //~error FieldUsedBeforeInit
+                  .Value;    
+        X                   //~error FieldUsedBeforeInit
+            .Value = 2;        
+            
+        X = Box(Value = 1);
+    }
+}
+
+struct Box { Value: I32; }

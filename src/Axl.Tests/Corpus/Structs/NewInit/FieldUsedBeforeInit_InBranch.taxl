@@ -1,0 +1,16 @@
+//@check
+
+// I keep forgetting branches :D.
+
+struct T
+{
+    Flag: Bool; N: I32;
+
+    init()
+    {
+        while (Flag) { }        //~error FieldUsedBeforeInit
+        N = if (Flag) 1         //~error FieldUsedBeforeInit
+            else 2;
+        Flag = true;
+    }
+}

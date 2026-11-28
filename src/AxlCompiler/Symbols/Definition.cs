@@ -22,7 +22,7 @@ public closed class Definition<TSymbol>(Compilation compilation, string name, Sy
     /// <summary>
     /// The identity symbol this definition is declared in.
     /// </summary>
-    public Symbol? Owner { get; } = owner;
+    public virtual Symbol? Owner { get; } = owner;
 
     public virtual bool CanBeReferencedByName => true;
 

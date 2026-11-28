@@ -5,6 +5,11 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Mir;
 
+/// <param name="Syntax">
+/// The entire statement or expression this instruction was lowered from (e.g. the whole call).
+/// It is the fallback location for <see cref="Operands"/> and <see cref="Target"/>
+/// without syntax of their own.
+/// </param>
 public closed record Instruction(Place Target, ImmutableArray<Operand> Operands, SyntaxNode? Syntax)
 {
     public sealed record Operator(

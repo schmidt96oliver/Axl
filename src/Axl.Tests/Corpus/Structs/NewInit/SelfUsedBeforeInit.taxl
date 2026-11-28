@@ -1,0 +1,26 @@
+//@check
+
+struct Test
+{
+    X: I32;
+
+    init(c: Bool)
+    {
+        self.DoStuff();         //~error SelfUsedBeforeInit
+        DoStuff();              //~error SelfUsedBeforeInit
+        self.DoNonMutStuff();   //~error SelfUsedBeforeInit
+        DoNonMutStuff();        //~error SelfUsedBeforeInit
+
+        let a = self;           //~error SelfUsedBeforeInit
+
+        self.X = 2;
+        X = 2;
+
+        self.DoStuff();
+        DoNonMutStuff();
+    }
+
+    mut fun DoStuff() { }
+
+    fun DoNonMutStuff() { }
+}

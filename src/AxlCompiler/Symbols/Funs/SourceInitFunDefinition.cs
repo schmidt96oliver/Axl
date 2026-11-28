@@ -17,6 +17,7 @@ public sealed class SourceInitFunDefinition(
     private bool _isBindingParameters = false;
     private bool _isBindingBody = false;
 
+    public override Symbol Owner { get; } = enclosingScope.Owner;
 
     public InitDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 

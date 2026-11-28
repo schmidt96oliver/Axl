@@ -41,14 +41,7 @@ public class ShowMirHandler : IShowMirHandler
     {
         if (location.Compilation.SemanticModel.BodyAt(location.Location) is { } body)
         {
-            var loweredBody = location.Compilation.LoweredBodyFor(body).MirFunction;
-            var str = "";
-            if (body is FunSymbol { Role: FunRole.Init } fun)
-            {
-                var type = fun.OwningType!;
-                str += DefiniteInitializationCheck.Check(type, loweredBody, DiagnosticBag.Discard);
-            }
-            return str + loweredBody.Print();
+            return location.Compilation.LoweredBodyFor(body).MirFunction.Print();
         }
         
         return null;

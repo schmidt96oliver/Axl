@@ -46,6 +46,79 @@ public partial record Diagnostic
             : "Not all code-paths return a value.";
     }
 
+    public sealed record InitMissingFields(
+        SourceInitFunDefinition Init,
+        ImmutableArray<FieldSymbol> MissingFields,
+        SyntaxNode? ReturnSyntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations
+        {
+            get
+            {
+                // Report on an explicit 'return', else on '}', then '{', then on 'init'.
+                // Same fallback as MissingReturn.
+                if (ReturnSyntax is not null)
+                    return [ReturnSyntax.Location];
+
+                var body = Init.DeclarationSyntax.Body;
+                if (body.SyntaxElements().First(el => el is Token { Kind: TokenKind.CloseBrace })
+                    is Token { IsMissing: false } closeBraceToken)
+                {
+                    return [closeBraceToken.Location];
+                }
+
+                if (body.SyntaxElements().First(el => el is Token { Kind: TokenKind.OpenBrace })
+                    is Token { IsMissing: false } openBraceToken)
+                {
+                    return [openBraceToken.Location];
+                }
+
+                return [Init.DeclarationSyntax.InitToken.Location];
+            }
+        }
+
+        public override string Message => $"Not all fields are initialized. Missing: {FieldListText()}.";
+
+        public override ImmutableArray<LabeledSourceLocation> Related =>
+        [
+            .. MissingFields.Select(@field =>
+                new LabeledSourceLocation(@field.Definition.DeclarationSyntax.Name.Location, "Not initialized."))
+        ];
+
+        private string FieldListText()
+        {
+            return MissingFields.Length == 1
+                ? $"‘{MissingFields[0].Name}‘"
+                : $"{string.Join(", ", MissingFields[..^1].Select(f => $"‘{f.Name}‘"))} and ‘{MissingFields[^1].Name}‘";
+        }
+    }
+
+    public sealed record FieldUsedBeforeInit(FieldSymbol Field, SyntaxNode Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
+
+        public override string Message => $"Field ‘{Field.Name}‘ is used before it is initialized.";
+
+        public override string Hint => "Initialize it on every path that leads here.";
+    }
+
+    public sealed record SelfUsedBeforeInit(ImmutableArray<FieldSymbol> MissingFields, SyntaxNode Syntax) : Error
+    {
+        // Point at the callee, because syntax might be a call for implicit self.
+        // Otherwise, it will be the self keyword.
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.Callee(Syntax)];
+
+        public override string Message =>
+            $"‘self‘ is used before all fields are initialized. Missing: {FieldListText()}.";
+
+        private string FieldListText()
+        {
+            return MissingFields.Length == 1
+                ? $"‘{MissingFields[0].Name}‘"
+                : $"{string.Join(", ", MissingFields[..^1].Select(f => $"‘{f.Name}‘"))} and ‘{MissingFields[^1].Name}‘";
+        }
+    }
+
     public sealed record InfiniteInstantiation(FunSymbol Fun) : Error
     {
         // It's a global diagnostic.

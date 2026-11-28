@@ -1,0 +1,33 @@
+//@run 
+//= 1
+//= 2
+
+// Inits of structs can reassign the mut self
+// and call other inits that way.
+
+PrintLine("{Test1().X}");
+let t = Test2();
+
+struct Test1
+{
+    X: I32;
+
+    init() { self = Test1(1); }
+
+    init(n: I32) { X = n; }
+}
+
+struct Test2
+{
+    X: I32; Y: I32;
+
+    init()
+    {
+        X = 1;
+        self = Test2(2, 3);
+        PrintLine("{X}");
+    }
+
+    init(x: I32, y: I32) { X = x; Y = y; }
+}
+

@@ -4,13 +4,10 @@
 
 # Now
 
-===> Definite initialization. Phase 2 (use done insets to calculate at each field)
+* type argument inference for init call
 
-* Terminator.Successors, .Operands
 * refactor: Symbol.VisibleMembers vs .DeclaredMembers; Scope.VisibleSymbols, .DeclaredMembersInScope
             wording "accessible" -> "visible"; Symbol.IsVisibleFrom(compilation), Symbol.MembersVisibleFrom(...)
-
-* What happens to `init() { self = Test(); }` ?
 
 * CannotInitialize, WrongArgumentCount, AmbiguousCall
 
@@ -34,11 +31,6 @@
 ## Target-typed literals
 
 * Interaction with generics?
-
-## Maybe: Struct init
-
-* Transition: Named arguments and receiver type argument inference
-* `init` and `_init`. See Claude for details
 
 ## Maybe: `@Make(init)`
 
