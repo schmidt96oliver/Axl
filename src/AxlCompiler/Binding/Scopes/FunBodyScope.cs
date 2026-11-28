@@ -12,7 +12,7 @@ public sealed class FunBodyScope : Scope
     }
 
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    protected override ImmutableArray<Symbol> SymbolsInScope()
     {
         return [.. OwnerAsFun!.Parameters];
     }

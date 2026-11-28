@@ -50,7 +50,7 @@ public sealed class NamedTypeSymbol : TypeSymbol
         => _typeArguments ?? Definition.TypeParameters.CastArray<TypeSymbol>();
 
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> AllMembers
+    public override ImmutableArray<Symbol> DeclaredMembers
     {
         get
         {

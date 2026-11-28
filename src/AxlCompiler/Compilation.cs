@@ -80,7 +80,7 @@ public class Compilation
     ///     <see cref="SyntaxTree" /> is represented in exactly one of them.
     /// </summary>
     public IEnumerable<NamespaceSymbol> TopLevelSymbols
-        => Scripts.Concat(RootNamespace.Members(this).OfType<NamespaceSymbol>());
+        => Scripts.Concat(RootNamespace.MembersVisibleFrom(this).OfType<NamespaceSymbol>());
 
     public GlobalScope GlobalScope
     {
@@ -120,10 +120,10 @@ public class Compilation
                         Intrinsic => []
                     },
                     FunSymbol => throw new UnreachableException("Specialized funs should not be on compilation."),
-                    ScriptSymbol script => [.. Inner(script.Fun), .. script.Members(this).SelectMany(Inner)],
+                    ScriptSymbol script => [.. Inner(script.Fun), .. script.MembersVisibleFrom(this).SelectMany(Inner)],
                     ConstSymbol @const => [@const],
 
-                    NamespaceSymbol or TypeSymbol => symbol.Members(this).SelectMany(Inner),
+                    NamespaceSymbol or TypeSymbol => symbol.MembersVisibleFrom(this).SelectMany(Inner),
                     LocalSymbol or FieldSymbol => []
                 };
             }

@@ -670,15 +670,15 @@ public partial record Diagnostic
             $"The namespace '{Declaration.Name}' is already declared in a dependency. Namespaces are only open across the same project.";
     }
 
-    public sealed record InconsistentAccessibility(BoundTypeRef TypeRef, Symbol? Owner) : Error
+    public sealed record InconsistentVisibility(BoundTypeRef TypeRef, Symbol? Owner) : Error
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(TypeRef.Syntax!)];
 
         /// <inheritdoc />
         public override string Message => Owner is not null
-            ? $"{TypeRef.Type.ShortDisplayText} is less accessible than {Owner.ShortDisplayText}."
-            : $"{TypeRef.Type.ShortDisplayText} is not globally accessible.";
+            ? $"{TypeRef.Type.ShortDisplayText} is less visible than {Owner.ShortDisplayText}."
+            : $"{TypeRef.Type.ShortDisplayText} is not globally visible.";
     }
 
     public sealed record UnnecessaryUsing(UsingDirectiveSyntax Syntax) : Lint

@@ -42,7 +42,7 @@ Just like the Axolotl, Axl's animal.
 * Structs: Default struct field values
 * Structs: Nested structs
     * Enclosing types instance members rejected (MemberOfEnclosingType)
-* Structs: `@derive(==)` and `@derive(ToString)`
+* Structs: Derive traits from conformance: `struct Test : Equatable` generates from members. See Swift :).
 
 * LSP: Project files
     * Compilations can reference other Compilations

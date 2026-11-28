@@ -4,14 +4,14 @@ namespace Test;
 
 struct _Internal;          // Within: Test
 
-fun A1(): _Internal  //~error InconsistentAccessibility
+fun A1(): _Internal  //~error InconsistentVisibility
     = _Internal();
 fun _A2(): _Internal
     = _Internal();
     
 struct B
 {
-    Field1: _Internal;    //~error InconsistentAccessibility
+    Field1: _Internal;    //~error InconsistentVisibility
     
     // Internal members are fine, because they are less accessible.
     _Field2: _Internal;

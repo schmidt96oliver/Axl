@@ -5,9 +5,9 @@
 # Now
 
 * type argument inference for init call
-
-* refactor: Symbol.VisibleMembers vs .DeclaredMembers; Scope.VisibleSymbols, .DeclaredMembersInScope
-            wording "accessible" -> "visible"; Symbol.IsVisibleFrom(compilation), Symbol.MembersVisibleFrom(...)
+* ?? named arguments
+* synthesize init funs (`init;` or `_init;` in body), always positional
+* remove old type init logic
 
 * CannotInitialize, WrongArgumentCount, AmbiguousCall
 
@@ -23,6 +23,7 @@
     * Call with mut return: ref is directly used and never again
 
 * Separate IfStmt and IfExpr in syntax (-> SemanticModel.BoundNodeFor tests)
+  * Rule: Might be settled by ";" discard, no ";" => return. Similar to block return values.
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 
@@ -31,13 +32,6 @@
 ## Target-typed literals
 
 * Interaction with generics?
-
-## Maybe: `@Make(init)`
-
-* Syntax? 
-  * `@Make(init) struct AA;` or `struct AA with init { ... }`
-  * The latter is more intuitive (write what i want first, then write what should be added)
-* See Claude for details.
 
 ## Getters: `get Length: I32 = ...`
 
@@ -69,7 +63,6 @@
 
 * LSP: Signature help, rename, different semantic tokens for struct and class, folding ranges
 
-* A way to require naming arguments at the callsite. Mainly for synthesized inits (which are depended on field order otherwise)
 * Default arguments
     * Declaration error for `fun A()` and `fun A(a: I32 = 1)`, because they could match the same arity
 

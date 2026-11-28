@@ -7,7 +7,7 @@ public sealed class OwnerScope(Scope enclosingScope, Symbol owner)
     : Scope(enclosingScope, owner, BindingFlags.None)
 {
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    protected override ImmutableArray<Symbol> SymbolsInScope()
     {
         return [];
     }

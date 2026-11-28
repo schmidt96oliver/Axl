@@ -1,0 +1,14 @@
+﻿//@check
+
+namespace Test;
+
+struct Thing;
+struct _Internal[T];
+struct Public[T];
+
+fun Leak1(): _Internal[Thing]               //~error InconsistentVisibility
+    = _Internal[Thing]();
+fun Leak2(t: Public[_Internal[I32]])              //~error InconsistentVisibility
+    { }
+fun Leak3(t: Public[Public[_Internal[I32]]])           //~error InconsistentVisibility
+    { }

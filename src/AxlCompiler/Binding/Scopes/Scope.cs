@@ -36,7 +36,7 @@ public closed class Scope
         get
         {
             if (field.IsDefault)
-                field = [.. AllVisibleSymbols().Where(s => s.IsAccessibleFrom(Compilation))];
+                field = [.. SymbolsInScope().Where(s => s.IsVisibleFrom(Compilation))];
             return field;
         }
     }
@@ -57,11 +57,11 @@ public closed class Scope
     }
 
     /// <summary>
-    ///     Called only once and then cached. Returns all symbols that are visible
-    ///     inside _this_ scope. Results are filtered by accessibility thereafter,
-    ///     so it can return anything.
+    ///     Called only once and then cached. Returns all symbols that are in scope here.
+    ///     Including those that might not be visible. Results are filtered by visibility
+    ///     thereafter, so it can return anything.
     /// </summary>
-    protected abstract ImmutableArray<Symbol> AllVisibleSymbols();
+    protected abstract ImmutableArray<Symbol> SymbolsInScope();
 
 
     public Scope WithOwner(Symbol owner)

@@ -32,7 +32,7 @@ public sealed class DefiniteInitializationCheck
         _fun = fun;
         _diagnosticBag = diagnosticBag;
 
-        _fields = [.. initFun.Owner.AllMembers.OfType<FieldSymbol>()];
+        _fields = [.. initFun.Owner.DeclaredMembers.OfType<FieldSymbol>()];
         Guard.MustBe(_fields.Count <= 64, "Can only check up to 64 fields.");
 
         // For 4 fields, this is ...0001111, so the last

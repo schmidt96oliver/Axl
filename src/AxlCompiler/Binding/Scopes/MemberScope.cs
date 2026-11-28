@@ -7,10 +7,10 @@ public sealed class MemberScope(Scope enclosingScope, Symbol symbol)
     : Scope(enclosingScope, symbol, BindingFlags.None)
 {
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    protected override ImmutableArray<Symbol> SymbolsInScope()
     {
         return Owner is TypeSymbol type
-            ? [.. Owner.AllMembers, .. type.TypeParameters]
-            : Owner.AllMembers;
+            ? [.. Owner.DeclaredMembers, .. type.TypeParameters]
+            : Owner.DeclaredMembers;
     }
 }

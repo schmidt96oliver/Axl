@@ -11,7 +11,7 @@ public sealed class LazyUsingsScope(Scope enclosingScope, ImmutableArray<UsingDi
     private bool _isBindingUsings = false;
 
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    protected override ImmutableArray<Symbol> SymbolsInScope()
     {
         if (_isBindingUsings)
             throw new CycleException();
@@ -20,7 +20,7 @@ public sealed class LazyUsingsScope(Scope enclosingScope, ImmutableArray<UsingDi
         var usedNamespaces = new Binder(EnclosingScope!, _sideEffects).BindUsingDirectives(usingSyntaxes);
         _isBindingUsings = false;
 
-        return [.. usedNamespaces.SelectMany(ns => ns.Members(Compilation))];
+        return [.. usedNamespaces.SelectMany(ns => ns.MembersVisibleFrom(Compilation))];
     }
 
     public void Complete(BinderSideEffects sideEffects)

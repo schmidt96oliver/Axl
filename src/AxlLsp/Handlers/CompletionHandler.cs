@@ -57,7 +57,7 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
                                 context.TouchingWord?.Text.SequenceEqual(fieldName) != true)
             .ToHashSet();
 
-        var remainingFieldNames = typeInitError.Symbol.Members(accessibleFrom: context.Compilation).OfType<FieldSymbol>()
+        var remainingFieldNames = typeInitError.Symbol.MembersVisibleFrom(compilation: context.Compilation).OfType<FieldSymbol>()
             .Where(f => !filledFieldNames.Contains(f.Name))
             .Select(f => f.Name)
             .Distinct();

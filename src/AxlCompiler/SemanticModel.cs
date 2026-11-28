@@ -22,7 +22,7 @@ public sealed class SemanticModel(Compilation compilation)
 
         while (true)
         {
-            var next = symbol.Members(compilation).FirstOrDefault(member => member.DeclarationContains(location));
+            var next = symbol.MembersVisibleFrom(compilation).FirstOrDefault(member => member.DeclarationContains(location));
             if (next is null)
                 return symbol;
 
@@ -208,7 +208,7 @@ public sealed class SemanticModel(Compilation compilation)
                 // will span the entire script.
                 case ScriptSymbol script:
                 {
-                    symbol = script.Members(compilation).FirstOrDefault(member => member.DeclarationContains(token.Location)) ??
+                    symbol = script.MembersVisibleFrom(compilation).FirstOrDefault(member => member.DeclarationContains(token.Location)) ??
                              script.Fun;
                     break;
                 }
@@ -258,7 +258,7 @@ public sealed class SemanticModel(Compilation compilation)
 
                 // Anything else (namespace e.g.), we can just search their members.
                 default:
-                    symbol = symbol.Members(compilation).FirstOrDefault(member => member.DeclarationContains(token.Location));
+                    symbol = symbol.MembersVisibleFrom(compilation).FirstOrDefault(member => member.DeclarationContains(token.Location));
                     break;
             }
         }

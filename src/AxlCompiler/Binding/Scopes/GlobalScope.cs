@@ -13,14 +13,14 @@ public sealed class GlobalScope(Compilation compilation)
     public override Symbol Owner => compilation.RootNamespace;
 
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> AllVisibleSymbols() // Everything on Base is implicitly visible.
+    protected override ImmutableArray<Symbol> SymbolsInScope() // Everything on Base is implicitly visible.
     {
     return
     [
-        .. Compilation.RootNamespace.Members(Compilation),
+        .. Compilation.RootNamespace.MembersVisibleFrom(Compilation),
         .. Compilation.ReferencedCompilations.SelectMany(refCompilation =>
-            refCompilation.RootNamespace.Members(Compilation)),
-        .. Compilation.BaseLibrary.BaseNamespace.Members(Compilation)
+            refCompilation.RootNamespace.MembersVisibleFrom(Compilation)),
+        .. Compilation.BaseLibrary.BaseNamespace.MembersVisibleFrom(Compilation)
     ];
     }
 }

@@ -267,7 +267,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             if (currentRef.Type.IsInternal)
             {
                 SideEffects.DiagnosticBag.ReportError(
-                    new Diagnostic.InconsistentAccessibility(currentRef, Scope.Owner));
+                    new Diagnostic.InconsistentVisibility(currentRef, Scope.Owner));
                 return false;
             }
 
@@ -1729,7 +1729,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (syntax.Member.Token == Scope.Compilation.Probe)
         {
-            ResolveProbe(lookupOn.Members(Scope.Compilation), left, LookupOptions.Any, syntax);
+            ResolveProbe(lookupOn.MembersVisibleFrom(Scope.Compilation), left, LookupOptions.Any, syntax);
             return new BoundError(ErrorType, syntax);
         }
 
@@ -1862,7 +1862,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (callee is BoundTypeRef typeRef)
         {
-            return typeRef.Type.Members(Scope.Compilation).Any(s => s is FunSymbol { Role: FunRole.Init })
+            return typeRef.Type.MembersVisibleFrom(Scope.Compilation).Any(s => s is FunSymbol { Role: FunRole.Init })
                 ? BindStructOrClassInitCall(typeRef, arguments, syntax)
                 : BindStructOrClassCall(typeRef, arguments, syntax);
         }
@@ -2037,7 +2037,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         CallExprSyntax syntax)
     {
         // --- Find initializer by arity
-        var initializers = typeRef.Type.Members(Scope.Compilation).OfType<FunSymbol>()
+        var initializers = typeRef.Type.MembersVisibleFrom(Scope.Compilation).OfType<FunSymbol>()
             .Where(f => f.Role is FunRole.Init).ToImmutableArray();
         if (initializers.Length == 0 ||
             typeRef.Type is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
@@ -2154,7 +2154,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundTypeInitError(type, arguments, ErrorType, syntax);
         }
 
-        var uninitializedFields = type.Members(Scope.Compilation).OfType<FieldSymbol>()
+        var uninitializedFields = type.MembersVisibleFrom(Scope.Compilation).OfType<FieldSymbol>()
             .Where(f => !fieldsByArg.Contains(f))
             .ToImmutableArray();
         if (uninitializedFields.Length > 0)
@@ -2182,7 +2182,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             type = type.Specialize(inferred.Value);
             fieldsByArg =
             [
-                .. fieldsByArg.Select(f => type.Members(Scope.Compilation)
+                .. fieldsByArg.Select(f => type.MembersVisibleFrom(Scope.Compilation)
                     .OfType<FieldSymbol>()
                     .First(member => member.OriginalDefinition == f)),
             ];
@@ -2225,7 +2225,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             }
 
             var fieldName = argument.NameSyntax.Text.ToString();
-            var field = type.LookupSingle<FieldSymbol>(fieldName, Scope.Compilation);
+            var field = type.LookupSingleMember<FieldSymbol>(fieldName, Scope.Compilation);
 
             if (field is null)
             {

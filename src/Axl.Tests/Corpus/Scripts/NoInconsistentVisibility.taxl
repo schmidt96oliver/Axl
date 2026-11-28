@@ -15,6 +15,5 @@ namespace Control;
 
 struct _Point { X: I32; }
 
-fun Show(p: _Point)         //~error InconsistentAccessibility
+fun Show(p: _Point)         //~error InconsistentVisibility
 { Print("{p.X}"); }
-

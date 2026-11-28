@@ -39,7 +39,7 @@ public sealed class SourceNamespaceSymbol(
     public override bool CanBeReferencedByName => !IsRoot;
 
 
-    public override ImmutableArray<Symbol> AllMembers
+    public override ImmutableArray<Symbol> DeclaredMembers
     {
         get
         {
@@ -87,7 +87,7 @@ public sealed class SourceNamespaceSymbol(
 
     public override void Complete(BinderSideEffects sideEffects)
     {
-        foreach (var member in AllMembers)
+        foreach (var member in DeclaredMembers)
             member.Complete(sideEffects);
 
         Debug.Assert(!_scopes.IsDefault);

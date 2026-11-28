@@ -28,7 +28,7 @@ public sealed class LayoutGraphNode(TypeSymbol type)
             // This choice is defensive and should mostly work, I think. Let's see.
 
             var edges = ImmutableArray.CreateBuilder<Edge>();
-            foreach (var fieldSymbol in type.Members(accessibleFrom: type.Compilation).OfType<FieldSymbol>().DistinctBy(f => f.Type))
+            foreach (var fieldSymbol in type.MembersVisibleFrom(compilation: type.Compilation).OfType<FieldSymbol>().DistinctBy(f => f.Type))
                 AddEdges(fieldSymbol.Type, fieldSymbol);
 
             field = edges.DrainToImmutable();

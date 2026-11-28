@@ -202,8 +202,8 @@ public sealed class BaseLibrary(Compilation compilation)
                 return null;
             }
 
-            var startField = Range.AllMembers.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "Start");
-            var endField = Range.AllMembers.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "End");
+            var startField = Range.DeclaredMembers.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "Start");
+            var endField = Range.DeclaredMembers.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "End");
             if (startField?.Type != I32 || endField?.Type != I32)
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.Range));
@@ -230,7 +230,7 @@ public sealed class BaseLibrary(Compilation compilation)
                 return null;
             }
 
-            if (String.AllMembers.OfType<FieldSymbol>().ToArray() is not [{ Name: "_utf8" } utf8Field] ||
+            if (String.DeclaredMembers.OfType<FieldSymbol>().ToArray() is not [{ Name: "_utf8" } utf8Field] ||
                 utf8Field.Type != UnsafeMutBufferU8)
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.String));
@@ -252,9 +252,9 @@ public sealed class BaseLibrary(Compilation compilation)
             return symbol;
 
         var name = KnownNames[kind];
-        var lookupResult = BaseNamespace.AllMembers.Where(s => s.Name == name).ToImmutableArray();
-        if (lookupResult is [] && BaseNamespace.AllMembers.Where(s => s.Name is "_Vm").ToImmutableArray() is [NamespaceSymbol vmNs])
-            lookupResult = vmNs.AllMembers.Where(s => s.Name == name).ToImmutableArray();
+        var lookupResult = BaseNamespace.DeclaredMembers.Where(s => s.Name == name).ToImmutableArray();
+        if (lookupResult is [] && BaseNamespace.DeclaredMembers.Where(s => s.Name is "_Vm").ToImmutableArray() is [NamespaceSymbol vmNs])
+            lookupResult = vmNs.DeclaredMembers.Where(s => s.Name == name).ToImmutableArray();
 
         if (lookupResult is not [TypeSymbol type])
         {

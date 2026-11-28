@@ -31,7 +31,7 @@ public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope)
     public override ImmutableArray<Token> NameSyntax => [];
 
     /// <inheritdoc />
-    public override ImmutableArray<Symbol> AllMembers
+    public override ImmutableArray<Symbol> DeclaredMembers
     {
         get
         {
@@ -64,7 +64,7 @@ public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope)
                 _isBindingScriptFun = true;
 
                 // Trigger Member completion, so we get the usings scope
-                _ = AllMembers;
+                _ = DeclaredMembers;
                 Debug.Assert(_lazyUsingsScope is not null);
 
                 field = new ScriptFunDefinition(syntax.FileSyntax, _lazyUsingsScope).Identity;
@@ -79,7 +79,7 @@ public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope)
     /// <inheritdoc />
     public override void Complete(BinderSideEffects sideEffects)
     {
-        foreach (var member in AllMembers)
+        foreach (var member in DeclaredMembers)
             member.Complete(sideEffects);
         Fun.Complete(sideEffects);
         _lazyUsingsScope?.Complete(sideEffects);

@@ -118,45 +118,38 @@ public closed class Symbol(Compilation compilation, string name, Symbol? owner)
     public virtual bool IsInternal => Name is ['_', ..] || Owner?.IsInternal == true;
 
     /// <summary>
-    ///     All members not regarding accessibility.
+    ///     All members that are declared on this symbol. They could not be visible.
     /// </summary>
-    public virtual ImmutableArray<Symbol> AllMembers => [];
+    public virtual ImmutableArray<Symbol> DeclaredMembers => [];
 
     /// <summary>
-    ///     Enumerate all members which are accessible from <paramref name="accessibleFrom" />.
+    ///     Enumerates all members which are visible from the given <paramref name="compilation" />.
     /// </summary>
-    public IEnumerable<Symbol> Members(Compilation accessibleFrom)
+    public IEnumerable<Symbol> MembersVisibleFrom(Compilation compilation)
     {
-        return AllMembers.Where(s => s.IsAccessibleFrom(accessibleFrom));
+        return DeclaredMembers.Where(s => s.IsVisibleFrom(compilation));
     }
 
     /// <summary>
     ///     Returns all members visible to <paramref name="from"/> that match the specified <paramref name="name" />.
-    ///     Nn no particular order.
+    ///     In no particular order.
     /// </summary>
     public ImmutableArray<Symbol> LookupMembers(string name, Compilation from)
     {
-        return [.. Members(from).Where(s => s.Name == name)];
+        return [.. MembersVisibleFrom(from).Where(s => s.Name == name)];
     }
 
-    public Symbol? LookupSingleMember(string name, Compilation from)
-    {
-        return Members(from).FirstOrDefault(s => s.Name == name);
-    }
+    public Symbol? LookupSingleMember(string name, Compilation from) 
+        => MembersVisibleFrom(from).FirstOrDefault(s => s.Name == name);
 
-    public T? LookupSingle<T>(string name, Compilation from)
-        where T : Symbol
-    {
-        return Members(from).OfType<T>().FirstOrDefault(s => s.Name == name);
-    }
+    public T? LookupSingleMember<T>(string name, Compilation from) where T : Symbol 
+        => MembersVisibleFrom(from).OfType<T>().FirstOrDefault(s => s.Name == name);
 
     /// <summary>
-    ///     Whether this symbol can be accessed from <paramref name="compilation" />.
+    ///     Whether this symbol is visible from <paramref name="compilation" />.
     /// </summary>
-    public bool IsAccessibleFrom(Compilation compilation)
-    {
-        return !IsInternal || compilation.CanSeeInternals || Compilation == compilation;
-    }
+    public bool IsVisibleFrom(Compilation compilation) 
+        => !IsInternal || compilation.CanSeeInternals || Compilation == compilation;
 
     #endregion
 

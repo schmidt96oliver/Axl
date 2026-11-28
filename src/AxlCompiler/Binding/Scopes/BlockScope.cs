@@ -34,7 +34,7 @@ public sealed class BlockScope : Scope
     }
 
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> AllVisibleSymbols()
+    protected override ImmutableArray<Symbol> SymbolsInScope()
     {
         return _locals;
     }
