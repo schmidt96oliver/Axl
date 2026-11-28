@@ -14,7 +14,7 @@ public class Lowerer
     private readonly BaseLibrary _baseLibrary;
 
     private MutBasicBlock? _currentBlock;
-    private readonly Dictionary<LocalSymbol, Place.Local> _locals = [];
+    private readonly Dictionary<LocalSymbol, LocalDef> _localDefsBySymbol = [];
     private readonly Stack<(MutBasicBlock Break, MutBasicBlock Continue)> _loopLabels = [];
 
     private TypeSymbol Unit => _baseLibrary.Unit;
@@ -59,20 +59,14 @@ public class Lowerer
 
     private MutMirFunction MakeMirFun(FunDefinition fun)
     {
-        var returnPlace = new Place.Local(new LocalId(0), LocalKind.Return,
+        var returnPlace = new LocalDef(new LocalId(0), "ret", LocalKind.Return,
             fun.IsReturnMut ? new RefTypeSymbol(fun.ReturnType) : fun.ReturnType);
         var nextLocal = 1;
-        var paramPlaces = ImmutableArray.CreateBuilder<Place.Local>();
+        var paramPlaces = ImmutableArray.CreateBuilder<LocalDef>();
         foreach (var param in fun.SelfAndParameters)
         {
-            var local = new Place.Local(new LocalId(nextLocal++),
-                LocalKind.Parameter,
-                param.IsMut
-                    ? new RefTypeSymbol(param.Type)
-                    : param.Type,
-                param.DeclarationSyntax
-            );
-            _locals[param] = local;
+            var local = LocalDef.From(new LocalId(nextLocal++), param);
+            _localDefsBySymbol[param] = local;
             paramPlaces.Add(local);
         }
 
@@ -81,7 +75,7 @@ public class Lowerer
 
     private MutMirFunction MakeMirFun(ConstDefinition @const)
     {
-        var returnPlace = new Place.Local(new LocalId(0), LocalKind.Return, @const.Type);
+        var returnPlace = new LocalDef(new LocalId(0), "ref", LocalKind.Return, @const.Type);
         return new MutMirFunction(MirFacts.MirFunName(@const.Identity), returnPlace, []);
     }
 
@@ -104,10 +98,6 @@ public class Lowerer
         _currentBlock = block;
     }
 
-    private Operand.Ref MakeRef(Place place, SyntaxNode? syntax = null)
-        => new(place, syntax);
-
-
     private Void LowerFun(FunDefinition fun)
     {
         if (fun.Body is not BoundBlock body)
@@ -119,8 +109,7 @@ public class Lowerer
         {
             if (fun.ReturnType == Unit)
             {
-                Emit(new Instruction.Assign(_mirFun.ReturnPlace,
-                    new Operand.Const(UnitValue, Unit)));
+                Emit(new Instruction.Assign(new Place.Local(_mirFun.Return), new Operand.Const(UnitValue, Unit)));
                 Terminate(new Terminator.Return());
             }
             else
@@ -132,7 +121,7 @@ public class Lowerer
 
     private Void LowerConst(ConstDefinition @const)
     {
-        LowerInto(@const.BoundValue, _mirFun.ReturnPlace);
+        LowerInto(@const.BoundValue, new Place.Local(_mirFun.Return));
         Terminate(new Terminator.Return());
 
         return new Void();
@@ -170,10 +159,10 @@ public class Lowerer
 
     private void LowerVarDecl(BoundVarDecl varDecl)
     {
-        if (!_locals.TryGetValue(varDecl.Variable, out var local))
+        if (!_localDefsBySymbol.TryGetValue(varDecl.Variable, out var localDef))
         {
-            local = _mirFun.AddLocal(varDecl.Variable.Type, LocalKind.Variable, varDecl.Syntax);
-            _locals[varDecl.Variable] = local;
+            localDef = _mirFun.AddLocal(varDecl.Variable);
+            _localDefsBySymbol[varDecl.Variable] = localDef;
         }
 
         if (varDecl.Variable.Type == Never)
@@ -184,7 +173,7 @@ public class Lowerer
             LowerInto(varDecl.Initializer, new Place.Discard(Error));
         }
         else
-            LowerInto(varDecl.Initializer, local);
+            LowerInto(varDecl.Initializer, new Place.Local(localDef, varDecl.Syntax));
     }
 
     private void LowerWhile(BoundWhile @while)
@@ -213,14 +202,14 @@ public class Lowerer
         // --- Header
         var iterator = LowerPlace(@for.Iterator);
 
-        var iterationVar = _mirFun.AddLocal(@for.IterationVariable.Type, LocalKind.Variable, @for.Syntax);
-        _locals[@for.IterationVariable] = iterationVar;
+        var varDef = _mirFun.AddLocal(@for.IterationVariable);
+        _localDefsBySymbol[@for.IterationVariable] = varDef;
 
         var start = new Operand.Copy(new Place.Field(iterator, @for.StartField));
-        Emit(new Instruction.Assign(iterationVar, start));
+        Emit(new Instruction.Assign(new Place.Local(varDef), start));
 
         // Copy the end into a temp, because it might change during the body.
-        var endTemp = _mirFun.AddLocal(@for.EndField.Type, LocalKind.Temp);
+        var endTemp = MakeTempPlace(@for.EndField.Type);
         Emit(new Instruction.Assign(endTemp, new Operand.Copy(new Place.Field(iterator, @for.EndField))));
 
         var conditionBlock = _mirFun.AddBasicBlock("for condition");
@@ -232,15 +221,15 @@ public class Lowerer
 
         // --- Iterator
         Enter(iteratorBlock);
-        Emit(new Instruction.Operator(OperatorKind.AddWrappedI32, Target: iterationVar,
-            [new Operand.Copy(iterationVar), new Operand.Const(1, _baseLibrary.I32)]));
+        Emit(new Instruction.Operator(OperatorKind.AddWrappedI32, Target: new Place.Local(varDef),
+            [new Operand.Copy(varDef), new Operand.Const(1, _baseLibrary.I32)]));
         Terminate(new Terminator.Goto(conditionBlock));
 
         // --- Condition
         Enter(conditionBlock);
-        var cmp = _mirFun.AddLocal(Bool, LocalKind.Temp);
+        var cmp = MakeTempPlace(Bool);
         Emit(new Instruction.Operator(OperatorKind.LessThanI32, Target: cmp,
-            [new Operand.Copy(iterationVar), new Operand.Copy(endTemp)]));
+            [new Operand.Copy(varDef), new Operand.Copy(endTemp)]));
         Terminate(new Terminator.Branch(new Operand.Copy(cmp), True: bodyBlock, False: joinBlock));
 
         // --- Body
@@ -289,12 +278,12 @@ public class Lowerer
         {
             case BoundLocal variable:
             {
-                Place place = _locals[variable.Local];
+                var localDef = _localDefsBySymbol[variable.Local];
 
                 // Anything that came in as a ref needs to be dereferenced.
-                if (place.Type is RefTypeSymbol)
-                    place = new Place.Deref(place);
-                return place;
+                if (localDef.Type is RefTypeSymbol)
+                    return new Place.Deref(localDef, value.Syntax);
+                return new Place.Local(localDef, value.Syntax);
             }
             case BoundField field:
                 return new Place.Field(LowerPlace(field.Receiver), field.Field, field.Syntax);
@@ -302,34 +291,36 @@ public class Lowerer
                 // Lower the call target into a temp with ref type
                 // and hand over the deref.
                 var refTemp = _mirFun.AddTemp(new RefTypeSymbol(call.Type));
-                LowerCallInstruction(call, refTemp);
+                LowerCallInstruction(call, new Place.Local(refTemp));
 
-                return new Place.Deref(refTemp);
+                return new Place.Deref(refTemp, call.Syntax);
 
             case BoundError:
                 return new Place.Error(Error);
 
             default:
-                var temp = _mirFun.AddTemp(value.Type);
+                var temp = MakeTempPlace(value.Type);
                 LowerInto(value, temp);
                 return temp;
         }
     }
 
+    private Place.Local MakeTempPlace(TypeSymbol type) => new(_mirFun.AddTemp(type));
+
     private Operand LowerOperand(BoundValue value) => value switch
     {
         BoundBlock boundBlock => LowerBlock(boundBlock),
 
-        BoundLocal boundVariable => new Operand.Copy(LowerPlace(boundVariable), boundVariable.Syntax),
+        BoundLocal boundVariable => new Operand.Copy(LowerPlace(boundVariable)),
         BoundConstLiteral boundConst => new Operand.Const(boundConst.Value, boundConst.Type, boundConst.Syntax),
-        BoundField boundField => new Operand.Copy(LowerPlace(boundField), boundField.Syntax),
+        BoundField boundField => new Operand.Copy(LowerPlace(boundField)),
         BoundConstAccess boundConstAccess => new Operand.ConstEval(boundConstAccess.ConstSymbol,
             boundConstAccess.Syntax),
 
-        BoundIfExpr boundIfExpr => LowerIfExpr(boundIfExpr, _mirFun.AddTemp(boundIfExpr.Type)),
+        BoundIfExpr boundIfExpr => LowerIfExpr(boundIfExpr, MakeTempPlace(boundIfExpr.Type)),
 
-        BoundLogicAnd boundLogicAnd => LowerLogicOperator(boundLogicAnd, _mirFun.AddTemp(boundLogicAnd.Type)),
-        BoundLogicOr boundLogicOr => LowerLogicOperator(boundLogicOr, _mirFun.AddTemp(boundLogicOr.Type)),
+        BoundLogicAnd boundLogicAnd => LowerLogicOperator(boundLogicAnd, MakeTempPlace(boundLogicAnd.Type)),
+        BoundLogicOr boundLogicOr => LowerLogicOperator(boundLogicOr, MakeTempPlace(boundLogicOr.Type)),
         BoundAssign boundAssign => LowerAssign(boundAssign),
         BoundCompoundAssign boundCompoundAssign => LowerCompoundAssign(boundCompoundAssign),
 
@@ -337,9 +328,9 @@ public class Lowerer
         BoundReturn boundReturn => LowerReturn(boundReturn),
         BoundContinue => LowerContinue(),
 
-        BoundCall boundCall => LowerCallOperand(boundCall, _mirFun.AddTemp(boundCall.Type)),
-        BoundStructInit boundStructInit => LowerStructInit(boundStructInit, _mirFun.AddTemp(boundStructInit.Type)),
-        BoundClassInit boundClassInit => LowerClassInit(boundClassInit, _mirFun.AddTemp(boundClassInit.Type)),
+        BoundCall boundCall => LowerCallOperand(boundCall, MakeTempPlace(boundCall.Type)),
+        BoundStructInit boundStructInit => LowerStructInit(boundStructInit, MakeTempPlace(boundStructInit.Type)),
+        BoundClassInit boundClassInit => LowerClassInit(boundClassInit, MakeTempPlace(boundClassInit.Type)),
 
         BoundNewStructInit boundNewStructInit => LowerNewStructInit(boundNewStructInit),
         BoundNewClassInit boundNewClassInit => LowerNewClassInit(boundNewClassInit),
@@ -392,7 +383,7 @@ public class Lowerer
 
         if (assign.Target is BoundCall)
         {
-            var valueTemp = _mirFun.AddTemp(assign.Value.Type);
+            var valueTemp = MakeTempPlace(assign.Value.Type);
             LowerInto(assign.Value, valueTemp);
             var place = LowerPlace(assign.Target);
             Emit(new Instruction.Assign(place, new Operand.Copy(valueTemp), assign.Syntax));
@@ -407,14 +398,15 @@ public class Lowerer
     {
         if (compoundAssign.Target is BoundCall)
         {
-            var rightTemp = _mirFun.AddTemp(compoundAssign.Right.Type);
+            var rightTemp = MakeTempPlace(compoundAssign.Right.Type);
             LowerInto(compoundAssign.Right, rightTemp);
 
             var targetPlace = LowerPlace(compoundAssign.Target);
 
             LowerCallTo(compoundAssign.OperatorFun,
                 targetPlace,
-                arguments: [new Operand.Copy(targetPlace), new Operand.Copy(rightTemp)], syntax: compoundAssign.Syntax);
+                arguments: [new Operand.Copy(targetPlace), new Operand.Copy(rightTemp)], 
+                syntax: compoundAssign.Syntax);
         }
         else
         {
@@ -437,7 +429,7 @@ public class Lowerer
             // Call returns a reference. We need to store the ref
             // into a temp and deref it into target, since we are
             // in value position.
-            var refTarget = _mirFun.AddTemp(new RefTypeSymbol(call.Type));
+            var refTarget = MakeTempPlace(new RefTypeSymbol(call.Type));
             LowerCallInstruction(call, refTarget);
             Emit(new Instruction.Assign(target, new Operand.Copy(new Place.Deref(refTarget))));
         }
@@ -487,7 +479,7 @@ public class Lowerer
             if (parameters[i].IsMut)
             {
                 Debug.Assert(boundArguments[i].IsMut);
-                arguments.Add(MakeRef(LowerPlace(boundArguments[i].Value)));
+                arguments.Add(new Operand.Ref(LowerPlace(boundArguments[i].Value)));
             }
             else if (boundArguments[i].Value is BoundConstLiteral || !mightHaveSideEffect)
             {
@@ -497,7 +489,7 @@ public class Lowerer
             else
             {
                 Debug.Assert(!boundArguments[i].IsMut);
-                arguments.Add(LowerInto(boundArguments[i].Value, _mirFun.AddTemp(boundArguments[i].Type)));
+                arguments.Add(LowerInto(boundArguments[i].Value, MakeTempPlace(boundArguments[i].Type)));
             }
         }
 
@@ -542,7 +534,7 @@ public class Lowerer
 
     private Operand LowerNewStructInit(BoundNewStructInit structInit)
     {
-        var temp = _mirFun.AddTemp(structInit.Struct);
+        var temp = MakeTempPlace(structInit.Struct);
         var arguments = LowerArguments(structInit.Arguments, structInit.InitFun.Parameters);
 
         // Add the receiver as ref in front
@@ -554,7 +546,7 @@ public class Lowerer
 
     private Operand LowerNewClassInit(BoundNewClassInit classInit)
     {
-        var temp = _mirFun.AddTemp(classInit.Class);
+        var temp = MakeTempPlace(classInit.Class);
         var arguments = LowerArguments(classInit.Arguments, classInit.InitFun.Parameters);
 
         Emit(new Instruction.Allocate(temp, classInit.Class));
@@ -610,7 +602,7 @@ public class Lowerer
         var assignRightBlock = _mirFun.AddBasicBlock();
         var joinBlock = _mirFun.AddBasicBlock();
 
-        var left = LowerInto(boundLeft, _mirFun.AddTemp(boundLeft.Type));
+        var left = LowerInto(boundLeft, MakeTempPlace(boundLeft.Type));
         Terminate(new Terminator.Branch(
             left,
             True: logic is BoundLogicAnd ? assignRightBlock : assignLeftBlock,
@@ -651,13 +643,13 @@ public class Lowerer
             if (@return.IsMut)
             {
                 var place = LowerPlace(@return.Value);
-                Emit(new Instruction.Assign(_mirFun.ReturnPlace, MakeRef(place)));
+                Emit(new Instruction.Assign(new Place.Local(_mirFun.Return), new Operand.Ref(place), @return.Syntax));
             }
             else
-                LowerInto(@return.Value, _mirFun.ReturnPlace);
+                LowerInto(@return.Value, new Place.Local(_mirFun.Return));
         }
         else
-            Emit(new Instruction.Assign(_mirFun.ReturnPlace, new Operand.Const(UnitValue, Unit)));
+            Emit(new Instruction.Assign(new Place.Local(_mirFun.Return), new Operand.Const(UnitValue, Unit), @return.Syntax));
 
         Terminate(new Terminator.Return(@return.Syntax));
         return new Operand.Unreachable(Never);

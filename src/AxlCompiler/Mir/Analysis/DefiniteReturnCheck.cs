@@ -11,7 +11,7 @@ public static class DefiniteReturnCheck
     public static void Check(SourceFunDefinition funDefinition, MutMirFunction mirFunction, DiagnosticBag diagnosticBag)
     {
         // Suppress missing return if return type is an error.
-        if (mirFunction.ReturnPlace.Type is ErrorTypeSymbol)
+        if (mirFunction.Return.Type is ErrorTypeSymbol)
             return;
 
         // Note: Cleanup after lowering removes unreachable blocks.

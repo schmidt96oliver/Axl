@@ -15,7 +15,7 @@ public sealed class MonomorphizerTests
             Assert.Fail("Compilation unsuccessful.");
         var mirFuns = program.Program!.MirFunctions.OrderBy(f => f.DisplayName, StringComparer.InvariantCulture);
         return string.Join('\n', mirFuns.Select(f => 
-            $"{ f.DisplayName }({ string.Join(", ", f.ParameterPlaces.Select(p => $"{p.Id}: {p.Type.FullName}")) }): {f.ReturnPlace.Type.FullName}"));
+            $"{ f.DisplayName }({ string.Join(", ", f.Parameters.Select(p => $"{p.Id}: {p.Type.FullName}")) }): {f.Return.Type.FullName}"));
     }
 
     [Fact]

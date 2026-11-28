@@ -6,6 +6,12 @@
 
 ===> Definite initialization. Phase 2 (use done insets to calculate at each field)
 
+* Terminator.Successors, .Operands
+* refactor: Symbol.VisibleMembers vs .DeclaredMembers; Scope.VisibleSymbols, .DeclaredMembersInScope
+            wording "accessible" -> "visible"; Symbol.IsVisibleFrom(compilation), Symbol.MembersVisibleFrom(...)
+
+* What happens to `init() { self = Test(); }` ?
+
 * CannotInitialize, WrongArgumentCount, AmbiguousCall
 
 # Questions / Little ones
@@ -71,6 +77,7 @@
 
 * LSP: Signature help, rename, different semantic tokens for struct and class, folding ranges
 
+* A way to require naming arguments at the callsite. Mainly for synthesized inits (which are depended on field order otherwise)
 * Default arguments
     * Declaration error for `fun A()` and `fun A(a: I32 = 1)`, because they could match the same arity
 

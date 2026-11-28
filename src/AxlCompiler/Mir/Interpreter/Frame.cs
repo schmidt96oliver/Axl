@@ -5,17 +5,17 @@ public sealed class Frame(int capacity) : IDisposable
     private readonly object?[] _localValues = new object?[capacity];
     private bool _alive = true;
 
-    public object Read(Place.Local local)
+    public object Read(LocalId local)
     {
         Guard.IsState(_alive);
-        return _localValues[local.Id.Value] ?? throw new InvalidOperationException(
-            $"Local {local.Id} has not been assigned before read.");
+        return _localValues[local.Value] ?? throw new InvalidOperationException(
+            $"Local {local} has not been assigned before read.");
     }
 
-    public void Store(Place.Local local, object value)
+    public void Store(LocalId local, object value)
     {
         Guard.IsState(_alive);
-        _localValues[local.Id.Value] = value;
+        _localValues[local.Value] = value;
     }
 
     /// <inheritdoc />

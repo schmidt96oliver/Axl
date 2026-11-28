@@ -6,11 +6,18 @@ namespace AxlCompiler.Mir;
 
 public closed record Operand(TypeSymbol Type, SyntaxNode? Syntax)
 {
-    public sealed record Copy(Place Place, SyntaxNode? Syntax = null)
-        : Operand(Place.Type, Syntax);
+    public sealed record Copy(Place Place)
+        : Operand(Place.Type, Place.Syntax)
+    {
+        public Copy(LocalDef localDef, SyntaxNode? syntax = null)
+            : this(new Place.Local(localDef, syntax))
+        {
+            
+        }
+    }
 
-    public sealed record Ref(Place Place, SyntaxNode? Syntax = null) :
-        Operand(new RefTypeSymbol(Place.Type), Syntax);
+    public sealed record Ref(Place Place) :
+        Operand(new RefTypeSymbol(Place.Type), Place.Syntax);
 
     public sealed record Const(ConstValue Value, TypeSymbol Type, SyntaxNode? Syntax = null)
         : Operand(Type, Syntax);

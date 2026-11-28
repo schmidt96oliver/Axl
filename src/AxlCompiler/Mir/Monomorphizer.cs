@@ -68,10 +68,16 @@ public class Monomorphizer
         var typeMap = TypeMap.For(instance.Symbol, strict: true);
 
         var instantiatedMirFun = new MutMirFunction(MirFacts.MirFunName(instance),
-            InstantiateLocal(originalMirFun.ReturnPlace, null, typeMap),
-            [.. originalMirFun.ParameterPlaces.Select(p => InstantiateLocal(p, null, typeMap))]
-        );
+            @return: originalMirFun.Return with { Type = originalMirFun.Return.Type.Substitute(typeMap) },
+            parameters: [.. originalMirFun.Parameters.Select(p => p with { Type = p.Type.Substitute(typeMap) })]);
 
+        // Instantiate local defs
+        foreach (var localDef in originalMirFun.Locals.Where(l => 
+                     l.Kind is not (LocalKind.Return or LocalKind.Parameter)))
+        {
+            instantiatedMirFun.AddLocal(localDef with { Type = localDef.Type.Substitute(typeMap) });
+        }
+        
         _instantiatedMirFuns[instance] = instantiatedMirFun;
 
         foreach (var originalBlock in originalMirFun.BasicBlocks)
@@ -210,7 +216,7 @@ public class Monomorphizer
 
     private Place InstantiatePlace(Place original, MutMirFunction instantiatedMirFun, TypeMap map) => original switch
     {
-        Place.Local originalLocal => InstantiateLocal(originalLocal, instantiatedMirFun, map),
+        Place.Local originalLocal => InstantiateLocal(originalLocal, map),
 
         Place.Field originalField => InstantiateField(originalField, instantiatedMirFun, map),
 
@@ -222,19 +228,8 @@ public class Monomorphizer
         Place.Error => throw new UnreachableException("Cannot monomorphize errors."),
     };
 
-    /// <param name="instantiatedMirFun">
-    /// <c>null</c>, if the local gets instantiated before creation
-    /// of the mir fun. It is then the callers responsibility to add it to the mir fun.
-    /// </param>
-    private Place.Local InstantiateLocal(Place.Local original, MutMirFunction? instantiatedMirFun, TypeMap map)
-    {
-        if (instantiatedMirFun?.Locals.FirstOrDefault(l => l.Id == original.Id) is { } local)
-            return local;
-
-        local = new Place.Local(original.Id, original.Kind, original.Type.Substitute(map), original.Syntax);
-        instantiatedMirFun?.AddLocal(local);
-        return local;
-    }
+    private Place.Local InstantiateLocal(Place.Local original, TypeMap map) 
+        => new(original.Id, original.Type.Substitute(map), original.Syntax);
 
     private Place.Field InstantiateField(Place.Field original, MutMirFunction instantiatedMirFun, TypeMap map)
     {
@@ -253,13 +248,9 @@ public class Monomorphizer
 
             Operand.ConstEval originalConstExpr => InstantiateConstExpr(originalConstExpr, map),
 
-            Operand.Copy originalCopy => new Operand.Copy(
-                InstantiatePlace(originalCopy.Place, instantiatedMirFun, map),
-                originalCopy.Syntax),
+            Operand.Copy originalCopy => new Operand.Copy(InstantiatePlace(originalCopy.Place, instantiatedMirFun, map)),
 
-            Operand.Ref originalRef => new Operand.Ref(
-                InstantiatePlace(originalRef.Place, instantiatedMirFun, map),
-                originalRef.Syntax),
+            Operand.Ref originalRef => new Operand.Ref(InstantiatePlace(originalRef.Place, instantiatedMirFun, map)),
 
             Operand.Unreachable => original,
             Operand.Error => throw new UnreachableException("Errors cannot be monomorphized."),

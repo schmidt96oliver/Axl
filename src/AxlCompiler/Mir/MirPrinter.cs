@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text;
 using AxlCompiler.Binding;
 using AxlCompiler.Symbols;
-using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Mir;
 
@@ -20,47 +19,44 @@ public static class MirPrinter
     public static string Print(this MutMirFunction function)
     {
         var locals = function.Locals.Where(l => l.Kind is not LocalKind.Parameter).ToImmutableArray();
-        var localPadding = locals.Select(l => l.Print()).Max(l => l.Length) + Indent.Length + 2;
+        var localPadding = locals.Select(PrintLocalName).Max(l => l.Length);
         var localLines = locals.OrderBy(l => l.Id.Value)
-            .Select(l => $"{Indent}{l.Print()}:".PadRight(localPadding) + l.Type.Print());
-        var parameters = function.Locals.Where(l => l.Kind is LocalKind.Parameter).Select(l => $"{l.Print()}: {l.Type.Print()}");
+            .Select(l => $"{Indent}{PrintLocal(l, localPadding)}");
+        var parameters = function.Locals.Where(l => l.Kind is LocalKind.Parameter).Select(PrintLocal);
         
         return $"""
                 fun {function.DisplayName}({string.Join(", ", parameters)})
                 {string.Join('\n', localLines)}
 
-                {string.Join("\n\n", function.BasicBlocks.Select(Print))}
+                {string.Join("\n\n", function.BasicBlocks.Select(b => b.Print(function)))}
                 """;
+
+        string PrintLocalName(LocalDef def)
+            => $"{def.Id}" + (def.Name is not null ? $"[{def.Name}]" : "");
+
+        string PrintLocal(LocalDef def, int padding = 0)
+            => $"{PrintLocalName(def).PadRight(padding)}: {def.Type.Print()}";
     }
 
-    public static string Print(this Place place)
+    private static string Print(this Place place, MutMirFunction function)
         => place switch
         {
-            Place.Local { Id: var id, Kind: var kind } => kind switch
-            {
-                LocalKind.Return => $"{id}[ret]",
-                LocalKind.Parameter => $"{id}[{(place.Syntax as ParamSyntax)?.Name.Text.ToString() ?? "self"}]",
-                LocalKind.Variable => $"{id}[{
-                    (place.Syntax as VarDeclSyntax)?.Name.Text.ToString() ??
-                    (place.Syntax as ForStmtSyntax)?.IterationVariableName.Text.ToString() ?? ""
-                }]",
-                _ => $"{id}",
-            },
-            Place.Field { Receiver: var receiver, FieldSymbol: var field } => $"{receiver.Print()}.{field.Name}",
-            Place.Deref { Reference: var reference } => $"(deref {reference.Print()})",
+            Place.Local local => function.LocalDefAt(local.Id).Name is { } name ? $"{local.Id}[{name}]" : $"{local.Id}",
+            Place.Field { Receiver: var receiver, FieldSymbol: var field } => $"{receiver.Print(function)}.{field.Name}",
+            Place.Deref { Reference: var reference } => $"(deref {reference.Print(function)})",
             Place.Discard => "_",
             Place.Error => "???",
         };
 
-    public static string Print(this TypeSymbol type) => type is RefTypeSymbol refType
+    private static string Print(this TypeSymbol type) => type is RefTypeSymbol refType
         ? $"ref {refType.Inner.Print()}"
         : type.FullInternalName;
 
-    public static string Print(this Operand operand)
+    private static string Print(this Operand operand, MutMirFunction function)
         => operand switch
         {
-            Operand.Copy { Place: var place } => $"copy {place.Print()}",
-            Operand.Ref { Place: var place } => $"ref {place.Print()}",
+            Operand.Copy { Place: var place } => $"copy {place.Print(function)}",
+            Operand.Ref { Place: var place } => $"ref {place.Print(function)}",
             Operand.Const { Value: var constValue } => $"const { PrintConstValue(constValue) }",
             Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
             
@@ -96,45 +92,45 @@ public static class MirPrinter
     private static string PrintConstBuffer(ConstUnsafeMutBufferU8Value buffer) 
         => "[" + string.Join(", ", buffer.Array) + "]";
 
-    public static string Print(this Instruction instruction)
+    private static string Print(this Instruction instruction, MutMirFunction function)
         => instruction switch
         {
-            Instruction.Assign assign => $"{assign.Target.Print()} = {assign.Value.Print()}",
-            Instruction.Call call => $"{call.Target.Print()} = call {
-                call.Fun.FullInternalName}({ string.Join(", ", call.Arguments.Select(Print)) })",
-            Instruction.Operator intrinsic => $"{intrinsic.Target.Print()} = intrinsic {
-                intrinsic.Kind}({string.Join(", ", intrinsic.Arguments.Select(Print))})",
-            Instruction.VmCall vmCall => $"{vmCall.Target.Print()} = vmcall {
-                vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(Print))})",
-            Instruction.StructInit structInit => $"{structInit.Target.Print()} = struct {structInit.Struct.FullName}({ string.Join(", ", structInit.FieldValues.Select(
-                fieldInit => $"{fieldInit.Key.Name} = {fieldInit.Value.Print()}")) })",
-            Instruction.ClassInit classInit => $"{classInit.Target.Print()} = class {classInit.Class.FullName}({ string.Join(", ", classInit.FieldValues.Select(
-                fieldInit => $"{fieldInit.Key.Name} = {fieldInit.Value.Print()}")) })",
-            Instruction.Allocate allocate => $"{allocate.Target.Print()} = allocate {allocate.Class.FullName}",
+            Instruction.Assign assign => $"{assign.Target.Print(function)} = {assign.Value.Print(function)}",
+            Instruction.Call call => $"{call.Target.Print(function)} = call {
+                call.Fun.FullInternalName}({ string.Join(", ", call.Arguments.Select(a => a.Print(function))) })",
+            Instruction.Operator intrinsic => $"{intrinsic.Target.Print(function)} = intrinsic {
+                intrinsic.Kind}({string.Join(", ", intrinsic.Arguments.Select(a => a.Print(function)))})",
+            Instruction.VmCall vmCall => $"{vmCall.Target.Print(function)} = vmcall {
+                vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(a => a.Print(function)))})",
+            Instruction.StructInit structInit => $"{structInit.Target.Print(function)} = struct {structInit.Struct.FullName}({ string.Join(", ", structInit.FieldValues.Select(
+                fieldInit => $"{fieldInit.Key.Name} = {fieldInit.Value.Print(function)}")) })",
+            Instruction.ClassInit classInit => $"{classInit.Target.Print(function)} = class {classInit.Class.FullName}({ string.Join(", ", classInit.FieldValues.Select(
+                fieldInit => $"{fieldInit.Key.Name} = {fieldInit.Value.Print(function)}")) })",
+            Instruction.Allocate allocate => $"{allocate.Target.Print(function)} = allocate {allocate.Class.FullName}",
         };
 
-    public static string Print(this Terminator terminator)
+    private static string Print(this Terminator terminator, MutMirFunction function)
         => terminator switch
         {
-            Terminator.Branch branch => $"branch {branch.Condition.Print()} - True: {branch.True.Id} False: {branch.False.Id}",
+            Terminator.Branch branch => $"branch {branch.Condition.Print(function)} - True: {branch.True.Id} False: {branch.False.Id}",
             Terminator.Goto @goto => $"goto {@goto.Block.Id}",
             Terminator.Return => "return",
             Terminator.MissingReturn => "missing return",
             Terminator.Unreachable => "unreachable",
         };
 
-    public static string Print(this MutBasicBlock basicBlock)
+    private static string Print(this MutBasicBlock basicBlock, MutMirFunction function)
     {
         var debugLabel = basicBlock.DebugLabel.Length > 0 ? $"// {basicBlock.DebugLabel}" : "";
         return basicBlock.Instructions.Count > 0
             ? $"""
                {Indent}{basicBlock.Id}: {debugLabel}
-               {string.Join('\n', basicBlock.Instructions.Select(i => $"{Indent}{Indent}" + i.Print()))}
-               {Indent}{Indent}{basicBlock.Terminator?.Print() ?? "missing terminator"}
+               {string.Join('\n', basicBlock.Instructions.Select(i => $"{Indent}{Indent}" + i.Print(function)))}
+               {Indent}{Indent}{basicBlock.Terminator?.Print(function) ?? "missing terminator"}
                """
             : $"""
                {Indent}{basicBlock.Id}: {debugLabel}
-               {Indent}{Indent}{basicBlock.Terminator?.Print() ?? "missing terminator"}
+               {Indent}{Indent}{basicBlock.Terminator?.Print(function) ?? "missing terminator"}
                """;
     }
 }

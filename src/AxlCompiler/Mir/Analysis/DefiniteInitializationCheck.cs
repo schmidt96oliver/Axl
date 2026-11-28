@@ -51,24 +51,16 @@ public sealed class DefiniteInitializationCheck
         worklist.Enqueue(_fun.Entry.Id);
         while (worklist.TryDequeue(out var blockId))
         {
-            var block = _fun.GetBasicBlock(blockId);
+            var block = _fun.BasicBlockAt(blockId);
             var outSet = _inSets[blockId] | AssignedFieldsFor(block);
 
-            _ = block.Terminator switch
-            {
-                Terminator.Branch branch => Visit2(branch.True.Id, branch.False.Id, outSet),
-                Terminator.Goto @goto => Visit1(@goto.Block.Id, outSet),
-
-                Terminator.MissingReturn
-                    or Terminator.Return
-                    or Terminator.Unreachable 
-                    or null => new Void(),
-            };
+            foreach (var successor in block.Terminator?.Successors ?? [])
+                Visit(successor.Id, outSet);
         }
 
         return;
 
-        Void Visit1(BasicBlockId blockId, ulong incoming)
+        void Visit(BasicBlockId blockId, ulong incoming)
         {
             var inSet = _inSets[blockId];
             var newInSet = inSet & incoming;
@@ -77,15 +69,6 @@ public sealed class DefiniteInitializationCheck
                 _inSets[blockId] = newInSet; 
                 worklist.Enqueue(blockId);
             }
-
-            return new Void();
-        }
-
-        Void Visit2(BasicBlockId block1Id, BasicBlockId block2Id, ulong incoming)
-        {
-            Visit1(block1Id, incoming);
-            Visit1(block2Id, incoming);
-            return new Void();
         }
     }
 
@@ -108,9 +91,9 @@ public sealed class DefiniteInitializationCheck
         if (target is not Place.Field { Receiver: var receiver, FieldSymbol: var field })
             return null;
 
-        if (receiver is Place.Local local && local == _fun.ParameterPlaces[0])
+        if (receiver is Place.Local local && local.Id == _fun.Parameters[0].Id)
             return field;
-        if (receiver is Place.Deref { Reference: Place.Local derefLocal } && derefLocal == _fun.ParameterPlaces[0])
+        if (receiver is Place.Deref { Reference: Place.Local derefLocal } && derefLocal.Id == _fun.Parameters[0].Id)
             return field;
 
         return null;

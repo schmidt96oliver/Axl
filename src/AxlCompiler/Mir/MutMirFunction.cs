@@ -11,7 +11,7 @@ public sealed class MutMirFunction
     private int _nextLocal = 0;
     private int _nextBasicBlock = 0;
 
-    private readonly List<Place.Local> _locals;
+    private readonly List<LocalDef> _locals;
     private readonly List<MutBasicBlock> _basicBlocks = [];
 
     /// <summary>
@@ -36,12 +36,12 @@ public sealed class MutMirFunction
 
     public string DisplayName { get; }
 
-    public ImmutableArray<Place.Local> ParameterPlaces { get; }
+    public ImmutableArray<LocalDef> Parameters { get; }
 
-    public Place.Local ReturnPlace { get; }
+    public LocalDef Return { get; }
 
 
-    public IReadOnlyList<Place.Local> Locals => _locals.AsReadOnly();
+    public IReadOnlyList<LocalDef> Locals => _locals.AsReadOnly();
 
     public IReadOnlyList<MutBasicBlock> BasicBlocks => _basicBlocks.AsReadOnly();
 
@@ -56,20 +56,20 @@ public sealed class MutMirFunction
     public int SlotCount => _nextLocal;
 
 
-    public MutMirFunction(string displayName, Place.Local returnPlace, ImmutableArray<Place.Local> parameterPlaces)
+    public MutMirFunction(string displayName, LocalDef @return, ImmutableArray<LocalDef> parameters)
     {
         DisplayName = displayName;
 
-        Guard.MustBe(returnPlace.Id.Value == 0, $"{nameof(returnPlace)} must be first local.");
-        Guard.MustBe(returnPlace.Kind is LocalKind.Return);
-        Guard.MustBe(Enumerable.Range(0, parameterPlaces.Length).All(i => parameterPlaces[i].Id.Value == i + 1),
-            $"{nameof(parameterPlaces)} must follow each other directly after {nameof(returnPlace)}");
-        Guard.MustBe(parameterPlaces.All(p => p.Kind is LocalKind.Parameter));
+        Guard.MustBe(@return.Id.Value == 0, $"{nameof(@return)} must be first local.");
+        Guard.MustBe(@return.Kind is LocalKind.Return);
+        Guard.MustBe(Enumerable.Range(0, parameters.Length).All(i => parameters[i].Id.Value == i + 1),
+            $"{nameof(parameters)} must follow each other directly after {nameof(@return)}");
+        Guard.MustBe(parameters.All(p => p.Kind is LocalKind.Parameter));
 
-        ReturnPlace = returnPlace;
-        ParameterPlaces = parameterPlaces;
-        _locals = [ReturnPlace, .. ParameterPlaces];
-        _nextLocal = ParameterPlaces.Length > 0 ? ParameterPlaces[^1].Id.Value + 1 : 1;
+        Return = @return;
+        Parameters = parameters;
+        _locals = [Return, .. Parameters];
+        _nextLocal = Parameters.Length > 0 ? Parameters[^1].Id.Value + 1 : 1;
 
         AddBasicBlock();
     }
@@ -112,16 +112,21 @@ public sealed class MutMirFunction
         return removed;
     }
 
-    public MutBasicBlock GetBasicBlock(BasicBlockId id)
+    public MutBasicBlock BasicBlockAt(BasicBlockId id)
     {
         return _basicBlocks.First(b => b.Id == id);
     }
 
-    public Place.Local AddLocal(TypeSymbol type, LocalKind kind, SyntaxNode? syntax = null)
+    public LocalDef LocalDefAt(LocalId id)
+    {
+        return _locals.First(l => l.Id == id);
+    }
+    
+    public LocalDef AddLocal(TypeSymbol type, string? name, LocalKind kind, SyntaxNode? syntax = null)
     {
         var id = new LocalId(_nextLocal);
         _nextLocal++;
-        var local = new Place.Local(id, kind, type, syntax);
+        var local = new LocalDef(id, name, kind, type, syntax);
 
         Version++;
         _locals.Add(local);
@@ -129,17 +134,29 @@ public sealed class MutMirFunction
         return local;
     }
 
-    public void AddLocal(Place.Local local)
+    public LocalDef AddLocal(LocalSymbol symbol)
+    {
+        var id = new LocalId(_nextLocal);
+        _nextLocal++;
+        var local = LocalDef.From(id, symbol);
+
+        Version++;
+        _locals.Add(local);
+
+        return local;
+    }
+
+    public void AddLocal(LocalDef local)
     {
         Guard.MustBe(_locals.All(l => l.Id != local.Id));
         _locals.Add(local);
-        _nextLocal = _locals.Max(l => l.Id.Value) + 1;
+        _nextLocal = Math.Max(local.Id.Value, _nextLocal) + 1;
     }
 
-    public Place.Local AddTemp(TypeSymbol type)
-        => AddLocal(type, LocalKind.Temp);
+    public LocalDef AddTemp(TypeSymbol type)
+        => AddLocal(type, null, LocalKind.Temp);
 
-    public int RemoveAllLocals(Predicate<Place.Local> predicate)
+    public int RemoveAllLocals(Predicate<LocalDef> predicate)
     {
         var removed = _locals.RemoveAll(predicate);
         if (removed > 0)

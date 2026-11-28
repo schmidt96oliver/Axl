@@ -8,15 +8,15 @@ public closed record PointerRoot
     public abstract void Store(object value);
     public abstract bool IsFrozen { get; }
 
-    public sealed record Local(Frame Frame, Place.Local Place) : PointerRoot
+    public sealed record Local(Frame Frame, LocalId Id) : PointerRoot
     {
         /// <inheritdoc />
         public override object Read()
-            => Frame.Read(Place);
+            => Frame.Read(Id);
 
         /// <inheritdoc />
         public override void Store(object value)
-            => Frame.Store(Place, value);
+            => Frame.Store(Id, value);
 
         public override bool IsFrozen => false;
     }

@@ -37,7 +37,7 @@ public sealed class Miri
 
     public static MiriResult Run(MutMirFunction function, MirProgram program, MiriContext context)
     {
-        Guard.MustBe(function.ParameterPlaces.Length == 0);
+        Guard.MustBe(function.Parameters.Length == 0);
 
         var miri = new Miri(program, context);
         miri._files.Add(context.StdIn);
@@ -161,7 +161,7 @@ public sealed class Miri
     private Pointer PointerTo(Place place, Frame frame) =>
         place switch
         {
-            Place.Local local => new Pointer(new PointerRoot.Local(frame, local)),
+            Place.Local local => new Pointer(new PointerRoot.Local(frame, local.Id)),
             Place.Field field => PointerToField(field, frame),
 
             Place.Deref { Reference: var ptr } => (Pointer)Read(ptr, frame),
@@ -238,7 +238,7 @@ public sealed class Miri
         
         if (place is Place.Local local)
         {
-            frame.Store(local, value);
+            frame.Store(local.Id, value);
             return;
         }
         
@@ -254,7 +254,7 @@ public sealed class Miri
         // Fast-path for locals increases the performance tremendously.
         
         if (place is Place.Local local)
-            return frame.Read(local);
+            return frame.Read(local.Id);
         
         if (place is Place.Discard)
             throw new InvalidOperationException("Cannot read from discard.");
@@ -265,8 +265,8 @@ public sealed class Miri
     private Frame PrepareFrame(MutMirFunction mirFun, ImmutableArray<object> arguments)
     {
         var frame = new Frame(mirFun.SlotCount);
-        for (var i = 0; i < mirFun.ParameterPlaces.Length; i++)
-            frame.Store(mirFun.ParameterPlaces[i], arguments[i]);
+        for (var i = 0; i < mirFun.Parameters.Length; i++)
+            frame.Store(mirFun.Parameters[i].Id, arguments[i]);
         
         // Initialize a struct value for each struct field, because these might
         // just be assigned into. This mimics a runtime, where structs are inlined.
@@ -276,7 +276,7 @@ public sealed class Miri
                      Kind: not LocalKind.Parameter
                  }))
         {
-            frame.Store(structPlace, new StructValue(structPlace.Type));
+            frame.Store(structPlace.Id, new StructValue(structPlace.Type));
         }
 
         return frame;
@@ -305,7 +305,7 @@ public sealed class Miri
                     break;
 
                 case Terminator.Return:
-                    return Read(mirFun.ReturnPlace, frame);
+                    return frame.Read(mirFun.Return.Id);
 
                 default:
                     throw new UnreachableException($"Unknown terminator {block.Terminator?.GetType().Name ?? "null"}");

@@ -16,6 +16,7 @@ public enum VariableKind
 public class VariableSymbol(string name, Symbol owner, VariableKind kind, TypeSymbol type, VarDeclSyntax declarationSyntax)
     : LocalSymbol(name, owner)
 {
+    public VarDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
     public VariableKind Kind { get; } = kind;
 
     /// <inheritdoc />
@@ -29,10 +30,10 @@ public class VariableSymbol(string name, Symbol owner, VariableKind kind, TypeSy
     public override TypeSymbol Type { get; } = type;
 
     /// <inheritdoc />
-    public override ImmutableArray<SyntaxNode> DeclaringSyntax => [declarationSyntax];
+    public override ImmutableArray<SyntaxNode> DeclaringSyntax => [DeclarationSyntax];
 
     /// <inheritdoc />
-    public override ImmutableArray<Token> NameSyntax => [declarationSyntax.Name];
+    public override ImmutableArray<Token> NameSyntax => [DeclarationSyntax.Name];
     
     /// <inheritdoc />
     public override Symbol Substitute(TypeMap map)
