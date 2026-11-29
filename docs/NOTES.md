@@ -9,12 +9,18 @@
 * synthesize init funs (`init;` or `_init;` in body), always positional
 * remove old type init logic
 
+* refactor: single BoundTypeInit; lowering splits based on type
+* refactor: mir `allocate` -> `newclass`
+
 * CannotInitialize, WrongArgumentCount, AmbiguousCall
+
 
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`
 
+
+* ?? What happens `const S: Struct = ...; S.Field = 1; S.MutMethod();`
 * If BaseLib has errors: Tests fail with a mapping error (which makes sense)
   * ?? Have _one_ BaseLib test (no errors), have all others skip if so
 
@@ -27,13 +33,28 @@
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 
+* ?? Move infinite instantiation check to monomorphizer
+
+* refactor: Annoation names `@_Intrinsic`, `@_Primitive`. Must be on base lib
+
 # Milestones
 
-## Target-typed literals
+**Integer small ones**
+    * `1 div 2` and `1 mod 2`. Euclidean, source-declarable. With unchecked intrinsics
+    * `div`, `mod` bind between + and *: `1 + 2*3 mod 4` <=> `1 + ((2*3) mod 4)`
+    * Int -> Float conversion; Int widening
+    * `1 / 2` on I32/I64 returns F32/F64
 
-* Interaction with generics?
+**Int with overflow intrinsics**
+    * Accept, that intrinsics differ. have `add.i32.wrapped` and `add.i32.ovf` side-by-side
+    * Mir gets two targets. + is lowered to
+    ` _0, _1 = add.i32.ovf % % ; panic_if _1 "Integer overflow"`
+    * Options: `panic_if` instruction vs. `branch _1 bb_ovf bb_next`
 
-## Getters: `get Length: I32 = ...`
+**Target-typed literals**
+    * Interaction with generics?
+
+**Getters: `get Length: I32 = ...`**
 
 # Loose Ends
 
@@ -47,6 +68,12 @@
 * `===` and `=!=` for reference equality
 
 * Miri flat execution + stack trace + @StackTraceHidden
+* `@_Transparent` from Swift: strack traces don't go inside; forced inlining; syntax become that of the caller
+
+* Annotations:
+    * Are symbols on Base lib; created by the compiler
+    * expose `IsValidOnStructOrClass`, `IsValidOnFun`, ...
+    * names: `@_Intrinsic`, `@_Primitive`, `@_Transparent`
 
 * Mir Inliner
     * Measure performance for number heavy code before and after!
