@@ -235,7 +235,7 @@ public sealed class SemanticModel(Compilation compilation)
 
                 case FunSymbol { Definition: SourceInitFunDefinition initFunDefinition } initFun:
                 {
-                    if (initFunDefinition.DeclarationSyntax.ParameterList.Location.Contains(token.Location))
+                    if (initFunDefinition.DeclarationSyntax.ParameterList?.Location.Contains(token.Location) == true)
                     {
                         if (token.Parent is not ParamSyntax) return null;
                         return initFunDefinition.Parameters.FirstOrDefault(param => param.NameSyntax.Contains(token));

@@ -61,7 +61,7 @@ public partial record Diagnostic
                     return [ReturnSyntax.Location];
 
                 var body = Init.DeclarationSyntax.Body;
-                if (body.SyntaxElements().First(el => el is Token { Kind: TokenKind.CloseBrace })
+                if (body!.SyntaxElements().First(el => el is Token { Kind: TokenKind.CloseBrace })
                     is Token { IsMissing: false } closeBraceToken)
                 {
                     return [closeBraceToken.Location];

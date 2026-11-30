@@ -119,9 +119,14 @@ public partial class Parser
 
         _scanner.Eat();
 
+        if (_scanner.IsAt(TokenKind.Semicolon))
+        {
+            _scanner.Eat();
+            return _scanner.Close(initDecl, SyntaxKind.InitDecl);
+        }
+
         EnsureParamList(anchor);
         EnsureBlock(anchor);
-
         return _scanner.Close(initDecl, SyntaxKind.InitDecl);
     }
 

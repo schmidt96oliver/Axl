@@ -1,0 +1,39 @@
+//@check
+
+struct Test1 
+{
+    X: I32; Y: I32;
+
+    init;       //~error DuplicateInitDeclarations
+    _init;      //~error DuplicateInitDeclarations
+}
+
+struct Test2
+{
+    X: I32; Y: I32;
+
+    init;       //~error DuplicateInitDeclarations
+    init;      //~error DuplicateInitDeclarations
+}
+
+struct Test3
+{
+    X: I32; Y: I32;
+
+    init;                   //~error DuplicateInitDeclarations
+    init(x: I32, y: I32)    //~error DuplicateInitDeclarations
+    {
+        X = x; Y = y;
+    }      
+}
+
+struct Test4
+{
+    X: I32; Y: I32;
+
+    _init;                   //~error DuplicateInitDeclarations
+    init(x: I32, y: I32)    //~error DuplicateInitDeclarations
+    {
+        X = x; Y = y;
+    }      
+}

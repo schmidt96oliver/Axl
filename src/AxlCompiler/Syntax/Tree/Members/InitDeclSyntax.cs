@@ -7,7 +7,7 @@ public sealed class InitDeclSyntax(ImmutableArray<SyntaxElement> children)
 {
     public Token InitToken => Children.FirstNonTriviaToken();
 
-    public ParamListSyntax ParameterList => Children.FirstOfType<ParamListSyntax>();
+    public ParamListSyntax? ParameterList => Children.FirstOfTypeOrNull<ParamListSyntax>();
 
-    public BlockExprSyntax Body => Children.FirstOfType<BlockExprSyntax>();
+    public BlockExprSyntax? Body => Children.FirstOfTypeOrNull<BlockExprSyntax>();
 }

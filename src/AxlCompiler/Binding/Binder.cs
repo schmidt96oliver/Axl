@@ -772,7 +772,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public FunSymbol BindInitDeclaration(InitDeclSyntax initDecl)
     {
-        return new SourceInitFunDefinition(Scope.Compilation, Scope, initDecl).Identity;
+        return initDecl.Body is not null
+            ? new SourceInitFunDefinition(Scope, initDecl).Identity
+            : new SyntheticInitFunDefinition(Scope.OwnerAsType!, initDecl).Identity;
     }
 
 
@@ -809,8 +811,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // Check init separately, because they can have different names (`init`, `_init`) and
         // still be duplicate declarations.
         var initsWithSameArity = declared.OfType<FunSymbol>()
-            .Where(f => f.Definition is SourceInitFunDefinition)
-            .Select(f => (SourceInitFunDefinition)f.Definition)
+            .Where(f => f.Definition is InitFunDefinition)
+            .Select(f => (InitFunDefinition)f.Definition)
             .GroupBy(f => f.Arity)
             .Select(grp => grp.ToImmutableArray())
             .Where(grp => grp.Length > 1);

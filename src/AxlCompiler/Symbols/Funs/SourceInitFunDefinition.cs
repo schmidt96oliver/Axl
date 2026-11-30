@@ -1,44 +1,21 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
 using AxlCompiler.Binding.Scopes;
-using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
 public sealed class SourceInitFunDefinition(
-    Compilation compilation,
     Scope enclosingScope,
     InitDeclSyntax declarationSyntax)
-    : FunDefinition(compilation, name: declarationSyntax.InitToken.Kind is TokenKind.UnderscoreInitKw
-        ? "_<init>" : "<init>", FunRole.Init, enclosingScope.Owner)
+    : InitFunDefinition(enclosingScope.Owner, declarationSyntax)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingParameters = false;
     private bool _isBindingBody = false;
 
-    public override Symbol Owner { get; } = enclosingScope.Owner;
-
-    public InitDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
-
     /// <inheritdoc />
-    public override bool CanBeReferencedByName => false;
-
-    /// <inheritdoc />
-    public override ImmutableArray<SyntaxNode> DeclaringSyntax => [DeclarationSyntax];
-
-    /// <inheritdoc />
-    public override ImmutableArray<Token> NameSyntax => [DeclarationSyntax.InitToken];
-
-    /// <inheritdoc />
-    public override int Arity => DeclarationSyntax.ParameterList.Parameters.Count();
-
-    /// <inheritdoc />
-    public override TypeSymbol ReturnType => Compilation.BaseLibrary.Unit;
-
-    /// <inheritdoc />
-    public override bool IsReturnMut => false;
-
+    public override int Arity => DeclarationSyntax.ParameterList!.Parameters.Count();
 
     /// <inheritdoc />
     public override ImmutableArray<ParameterSymbol> Parameters
@@ -52,7 +29,7 @@ public sealed class SourceInitFunDefinition(
                 _isBindingParameters = true;
 
                 var binder = MakeSignatureBinder();
-                field = binder.BindParameters(DeclarationSyntax.ParameterList);
+                field = binder.BindParameters(DeclarationSyntax.ParameterList!);
 
                 _isBindingParameters = false;
             }
@@ -61,24 +38,6 @@ public sealed class SourceInitFunDefinition(
         }
     }
 
-
-    /// <inheritdoc />
-    public override ParameterSymbol SelfParameter
-    {
-        get
-        {
-            if (field is null)
-            {
-                if (Owner is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition } type)
-                    throw new InvalidOperationException("Init is only valid on struct and class.");
-                var definition = new ParameterDefinition(Names.Self, owner: Identity,
-                    type, isMut: type.Definition is StructDefinition, isSelf: true);
-                field = definition.Identity;
-            }
-
-            return field;
-        }
-    }
 
     /// <inheritdoc />
     public override FunBody Body
@@ -93,7 +52,7 @@ public sealed class SourceInitFunDefinition(
 
                 field = MakeSignatureBinder()
                     .EnterFunBody()
-                    .BindBlock(DeclarationSyntax.Body);
+                    .BindBlock(DeclarationSyntax.Body!);
 
                 _isBindingBody = false;
             }

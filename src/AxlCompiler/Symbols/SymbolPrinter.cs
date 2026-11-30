@@ -24,22 +24,24 @@ public static class SymbolPrinter
             {
                 FunRole.None => "fun",
                 FunRole.Operator => "operator",
-                FunRole.Init => "init",
+                FunRole.Init => fun.Definition is InitFunDefinition initFun
+                    ? initFun.DeclarationSyntax.InitToken.Text.ToString()
+                    : "init",
             },
 
             TypeSymbol type => type switch
             {
-                NamedTypeSymbol { Definition: var definition } =>  definition switch
+                NamedTypeSymbol { Definition: var definition } => definition switch
                 {
                     StructDefinition => "struct",
                     ClassDefinition => "class"
                 },
-                
+
                 TypeParameterSymbol => "type parameter",
                 ErrorTypeSymbol => "error",
                 RefTypeSymbol refType => $"ref {refType.Inner.KindName}",
             },
-            
+
             ScriptSymbol => "script",
             NamespaceSymbol => "namespace",
         };

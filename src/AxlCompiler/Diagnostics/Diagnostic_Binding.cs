@@ -272,21 +272,60 @@ public partial record Diagnostic
             $"‘{Duplicates[0].Identity.FullNameWithoutOwnTypeArgs}‘ with the same number of parameters is already declared.";
     }
 
-    public sealed record DuplicateInitDeclarations(ImmutableArray<SourceInitFunDefinition> Duplicates) : Error
+    public sealed record DuplicateInitDeclarations(ImmutableArray<InitFunDefinition> Duplicates) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
             // Squiggle the name and parameter list, since they are at fault.
             =>
             [
-                .. Duplicates.Select(fun =>
-                    SourceLocation.FromTo(fun.DeclarationSyntax.InitToken.Location,
-                        fun.DeclarationSyntax.ParameterList.Location)),
+                .. Duplicates.Select(fun => fun switch
+                {
+                    SourceInitFunDefinition source  => SourceLocation.FromTo(
+                        source.DeclarationSyntax.InitToken.Location, source.DeclarationSyntax.ParameterList!.Location),
+                    SyntheticInitFunDefinition synthetic => synthetic.DeclarationSyntax.InitToken.Location,
+                })
             ];
 
         public override string LocationLabel => "Also declared here.";
 
         public override string Message =>
             "Another init with the same number of parameters is already declared.";
+
+        // The arity of a synthesized init is invisible in source, so spell it out.
+        public override string? Hint
+            => Duplicates.OfType<SyntheticInitFunDefinition>().FirstOrDefault() is { } synthetic
+                ? synthetic.Parameters.IsEmpty
+                    ? $"‘{synthetic.DeclarationSyntax.InitToken.Text};‘ takes no parameters, because there are no fields."
+                    : $"‘{synthetic.DeclarationSyntax.InitToken.Text};‘ takes one parameter per field: " +
+                      $"{string.Join(", ", synthetic.Parameters.Select(p => $"‘{p.Name}‘"))}."
+                : null;
+    }
+
+    public sealed record InitExposesInternalFields(
+        SyntheticInitFunDefinition Init,
+        ImmutableArray<FieldSymbol> InternalFields) : Error
+    {
+        // The `init` token is at fault: `_init;` would be fine with the same fields.
+        public override ImmutableArray<SourceLocation> Locations => [Init.DeclarationSyntax.InitToken.Location];
+
+        public override string Message => InternalFields.Length == 1
+            ? $"Cannot synthesize a visible init, because {FieldListText()} is internal."
+            : $"Cannot synthesize a visible init, because {FieldListText()} are internal.";
+
+        public override string Hint => "Use ‘_init;‘ instead, or write the init yourself.";
+
+        public override ImmutableArray<LabeledSourceLocation> Related =>
+        [
+            .. InternalFields.Select(@field =>
+                new LabeledSourceLocation(@field.Definition.DeclarationSyntax.Name.Location, "Internal field.")),
+        ];
+
+        private string FieldListText()
+        {
+            return InternalFields.Length == 1
+                ? $"‘{InternalFields[0].Name}‘"
+                : $"{string.Join(", ", InternalFields[..^1].Select(f => $"‘{f.Name}‘"))} and ‘{InternalFields[^1].Name}‘";
+        }
     }
 
     public sealed record DuplicateParameters(ImmutableArray<ParameterSymbol> Duplicates) : Error

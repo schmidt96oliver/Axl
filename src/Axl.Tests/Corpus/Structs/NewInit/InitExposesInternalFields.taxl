@@ -1,0 +1,20 @@
+//@check
+
+// On script, its fine because things there are always internal
+
+struct Script 
+{ init; _Thing: I32; }
+
+//---
+namespace Test;
+
+struct Pub
+{ 
+    init;       //~error InitExposesInternalFields
+    _X: I32; 
+}
+struct Pub2
+{ 
+    _init;
+    _X: I32; 
+}

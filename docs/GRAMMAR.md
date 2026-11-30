@@ -29,7 +29,7 @@ StructOrClass   = Annotation* ("struct" | "class") IdName TypeParamList? (Struct
 StructOrClassBody = "{" (ConstDecl | FieldDecl | FunDecl | InitDecl)* "}"
 FieldDecl       = IdName TypeAnnotation ";"
 
-InitDecl        = ("init" | "_init") ParamList BlockExpr
+InitDecl        = ("init" | "_init") (";" | ParamList BlockExpr)
 
 Annotation      = "@" IdName
 

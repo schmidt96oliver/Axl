@@ -6,7 +6,6 @@
 
 * type argument inference for init call
 * ?? named arguments
-* synthesize init funs (`init;` or `_init;` in body), always positional
 * remove old type init logic
 
 * refactor: single BoundTypeInit; lowering splits based on type

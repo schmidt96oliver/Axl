@@ -1,0 +1,20 @@
+//@run
+//= 1 1
+//= 2 3
+
+struct Vec2
+{
+    X: F64; Y: F64;
+    init;
+    init(value: F64)
+    {
+        X = value;
+        Y = value;
+    }
+
+    fun ToString(): String
+        = "{X} {Y}";
+}
+
+PrintLine("{ Vec2(1.0) }");
+PrintLine("{ Vec2(2.0, 3.0) }");
