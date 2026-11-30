@@ -1,7 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
-using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Binding.BoundTree;
 
@@ -33,14 +32,4 @@ public sealed class BoundCall(
 
     public override IEnumerable<BoundStmt> GetChildren()
         => ReceiverAndArguments.Select(arg => arg.Value);
-}
-
-public sealed class BoundArgument(NameRefSyntax? nameSyntax, BoundValue value, bool isMut, ArgSyntax? syntax)
-{
-    public NameRefSyntax? NameSyntax => nameSyntax;
-    public BoundValue Value { get; } = value;
-    public bool IsMut { get; } = isMut;
-
-    public TypeSymbol Type => Value.Type;
-    public ArgSyntax? Syntax { get; } = syntax;
 }

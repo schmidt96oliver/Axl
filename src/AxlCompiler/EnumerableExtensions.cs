@@ -1,0 +1,36 @@
+﻿using System.Collections.Immutable;
+
+namespace AxlCompiler;
+
+public static class EnumerableExtensions
+{
+    extension<T>(ImmutableArray<T> array)
+    {
+        public int FindIndex(Func<T, bool> predicate)
+        {
+            for (var i = 0; i < array.Length; i++)
+            {
+                if (predicate(array[i]))
+                    return i;
+            }
+
+            return -1;
+        }
+    }
+
+    extension<T>(IEnumerable<T> enumerable)
+    {
+        public int FindIndex(Func<T, bool> predicate)
+        {
+            var i = 0;
+            foreach (var item in enumerable)
+            {
+                if (predicate(item))
+                    return i;
+                i++;
+            }
+
+            return -1;
+        }
+    }
+}

@@ -4,9 +4,18 @@
 
 # Now
 
-* type argument inference for init call
-* ?? named arguments
+* Infer type arguments should take `BoundArgument`
+```
+fun First[T](a: T, b: I32): T = a;
+let s: String = First(b = 1, a = "x");
+```
+
+* ?? Is `@Primitive` even needed, if they can leave away the `init;` ?
+  * `BaseLibrary` could check their structure (i.e. no fields; no init)
+
 * remove old type init logic
+* named arguments hover/referenced symbol
+* named arguments in completion context (unfiltered is good for now)
 
 * refactor: single BoundTypeInit; lowering splits based on type
 * refactor: mir `allocate` -> `newclass`
@@ -17,11 +26,11 @@
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`
+* If BaseLib has errors: Tests fail with a mapping error (which makes sense)
+  * ?? Have _one_ BaseLib test (no errors), have all others skip if so
 
 
 * ?? What happens `const S: Struct = ...; S.Field = 1; S.MutMethod();`
-* If BaseLib has errors: Tests fail with a mapping error (which makes sense)
-  * ?? Have _one_ BaseLib test (no errors), have all others skip if so
 
 * Mir: Validator
     * Phase.Monomorphized: Check that everything is concrete. No TypeParams
@@ -53,8 +62,6 @@
 **Target-typed literals**
     * Interaction with generics?
 
-**Getters: `get Length: I32 = ...`**
-
 # Loose Ends
 
 * Mut exclusivity check
@@ -74,6 +81,14 @@
     * expose `IsValidOnStructOrClass`, `IsValidOnFun`, ...
     * names: `@_Intrinsic`, `@_Primitive`, `@_Transparent`
 
+* LSP: Signature help, rename, different semantic tokens for struct and class, folding ranges
+
+* Default arguments
+    * Declaration error for `fun A()` and `fun A(a: I32 = 1)`, because they could match the same arity
+* Blocks that yield values
+* Tuples 
+* Getters: `get Length: I32 = ...`
+
 * Mir Inliner
     * Measure performance for number heavy code before and after!
     * `@Inline`, `@NoInline` + small size threshold
@@ -86,13 +101,6 @@
         * 'var' can be 'let'
         * unecessary parameter 'mut' + self
         * unecessary assignment
-
-* LSP: Signature help, rename, different semantic tokens for struct and class, folding ranges
-
-* Default arguments
-    * Declaration error for `fun A()` and `fun A(a: I32 = 1)`, because they could match the same arity
-
-* Blocks that yield values
 
 # Ideas
 

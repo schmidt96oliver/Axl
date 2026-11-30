@@ -20,7 +20,7 @@ struct String
         _Vm.BufferCopy(right._utf8, 0, concatBuffer, thisLength, rightLength);
         _Vm.BufferFreeze(concatBuffer);
 
-        return String(_utf8 = concatBuffer);
+        return String(concatBuffer);
     }
 
     fun Length(): I32

@@ -34,7 +34,7 @@ public partial record Diagnostic
     public sealed record ArgumentTypeMismatch(BoundArgument Argument, ParameterSymbol Parameter) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
-            => [Argument.Syntax!.Location];
+            => [Argument.Syntax!.Expr.Location];
 
         public override string Message => Parameter.IsMut
             ? $"Argument for ‘{Parameter.Name}‘ must be ‘mut {Parameter.Type.FullName}‘, but got ‘{Argument.ArgumentTypeFullDisplayText}‘."
@@ -483,13 +483,16 @@ public partial record Diagnostic
         }
     }
 
-    public sealed record DuplicateArgumentNames(ImmutableArray<BoundArgument> Duplicates) : Error
+    public sealed record DuplicateArgumentNames(ImmutableArray<ArgSyntax> DuplicateNameSyntax) : Error
     {
         public override ImmutableArray<SourceLocation> Locations =>
-            [.. Duplicates.Select(a => a.NameSyntax!.Location)];
+            [.. DuplicateNameSyntax.Select(a => a.Name!.Location)];
+
+        /// <inheritdoc />
+        public override string LocationLabel => "Also named here.";
 
         public override string Message =>
-            $"Duplicate argument name ‘{Duplicates[0].NameSyntax!.Text}‘.";
+            $"Duplicate argument name ‘{DuplicateNameSyntax[0].Name!.Text}‘.";
     }
 
     public sealed record CannotInitialize(TypeSymbol Type, SyntaxNode Syntax) : Error
@@ -978,5 +981,31 @@ public partial record Diagnostic
 
         /// <inheritdoc />
         public override string Message => "'return' is not outside of funs.";
+    }
+
+    public sealed record PositionalAfterNamedArgument(ArgSyntax Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        public override string Message => "Positional arguments must come before named arguments.";
+
+        public override string Hint => "Name this argument too, or move it before the named ones.";
+    }
+
+    public sealed record UndefinedParameter(FunSymbol Fun, NameRefSyntax NameSyntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [NameSyntax.Location];
+
+        public override string Message => Fun.Role is FunRole.Init
+            ? $"Initializer of ‘{Fun.FullName}‘ has no parameter ‘{NameSyntax.Text}‘."
+            : $"‘{Fun.FullName}‘ has no parameter ‘{NameSyntax.Text}‘.";
+    }
+
+    public sealed record ParameterAlreadyGiven(NameRefSyntax NameSyntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [NameSyntax.Location];
+
+        public override string Message =>
+            $"Parameter ‘{NameSyntax.Text}‘ is already given by a positional argument.";
     }
 }

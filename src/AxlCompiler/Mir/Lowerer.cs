@@ -472,28 +472,37 @@ public class Lowerer
         // every argument into a temp to respect evaluation order.
         // Without side effects, this is not necessary.
 
+        // Bound arguments are in the order there were written in source code.
+        // Now, we bring them in the order of the given parameters.
+        
         var mightHaveSideEffect = boundArguments.Any(arg => MightHaveSideEffects(arg.Value));
-        var arguments = ImmutableArray.CreateBuilder<Operand>(boundArguments.Length);
-        for (var i = 0; i < boundArguments.Length; i++)
+        var arguments = new Operand?[boundArguments.Length];
+        foreach (var boundArg in boundArguments)
         {
-            if (parameters[i].IsMut)
+            Debug.Assert(boundArg.Parameter is not null, "Error arguments should not reach lowering.");
+            
+            var param = boundArg.Parameter;
+            var paramIndex = parameters.IndexOf(param);
+            
+            if (param.IsMut)
             {
-                Debug.Assert(boundArguments[i].IsMut);
-                arguments.Add(new Operand.Ref(LowerPlace(boundArguments[i].Value)));
+                Debug.Assert(boundArg.IsMut);
+                arguments[paramIndex] = new Operand.Ref(LowerPlace(boundArg.Value));
             }
-            else if (boundArguments[i].Value is BoundConstLiteral || !mightHaveSideEffect)
+            else if (boundArg.Value is BoundConstLiteral || !mightHaveSideEffect)
             {
-                Debug.Assert(!boundArguments[i].IsMut);
-                arguments.Add(LowerOperand(boundArguments[i].Value));
+                Debug.Assert(!boundArg.IsMut);
+                arguments[paramIndex] = LowerOperand(boundArg.Value);
             }
             else
             {
-                Debug.Assert(!boundArguments[i].IsMut);
-                arguments.Add(LowerInto(boundArguments[i].Value, MakeTempPlace(boundArguments[i].Type)));
+                Debug.Assert(!boundArg.IsMut);
+                arguments[paramIndex] = LowerInto(boundArg.Value, MakeTempPlace(boundArg.Type));
             }
         }
-
-        return arguments.MoveToImmutable();
+        
+        Debug.Assert(!arguments.Any(a => a is null), "Bound arguments must initialize all parameters.");
+        return [.. arguments!];
     }
 
     private static bool MightHaveSideEffects(BoundValue value) => value switch

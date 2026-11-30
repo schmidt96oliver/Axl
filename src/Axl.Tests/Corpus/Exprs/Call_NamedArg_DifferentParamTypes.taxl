@@ -1,0 +1,11 @@
+//@check
+
+// Arguments must be type-checked against their actual parameter,
+// not accidentally against the positional match.
+
+// This should give no errors.
+
+
+fun Test(a: I32, b: String, c: Bool) { }
+
+Test(b = "", a = 1, c = false);

@@ -1,0 +1,6 @@
+//@check
+
+fun Test(foo: I32, bar: I32) { }
+
+Test(1, 
+     foo = 2);  //~error ParameterAlreadyGiven

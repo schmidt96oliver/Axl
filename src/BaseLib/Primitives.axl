@@ -170,7 +170,7 @@ struct I32
         = !(self == right);
 
     fun ToString(): String
-        = String(_utf8 = _Vm.I32ToUtf8(self));
+        = String(_Vm.I32ToUtf8(self));
 }
 
 @Primitive
@@ -263,7 +263,7 @@ struct I64
         = !(self == right);
 
     fun ToString(): String
-        = String(_utf8 = _Vm.I64ToUtf8(self));
+        = String(_Vm.I64ToUtf8(self));
 }
 
 
@@ -305,7 +305,7 @@ struct F32
         = !(self == right);
 
     fun ToString(): String
-        = String(_utf8 = _Vm.F32ToUtf8(self));
+        = String(_Vm.F32ToUtf8(self));
 }
 
 @Primitive
@@ -346,5 +346,5 @@ struct F64
         = !(self == right);
 
     fun ToString(): String
-        = String(_utf8 = _Vm.F64ToUtf8(self));
+        = String(_Vm.F64ToUtf8(self));
 }

@@ -1889,29 +1889,85 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return BindFunCall(calleeFunGroup, syntax);
     }
 
-    private ImmutableArray<BoundArgument>? BindArguments(FunSymbol? fun, ArgListSyntax syntax)
+    private ImmutableArray<BoundArgument> BindArguments(FunSymbol? fun, ArgListSyntax syntax)
     {
-        var arguments = syntax.Arguments.Select(BindArgument).ToImmutableArray();
+        var argCount = syntax.Arguments.Count();
+        
+        Debug.Assert(fun is null || fun.Arity == argCount);
+        var firstNamedArgIndex = syntax.Arguments.FindIndex(a => a.Name is not null);
+        if (firstNamedArgIndex < 0)
+            firstNamedArgIndex = argCount;
 
-        // if (syntax.Arguments.Any(argSyntax => argSyntax.IsNamed))
-        // {
-        //     SideEffects.ReportError(new Diagnostic.UnsupportedFeature(syntax, 
-        //         "Named arguments are not yet implemented."));
-        //     return null;
-        // }
+        // Reject duplicates
+        var duplicatesByName = syntax.Arguments.Where((a, i) => i >= firstNamedArgIndex && a.Name is not null)
+            .GroupBy(a => a.Name!.Text.ToString())
+            .Select(grp => grp.ToImmutableArray())
+            .Where(grp => grp.Length > 1)
+            .ToImmutableArray();
+        if (duplicatesByName.Length > 0)
+        {
+            foreach (var sameNameGroup in duplicatesByName)
+                SideEffects.ReportError(new Diagnostic.DuplicateArgumentNames(sameNameGroup));
+        }
 
-        return arguments;
+        var arguments = ImmutableArray.CreateBuilder<BoundArgument>(argCount);
+
+        foreach (var (argIndex, argSyntax) in syntax.Arguments.Index())
+        {
+            // Don't bind parameter, if it has already reported a duplicate error.
+            var parameter = duplicatesByName.Any(grp => grp.Contains(argSyntax))
+                ? null
+                : BindArgumentParameter(fun, argSyntax, argIndex, firstNamedArgIndex);
+            
+            var bound = BindArgument(argSyntax, parameter);
+            arguments.Add(bound);
+        }
+
+        return arguments.MoveToImmutable();
+    }
+
+    private ParameterSymbol? BindArgumentParameter(FunSymbol? fun, ArgSyntax syntax, int ordinal, int firstNamedArgIndex)
+    {
+        if (fun is null) return null;
+        
+        if (ordinal < firstNamedArgIndex)
+        {
+            Debug.Assert(syntax.Name is null);
+            return fun.Parameters[ordinal];
+        }
+
+        if (syntax.Name is null)
+        {
+            SideEffects.ReportError(new Diagnostic.PositionalAfterNamedArgument(syntax));
+            return null;
+        }
+
+        var argName = syntax.Name.Text.ToString();
+        var paramIndex = fun.Parameters.FindIndex(p => p.Name == argName);
+        if (paramIndex < 0)
+        {
+            SideEffects.ReportError(new Diagnostic.UndefinedParameter(fun, syntax.Name));
+            return null;
+        }
+
+        if (paramIndex < firstNamedArgIndex)
+        {
+            SideEffects.ReportError(new Diagnostic.ParameterAlreadyGiven(syntax.Name));
+            return null;
+        }
+
+        return fun.Parameters[paramIndex];
     }
     
-    private BoundArgument BindArgument(ArgSyntax syntax)
+    private BoundArgument BindArgument(ArgSyntax syntax, ParameterSymbol? parameter)
     {
         if (syntax.MutKw is not null)
         {
             var value = BindValue(syntax.Expr, ValueUsage.PassAsMut);
-            return new BoundArgument(syntax.Name, value, true, syntax);
+            return new BoundArgument(syntax.Name, value, parameter, true, syntax);
         }
 
-        return new BoundArgument(syntax.Name, BindValue(syntax.Expr, ValueUsage.Read), false, syntax);
+        return new BoundArgument(syntax.Name, BindValue(syntax.Expr, ValueUsage.Read), parameter, false, syntax);
     }
 
 
@@ -1929,11 +1985,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundLookupError([fun], ErrorType, syntax);
 
         var receiverArgument = receiver is not null
-            ? new BoundArgument(null, receiver, fun.SelfParameter!.IsMut, null)
+            ? new BoundArgument(null, receiver, fun.SelfParameter!, fun.SelfParameter!.IsMut, null)
             : null;
 
-        if (BindArguments(fun, syntax.ArgList) is not { } arguments)
-            return new BoundError(ErrorType, syntax);
+        var arguments = BindArguments(fun, syntax.ArgList);
         
         // --- Specialize and infer type arguments if necessary
         if (!callee.HasTypeArguments && fun.TypeParameters.Length > 0)
@@ -1944,12 +1999,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             if (inferred is null)
             {
                 // If any argument had an error, be silent.
-                if (arguments.All(a => a.Type is not ErrorTypeSymbol))
+                if (arguments.All(a => a.Type is not ErrorTypeSymbol || a.Parameter is null))
                     SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(fun, syntax));
                 return new BoundLookupError([fun], ErrorType, syntax);
             }
 
             fun = fun.Specialize(inferred.Value);
+            var typeMap = TypeMap.For(fun);
+            arguments = [.. arguments.Select(a => a.Substitute(typeMap))];
+            receiverArgument = receiverArgument?.Substitute(typeMap);
         }
         else if (callee.TypeArguments.Length != fun.TypeParameters.Length)
         {
@@ -1964,10 +2022,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundLookupError([fun], ErrorType, syntax);
         }
         else
+        {
             fun = fun.Specialize([.. callee.TypeArguments.Select(a => a.Type)]);
+            var typeMap = TypeMap.For(fun);
+            arguments = [.. arguments.Select(a => a.Substitute(typeMap))];
+            receiverArgument = receiverArgument?.Substitute(typeMap);
+        }
 
         // --- Type-check arguments
-        if (!CheckArguments(fun, arguments))
+        if (!CheckArguments(arguments))
             return new BoundLookupError([fun], ErrorType, syntax);
             
         // --- Done :)
@@ -2049,8 +2112,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundError(ErrorType, syntax);
         }
 
-        if (BindArguments(init, syntax.ArgList) is not { } arguments)
-            return new BoundError(ErrorType, syntax);
+        var arguments = BindArguments(init, syntax.ArgList);
             
         // --- Specialize and infer type arguments if necessary
         if (typeRef is BoundUnspecializedTypeRef unspecializedTypeRef)
@@ -2061,7 +2123,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             if (inferred is null)
             {
                 // If any argument had an error, be silent.
-                if (arguments.All(a => a.Type is not ErrorTypeSymbol))
+                if (arguments.All(a => a.Type is not ErrorTypeSymbol || a.Parameter is null))
                     SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(unspecializedTypeRef.Type, syntax));
                 return new BoundError(ErrorType, syntax);
             }
@@ -2069,13 +2131,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             var specializedRef = unspecializedTypeRef.Specialize([.. inferred.Value.Select(t => new BoundTypeRef(t, []))]);
             SideEffects.ResolveBoundNode(specializedRef);
             type = specializedRef.Type;
-            init = type.MembersVisibleFrom(Scope.Compilation)
-                .OfType<FunSymbol>()
-                .First(s => s.Role is FunRole.Init && s.Definition == init.Definition);
+            var typeMap = TypeMap.For(type);
+            init = init.Substitute(typeMap);
+            arguments = [.. arguments.Select(a => a.Substitute(typeMap))];
+            Debug.Assert(arguments.All(a => a.Parameter is null || a.Parameter.Owner == init));
         }
         
         // --- Type-check arguments
-        if (!CheckArguments(init, arguments))
+        if (!CheckArguments(arguments))
             return new BoundLookupError([init], ErrorType, syntax);
         
         return type is NamedTypeSymbol { Definition: StructDefinition }
@@ -2105,16 +2168,21 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return matchingArity[0];
     }
 
-    private bool CheckArguments(FunSymbol fun, ImmutableArray<BoundArgument> arguments)
+    private bool CheckArguments(ImmutableArray<BoundArgument> arguments)
     {
         var isValid = true;
-        for (var i = 0; i < arguments.Length; i++)
+        foreach (var arg in arguments)
         {
-            var argument = arguments[i];
-            var parameter = fun.Parameters[i];
-            if (!IsAssignableTo(argument.Type, parameter.Type) || argument.IsMut != parameter.IsMut)
+            if (arg.Parameter is null)
             {
-                SideEffects.ReportError(new Diagnostic.ArgumentTypeMismatch(argument, parameter));
+                // The argument already has an error, so stay silent.
+                isValid = false;
+                continue;
+            }
+            
+            if (!IsAssignableTo(arg.Type, arg.Parameter.Type) || arg.IsMut != arg.Parameter.IsMut)
+            {
+                SideEffects.ReportError(new Diagnostic.ArgumentTypeMismatch(arg, arg.Parameter));
                 isValid = false;
             }
         }
@@ -2149,8 +2217,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return null;
 
         return new BoundCall(fun,
-            new BoundArgument(null, receiver, false, null),
-            [.. arguments.Select(v => new BoundArgument(null, v, false, null))],
+            new BoundArgument(null, receiver, fun.SelfParameter, false, null),
+            [.. arguments.Select((v, i) => new BoundArgument(null, v, fun.Parameters[i], false, null))],
             syntax);
     }
 
@@ -2167,7 +2235,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundValue BindStructOrClassCall(BoundMaybeUnspecializedTypeRef maybeUnspecializedTypeRef,
         CallExprSyntax syntax)
     {
-        var arguments = syntax.ArgList.Arguments.Select(BindArgument).ToImmutableArray();
+        var arguments = syntax.ArgList.Arguments.Select(a => BindArgument(a, null)).ToImmutableArray();
         
         var type = maybeUnspecializedTypeRef switch
         {
@@ -2186,8 +2254,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (BindTypeInitArgumentsToFields(arguments, type) is not { } fieldsByArg)
             return new BoundTypeInitError(type, arguments, ErrorType, syntax);
 
-        var duplicateNames = arguments
-            .GroupBy(a => a.NameSyntax!.Text.ToString())
+        var duplicateNames = arguments.Select(a => a.Syntax!)
+            .GroupBy(a => a.Name!.Text.ToString())
             .Select(grp => grp.ToImmutableArray())
             .Where(grp => grp.Length > 1)
             .ToImmutableArray();
