@@ -1870,7 +1870,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         if (callee is BoundUnspecializedTypeRef unspecializedTypeRef)
-            return BindStructOrClassCall(unspecializedTypeRef, arguments, syntax);
+        {
+            return unspecializedTypeRef.Type.MembersVisibleFrom(Scope.Compilation).Any(s => s is FunSymbol { Role: FunRole.Init })
+                ? BindStructOrClassInitCall(unspecializedTypeRef, arguments, syntax)
+                : BindStructOrClassCall(unspecializedTypeRef, arguments, syntax);
+        }
 
         //TODO: Implement named arguments
         if (syntax.ArgList.Arguments.Any(argSyntax => argSyntax.IsNamed))
@@ -2034,17 +2038,17 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
 
-    private BoundValue BindStructOrClassInitCall(BoundTypeRef typeRef,
+    private BoundValue BindStructOrClassInitCall(BoundMaybeUnspecializedTypeRef typeRef,
         ImmutableArray<BoundArgument> arguments,
         CallExprSyntax syntax)
     {
         // --- Find initializer by arity
-        var initializers = typeRef.Type.MembersVisibleFrom(Scope.Compilation).OfType<FunSymbol>()
+        var type = typeRef.Type;
+        var initializers = type.MembersVisibleFrom(Scope.Compilation).OfType<FunSymbol>()
             .Where(f => f.Role is FunRole.Init).ToImmutableArray();
-        if (initializers.Length == 0 ||
-            typeRef.Type is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
+        if (initializers.Length == 0 || type is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
         {
-            SideEffects.ReportError(new Diagnostic.CannotInitialize(typeRef.Type, syntax));
+            SideEffects.ReportError(new Diagnostic.CannotInitialize(type, syntax));
             return new BoundError(ErrorType, syntax);
         }
 
@@ -2066,6 +2070,28 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         var init = candidates[0];
 
+        // --- Specialize and infer type arguments if necessary
+        if (typeRef is BoundUnspecializedTypeRef unspecializedTypeRef)
+        {
+            var inferred = InferTypeArguments(unspecializedTypeRef.Type.TypeParameters,
+                [.. init.Parameters.Select(p => p.Type)],
+                [.. arguments.Select(a => a.Type)]);
+            if (inferred is null)
+            {
+                // If any argument had an error, be silent.
+                if (arguments.All(a => a.Type is not ErrorTypeSymbol))
+                    SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(unspecializedTypeRef.Type, syntax));
+                return new BoundError(ErrorType, syntax);
+            }
+
+            var specializedRef = unspecializedTypeRef.Specialize([.. inferred.Value.Select(t => new BoundTypeRef(t, []))]);
+            SideEffects.ResolveBoundNode(specializedRef);
+            type = specializedRef.Type;
+            init = type.MembersVisibleFrom(Scope.Compilation)
+                .OfType<FunSymbol>()
+                .First(s => s.Role is FunRole.Init && s.Definition == init.Definition);
+        }
+        
         // --- Type-check arguments
         var hasArgumentTypeMismatch = false;
         for (var i = 0; i < arguments.Length; i++)
@@ -2082,9 +2108,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (hasArgumentTypeMismatch)
             return new BoundLookupError([init], ErrorType, syntax);
 
-        return typeRef.Type is NamedTypeSymbol { Definition: StructDefinition }
-            ? new BoundNewStructInit(typeRef.Type, init, arguments, syntax)
-            : new BoundNewClassInit(typeRef.Type, init, arguments, syntax);
+        return type is NamedTypeSymbol { Definition: StructDefinition }
+            ? new BoundNewStructInit(type, init, arguments, syntax)
+            : new BoundNewClassInit(type, init, arguments, syntax);
     }
 
 
@@ -2121,7 +2147,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
 
-    private union BoundMaybeUnspecializedTypeRef(BoundTypeRef, BoundUnspecializedTypeRef);
+    private union BoundMaybeUnspecializedTypeRef(BoundTypeRef, BoundUnspecializedTypeRef)
+    {
+        public TypeSymbol Type => this switch
+        {
+            BoundTypeRef typeRef => typeRef.Type,
+            BoundUnspecializedTypeRef unsp => unsp.Type,
+        };
+    }
 
     private BoundValue BindStructOrClassCall(BoundMaybeUnspecializedTypeRef maybeUnspecializedTypeRef,
         ImmutableArray<BoundArgument> arguments,

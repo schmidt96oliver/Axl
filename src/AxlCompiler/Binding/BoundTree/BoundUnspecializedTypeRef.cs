@@ -1,4 +1,5 @@
-﻿using AxlCompiler.Symbols;
+﻿using System.Collections.Immutable;
+using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
@@ -21,4 +22,7 @@ public sealed class BoundUnspecializedTypeRef : BoundNode, IBoundSymbolRef
 
     /// <inheritdoc />
     public Symbol Symbol => Type;
+
+    public BoundTypeRef Specialize(ImmutableArray<BoundTypeRef> typeArguments)
+        => new(Type.Specialize([.. typeArguments.Select(a => a.Type)]), typeArguments, Syntax);
 }

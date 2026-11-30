@@ -6,7 +6,7 @@ namespace AxlCompiler.Binding.BoundTree;
 
 public sealed class BoundTypeRef : BoundNode, IBoundSymbolRef
 {
-    public BoundTypeRef(TypeSymbol type, ImmutableArray<BoundTypeRef> typeArguments, SyntaxNode? syntax) : base(syntax)
+    public BoundTypeRef(TypeSymbol type, ImmutableArray<BoundTypeRef> typeArguments, SyntaxNode? syntax = null) : base(syntax)
     {
         Guard.MustBe(typeArguments.Select(a => a.Type).SequenceEqual(type.TypeArguments));
         
