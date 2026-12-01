@@ -1414,7 +1414,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (Scope.Compilation.BaseLibrary.RangeInfo is not { } range)
             return new BoundError(ErrorType, syntax);
 
-        return new BoundStructInit(range.Type, range.StartAndEndInit, [
+        return new BoundTypeInit(range.Type, range.StartAndEndInit, [
             new BoundArgument(null, left, range.StartAndEndInit.Parameters[0], false, null),
             new BoundArgument(null, right, range.StartAndEndInit.Parameters[1], false, null),
         ], syntax);
@@ -1860,12 +1860,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (callee is BoundTypeRef typeRef)
         {
-            return BindStructOrClassInit(typeRef, syntax);
+            return BindTypeInit(typeRef, syntax);
         }
 
         if (callee is BoundUnspecializedTypeRef unspecializedTypeRef)
         {
-            return BindStructOrClassInit(unspecializedTypeRef, syntax);
+            return BindTypeInit(unspecializedTypeRef, syntax);
         }
 
         if (callee is BoundError)
@@ -1883,6 +1883,27 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return BindFunCall(calleeFunGroup, syntax);
     }
 
+    private FunSymbol? BindSingleCallCandidate(ImmutableArray<FunSymbol> candidates, CallExprSyntax syntax)
+    {
+        var argumentCount = syntax.ArgList.Arguments.Count();
+        var matchingArity = candidates
+            .Where(f => f.Arity == argumentCount)
+            .ToImmutableArray();
+
+        if (matchingArity.Length == 0)
+        {
+            SideEffects.ReportError(new Diagnostic.WrongArgumentCount(candidates, argumentCount, syntax));
+            return null;
+        }
+
+        if (matchingArity.Length > 1)
+        {
+            SideEffects.ReportError(new Diagnostic.AmbiguousCall(matchingArity, syntax));
+            return null;
+        }
+
+        return matchingArity[0];
+    }
     
     private ImmutableArray<BoundArgument> BindArguments(FunSymbol? fun, ArgListSyntax syntax)
     {
@@ -2119,7 +2140,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         };
     }
 
-    private BoundValue BindStructOrClassInit(BoundMaybeUnspecializedTypeRef typeRef, CallExprSyntax syntax)
+    private BoundValue BindTypeInit(BoundMaybeUnspecializedTypeRef typeRef, CallExprSyntax syntax)
     {
         var type = typeRef.Type;
         var initializers = type.MembersVisibleFrom(Scope.Compilation).OfType<FunSymbol>()
@@ -2166,33 +2187,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (!CheckArguments(arguments))
             return new BoundLookupError([init], ErrorType, syntax);
         
-        return type is NamedTypeSymbol { Definition: StructDefinition }
-            ? new BoundStructInit(type, init, arguments, syntax)
-            : new BoundClassInit(type, init, arguments, syntax);
+        return new BoundTypeInit(type, init, arguments, syntax);
     }
 
-    private FunSymbol? BindSingleCallCandidate(ImmutableArray<FunSymbol> candidates, CallExprSyntax syntax)
-    {
-        var argumentCount = syntax.ArgList.Arguments.Count();
-        var matchingArity = candidates
-            .Where(f => f.Arity == argumentCount)
-            .ToImmutableArray();
-
-        if (matchingArity.Length == 0)
-        {
-            SideEffects.ReportError(new Diagnostic.WrongArgumentCount(candidates, argumentCount, syntax));
-            return null;
-        }
-
-        if (matchingArity.Length > 1)
-        {
-            SideEffects.ReportError(new Diagnostic.AmbiguousCall(matchingArity, syntax));
-            return null;
-        }
-
-        return matchingArity[0];
-    }
-
+    
     /// <summary>
     ///     Looks up <paramref name="methodName" /> on <paramref name="receiver" /> and tries
     ///     to bind a synthesized call to it (operators, string concat, ToString).

@@ -124,10 +124,8 @@ public sealed class SemanticModel(Compilation compilation)
         if (bindableSyntax.Parent is CallExprSyntax callExprSyntax && callExprSyntax.Callee == bindableSyntax)
         {
             var boundCall = BoundNodeFor(callExprSyntax);
-            if (boundCall is BoundStructInit structInit)
-                return new SymbolReference.Resolved(structInit.Type, nameSyntax.Location);
-            if (boundCall is BoundClassInit classInit)
-                return new SymbolReference.Resolved(classInit.Type, nameSyntax.Location);
+            if (boundCall is BoundTypeInit typeInit)
+                return new SymbolReference.Resolved(typeInit.Type, nameSyntax.Location);
         }
 
         return new SymbolReference.Unresolved([unspecializedTypeRef.Type], nameSyntax.Location);

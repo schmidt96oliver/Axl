@@ -328,8 +328,7 @@ public class Lowerer
         BoundContinue => LowerContinue(),
 
         BoundCall boundCall => LowerCallOperand(boundCall, MakeTempPlace(boundCall.Type)),
-        BoundStructInit boundNewStructInit => LowerStructInit(boundNewStructInit),
-        BoundClassInit boundNewClassInit => LowerClassInit(boundNewClassInit),
+        BoundTypeInit boundTypeInit => LowerTypeInit(boundTypeInit),
 
         BoundError => new Operand.Error(Error),
 
@@ -510,7 +509,7 @@ public class Lowerer
         BoundReturn => true,
 
         BoundIfExpr => true, // Lowers to temp anyway
-        BoundStructInit or BoundClassInit => true, // Lowers to temp anyway
+        BoundTypeInit => true, // Lowers to temp anyway
 
         BoundConstLiteral => false,
         BoundLocal => false,
@@ -526,31 +525,27 @@ public class Lowerer
     };
 
 
-    private Operand LowerStructInit(BoundStructInit structInit)
+    private Operand LowerTypeInit(BoundTypeInit typeInit)
     {
-        var temp = MakeTempPlace(structInit.Struct);
-        var arguments = LowerArguments(structInit.Arguments, structInit.InitFun.Parameters);
+        Debug.Assert(typeInit.Type is NamedTypeSymbol { Definition: SourceStructOrClassDefinition });
+        var isClass = typeInit.Type is NamedTypeSymbol { Definition: ClassDefinition };
+        
+        var temp = MakeTempPlace(typeInit.Type);
+        var arguments = LowerArguments(typeInit.Arguments, typeInit.InitFun.Parameters);
 
-        // Add the receiver as ref in front
-        arguments = [new Operand.Ref(temp), .. arguments];
-
-        LowerCallTo(structInit.InitFun, new Place.Discard(Never), arguments, structInit.Syntax);
+        if (isClass)
+        {
+            Emit(new Instruction.NewClass(temp, typeInit.Type));
+            arguments = [new Operand.Copy(temp), .. arguments];
+        }
+        else
+        {
+            arguments = [new Operand.Ref(temp), .. arguments];
+        }
+        
+        LowerCallTo(typeInit.InitFun, new Place.Discard(Never), arguments, typeInit.Syntax);
         return new Operand.Copy(temp);
     }
-
-    private Operand LowerClassInit(BoundClassInit classInit)
-    {
-        var temp = MakeTempPlace(classInit.Class);
-        var arguments = LowerArguments(classInit.Arguments, classInit.InitFun.Parameters);
-
-        Emit(new Instruction.NewClass(temp, classInit.Class));
-
-        arguments = [new Operand.Copy(temp), .. arguments];
-
-        LowerCallTo(classInit.InitFun, new Place.Discard(Never), arguments, classInit.Syntax);
-        return new Operand.Copy(temp);
-    }
-
     
     private Operand LowerIfExpr(BoundIfExpr ifExpr, Place target)
     {

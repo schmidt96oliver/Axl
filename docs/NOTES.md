@@ -18,8 +18,6 @@ let s: String = First(b = 1, a = "x");
   * remove test filter
 * named arguments in completion context (unfiltered is good for now)
 
-* refactor: single BoundTypeInit; lowering splits based on type
-
 * CannotInitialize, WrongArgumentCount, AmbiguousCall
 
 
