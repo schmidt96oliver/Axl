@@ -13,11 +13,10 @@ namespace AxlCompiler.Symbols;
 /// </summary>
 public closed class SourceStructOrClassDefinition(
     StructOrClassDeclSyntax declarationSyntax,
-    Scope enclosingScope,
-    bool isPrimitive)
+    Scope enclosingScope)
     : TypeDefinition(enclosingScope.Owner.Compilation,
         declarationSyntax.Name.Text.ToString(),
-        owner: enclosingScope.Owner, isPrimitive)
+        owner: enclosingScope.Owner)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingMembers = false;

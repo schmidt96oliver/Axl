@@ -480,7 +480,6 @@ public partial record Diagnostic
 
         public override string Message => Type switch
         {
-            { IsPrimitive: true } => $"‘{Type.FullName}‘ cannot be initialized, because it is a primitive type.",
             TypeParameterSymbol => $"‘{Type.FullName}‘ cannot be initialized, because it is a type parameter.",
             _ => $"‘{Type.FullName}‘ cannot be initialized.",
         };
@@ -748,26 +747,6 @@ public partial record Diagnostic
         /// <inheritdoc />
         public override string Message => $"Annotation '{Annotation.Syntax.Text}' is not valid for funs.";
     }
-
-    public sealed record UnknownPrimitive(StructOrClassDeclSyntax Syntax, string FullName) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Name.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"Unknown primitive '{FullName}'.";
-    }
-
-    public sealed record FieldDeclarationOnPrimitive(FieldDeclSyntax Syntax, TypeSymbol Symbol) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        /// <inheritdoc />
-        public override string Message =>
-            $"Cannot declare fields on {Symbol.ShortDisplayText}, because it is primitive.";
-    }
-
 
     public sealed record UnknownIntrinsic(SourceFunDefinition Fun) : Error
     {

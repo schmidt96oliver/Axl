@@ -27,8 +27,7 @@ fun F32ToUtf8(arg: F32): UnsafeMutBuffer[U8];
 fun F64ToUtf8(arg: F64): UnsafeMutBuffer[U8];
 
 
-@Primitive
-class UnsafeMutBuffer[T];
+class UnsafeMutBuffer[T];   //! Memory layout is handled by the compiler !
 
 @Intrinsic
 fun BufferNew[T](length: I32): UnsafeMutBuffer[T];

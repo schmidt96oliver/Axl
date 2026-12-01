@@ -2,6 +2,5 @@
 
 public enum AnnotationKind
 {
-    Primitive,
     Intrinsic,
 }

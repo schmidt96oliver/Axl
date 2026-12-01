@@ -31,9 +31,6 @@ public sealed class NamedTypeSymbol : TypeSymbol
     public override bool IsReferenceType => Definition.IsReferenceType;
 
     /// <inheritdoc />
-    public override bool IsPrimitive => Definition.IsPrimitive;
-
-    /// <inheritdoc />
     public override bool CanBeReferencedByName => Definition.CanBeReferencedByName;
 
     /// <inheritdoc />

@@ -1,6 +1,0 @@
-﻿//@check
-
-// Primitives are matched against their plain name.
-
-@Primitive      
-struct A;   //~error UnknownPrimitive

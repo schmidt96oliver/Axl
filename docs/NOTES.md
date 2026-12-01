@@ -4,8 +4,7 @@
 
 # Now
 
-* ?? Is `@Primitive` even needed, if they can leave away the `init;` ?
-  * `BaseLibrary` could check their structure (i.e. no fields; no init)
+* refactor: Remove `@Primitive` annotation
 
 * Fix: If BaseLib has errors, tests fail with a mapping error
     * Have _one_ BaseLib test (no errors), have all others skip if so

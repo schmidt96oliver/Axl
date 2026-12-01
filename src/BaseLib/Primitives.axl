@@ -1,6 +1,6 @@
 namespace Base;
 
-@Primitive
+//! Memory layout is handled by the compiler !
 struct Never;   //TODO: Implement as empty enum
 
 struct Unit
@@ -13,9 +13,10 @@ struct Unit
         = false;
 }
 
-@Primitive
 struct Bool
 {
+    //! Memory layout is handled by the compiler
+
     @Intrinsic
     fun !(): Bool;
     
@@ -29,9 +30,10 @@ struct Bool
         = if (self) "true" else "false";
 }
 
-@Primitive
 struct U8
 {
+    //! Memory layout is handled by the compiler
+
     const Min: U8 = 0_u8;
     const Max: U8 = 255_u8;
 
@@ -83,9 +85,10 @@ struct U8
         = ToI32().ToString();
 }
 
-@Primitive
 struct I32
 {
+    //! Memory layout is handled by the compiler
+
     const Min: I32 = -2147483648;
     const Max: I32 = 2147483647;
 
@@ -175,9 +178,10 @@ struct I32
         = String(_Vm.I32ToUtf8(self));
 }
 
-@Primitive
 struct I64
 {
+    //! Memory layout is handled by the compiler
+
     const Min: I64 = -9223372036854775808_i64;
     const Max: I64 = 9223372036854775807_i64;
 
@@ -269,9 +273,10 @@ struct I64
 }
 
 
-@Primitive
 struct F32
 {
+    //! Memory layout is handled by the compiler
+
     @Intrinsic
     fun +(right: F32): F32;
     @Intrinsic
@@ -310,9 +315,10 @@ struct F32
         = String(_Vm.F32ToUtf8(self));
 }
 
-@Primitive
 struct F64
 {
+    //! Memory layout is handled by the compiler
+    
     @Intrinsic
     fun +(right: F64): F64;
     @Intrinsic

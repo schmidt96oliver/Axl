@@ -704,23 +704,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         // Primitive annotation
         var annotations = syntax.Annotations.Select(BindAnnotation);
-        var isPrimitive = false;
         foreach (var annotation in annotations)
         {
-            if (annotation is null) continue;
-            if (annotation.Kind is AnnotationKind.Primitive)
-                isPrimitive = true;
-            else
+            if (annotation is not null)
                 SideEffects.ReportError(new Diagnostic.InvalidTypeAnnotation(annotation));
         }
 
-        var fullName = $"{Scope.Owner.FullName}.{syntax.Name.Text}{syntax.TypeParameterList?.Text.ToString() ?? ""}";
-        if (isPrimitive && !BaseLibrary.KnownPrimitives.Contains(fullName))
-            SideEffects.ReportError(new Diagnostic.UnknownPrimitive(syntax, fullName));
-
         return syntax.StructOrClassKw.Kind is TokenKind.ClassKw
-            ? new ClassDefinition(syntax, Scope, isPrimitive).Identity
-            : new StructDefinition(syntax, Scope, isPrimitive).Identity;
+            ? new ClassDefinition(syntax, Scope).Identity
+            : new StructDefinition(syntax, Scope).Identity;
     }
 
     public FieldSymbol BindFieldDeclaration(FieldDeclSyntax syntax)
@@ -728,9 +720,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (Scope.Owner is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
             throw new InvalidOperationException("Can only bind fields inside structs/classes.");
         var typeOwner = (TypeSymbol)Scope.Owner;
-
-        if (typeOwner.IsPrimitive)
-            SideEffects.ReportError(new Diagnostic.FieldDeclarationOnPrimitive(syntax, typeOwner));
 
         return new FieldDefinition(syntax, Scope, typeOwner).Identity;
     }

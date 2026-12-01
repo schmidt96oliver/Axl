@@ -10,8 +10,6 @@ public closed class TypeSymbol(Compilation compilation, string name, Symbol? own
 
     public override TypeSymbol OriginalDefinition => this;
 
-    public abstract bool IsPrimitive { get; }
-
     public LayoutGraphNode LayoutGraphNode
     {
         get

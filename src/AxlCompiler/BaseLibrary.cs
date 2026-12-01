@@ -47,18 +47,6 @@ public sealed class BaseLibrary(Compilation compilation)
         [KnownName.UnsafeMutBuffer_T] = "UnsafeMutBuffer"
     }.ToFrozenDictionary();
 
-    public static readonly ImmutableHashSet<string> KnownPrimitives =
-    [
-        "Base.Bool",
-        "Base.U8",
-        "Base.I32",
-        "Base.I64",
-        "Base.F32",
-        "Base.F64",
-        "Base.Never",
-        "Base._Vm.UnsafeMutBuffer[T]"
-    ];
-
     public static readonly FrozenDictionary<string, Intrinsic> KnownIntrinsics = new Dictionary<string, Intrinsic>
     {
         // --- Vm calls

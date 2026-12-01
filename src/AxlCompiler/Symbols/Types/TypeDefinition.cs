@@ -2,11 +2,9 @@
 
 namespace AxlCompiler.Symbols;
 
-public closed class TypeDefinition(Compilation compilation, string name, Symbol? owner, bool isPrimitive)
+public closed class TypeDefinition(Compilation compilation, string name, Symbol? owner)
     : Definition<NamedTypeSymbol>(compilation, name, owner)
 {
-    public bool IsPrimitive { get; } = isPrimitive;
-
     public abstract bool IsValueType { get; }
     public abstract bool IsReferenceType { get; }
 

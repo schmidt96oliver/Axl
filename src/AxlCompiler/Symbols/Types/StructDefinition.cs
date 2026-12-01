@@ -6,9 +6,8 @@ namespace AxlCompiler.Symbols;
 
 public sealed class StructDefinition(
     StructOrClassDeclSyntax declarationSyntax,
-    Scope enclosingScope,
-    bool isPrimitive)
-    : SourceStructOrClassDefinition(declarationSyntax, enclosingScope, isPrimitive)
+    Scope enclosingScope)
+    : SourceStructOrClassDefinition(declarationSyntax, enclosingScope)
 {
     public override bool IsValueType => true;
     public override bool IsReferenceType => false;

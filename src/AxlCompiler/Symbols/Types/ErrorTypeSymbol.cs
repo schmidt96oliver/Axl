@@ -16,9 +16,6 @@ public sealed class ErrorTypeSymbol(Compilation compilation)
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [];
 
     /// <inheritdoc />
-    public override bool IsPrimitive => true;
-
-    /// <inheritdoc />
     public override ImmutableArray<Token> NameSyntax => [];
 
     /// <inheritdoc />
