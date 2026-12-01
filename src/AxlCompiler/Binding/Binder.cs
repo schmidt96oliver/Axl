@@ -2031,18 +2031,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // --- Specialize and infer type arguments if necessary
         if (!callee.HasTypeArguments && fun.TypeParameters.Length > 0)
         {
-            var inferred = InferTypeArguments(fun.TypeParameters,
-                [.. fun.Parameters.Select(p => p.Type)],
-                [.. arguments.Select(a => a.Type)]);
-            if (inferred is null)
-            {
-                // If any argument had an error, be silent.
-                if (arguments.All(a => a.Type is not ErrorTypeSymbol || a.Parameter is null))
-                    SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(fun, syntax));
+            if (InferTypeArguments(fun, arguments, syntax) is not FunSymbol specializedFun)
                 return new BoundLookupError([fun], ErrorType, syntax);
-            }
-
-            fun = fun.Specialize(inferred.Value);
+            
+            fun = specializedFun;
             var typeMap = TypeMap.For(fun);
             arguments = [.. arguments.Select(a => a.Substitute(typeMap))];
             receiverArgument = receiverArgument?.Substitute(typeMap);
@@ -2161,20 +2153,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var arguments = BindArguments(init, syntax.ArgList);
             
         // --- Specialize and infer type arguments if necessary
-        if (typeRef is BoundUnspecializedTypeRef unspecializedTypeRef)
+        if (typeRef is BoundUnspecializedTypeRef)
         {
-            var inferred = InferTypeArguments(unspecializedTypeRef.Type.TypeParameters,
-                [.. init.Parameters.Select(p => p.Type)],
-                [.. arguments.Select(a => a.Type)]);
-            if (inferred is null)
-            {
-                // If any argument had an error, be silent.
-                if (arguments.All(a => a.Type is not ErrorTypeSymbol || a.Parameter is null))
-                    SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(unspecializedTypeRef.Type, syntax));
+            if (InferTypeArguments(type, arguments, syntax) is not TypeSymbol specializedType)
                 return new BoundError(ErrorType, syntax);
-            }
-
-            type = type.Specialize(inferred.Value);
+            
+            type = specializedType;
             var typeMap = TypeMap.For(type);
             init = init.Substitute(typeMap);
             arguments = [.. arguments.Select(a => a.Substitute(typeMap))];
@@ -2221,30 +2205,20 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             syntax);
     }
 
-    /// <summary>
-    ///     Tries to fill all <paramref name="typeParameters" /> by collecting hints from
-    ///     <paramref name="arguments" /> that are assigned to <paramref name="parameters" />.
-    ///     Expected that <paramref name="arguments" /> and <paramref name="parameters" /> have
-    ///     the same length. Returns an array of same length as <paramref name="typeParameters" />
-    ///     if inference was successful, otherwise <c>null</c>.
-    /// </summary>
-    private ImmutableArray<TypeSymbol>? InferTypeArguments(
-        ImmutableArray<TypeParameterSymbol> typeParameters,
-        ImmutableArray<TypeSymbol> parameters,
-        ImmutableArray<TypeSymbol> arguments)
+    private GenericSymbol? InferTypeArguments(
+        GenericSymbol unspecialized,
+        ImmutableArray<BoundArgument> arguments,
+        CallExprSyntax syntax)
     {
-        Debug.Assert(parameters.Length == arguments.Length);
-        var hints = Enumerable
-            .Range(0, parameters.Length)
-            .SelectMany(i =>
-                CollectTypeArgumentHints(
-                    parameters[i],
-                    arguments[i]));
+        // Don't infer from arguments that have not matched to a parameter.
+        var hints = arguments.SelectMany(a => a.Parameter is not null
+            ? CollectTypeArgumentHints(a.Parameter.Type, a.Type)
+            : []);
 
         var hintsByParam = new Dictionary<TypeParameterSymbol, TypeSymbol>();
         foreach (var hint in hints)
         {
-            if (!typeParameters.Contains(hint.Param))
+            if (!unspecialized.TypeParameters.Contains(hint.Param))
             {
                 // The hint belongs to a different type param.
                 continue;
@@ -2264,19 +2238,27 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 if (IsAssignableTo(lastHintArgument, hint.Type))
                     hintsByParam[hint.Param] = hint.Type;
                 else
-                    return null;
+                    return Error();
             }
         }
 
         var typeArgs = ImmutableArray.CreateBuilder<TypeSymbol>();
-        foreach (var param in typeParameters)
+        foreach (var param in unspecialized.TypeParameters)
         {
             if (!hintsByParam.TryGetValue(param, out var argumentHint))
-                return null;
+                return Error();
             typeArgs.Add(argumentHint);
         }
 
-        return typeArgs.DrainToImmutable();
+        return unspecialized.Specialize(typeArgs.DrainToImmutable());
+
+        GenericSymbol? Error()
+        {
+            // Only report an error, if arguments had no errors already.
+            if (arguments.All(a => a.Type is not ErrorTypeSymbol && a.Parameter is not null))
+                SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(unspecialized, syntax));
+            return null;
+        }
     }
 
     private IEnumerable<(TypeParameterSymbol Param, TypeSymbol Type)> CollectTypeArgumentHints(

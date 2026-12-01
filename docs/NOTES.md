@@ -4,29 +4,22 @@
 
 # Now
 
-* Infer type arguments should take `BoundArgument`
-```
-fun First[T](a: T, b: I32): T = a;
-let s: String = First(b = 1, a = "x");
-```
-
 * ?? Is `@Primitive` even needed, if they can leave away the `init;` ?
   * `BaseLibrary` could check their structure (i.e. no fields; no init)
+
+* Fix: If BaseLib has errors, tests fail with a mapping error
+    * Have _one_ BaseLib test (no errors), have all others skip if so
 
 * named arguments hover/referenced symbol
   * `SemanticModel.ReferencedSymbolForNamedArgument`
   * remove test filter
 * named arguments in completion context (unfiltered is good for now)
 
-* CannotInitialize, WrongArgumentCount, AmbiguousCall
-
+* Reorganize test corpus with AI
 
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`
-* If BaseLib has errors: Tests fail with a mapping error (which makes sense)
-  * ?? Have _one_ BaseLib test (no errors), have all others skip if so
-
 
 * ?? What happens `const S: Struct = ...; S.Field = 1; S.MutMethod();`
 

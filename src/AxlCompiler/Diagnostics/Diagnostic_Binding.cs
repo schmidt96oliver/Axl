@@ -931,7 +931,7 @@ public partial record Diagnostic
         public override string Message => $"Type parameter ‘{TypeParameter.Name}‘ hides the type ‘{Type.Name}‘.";
     }
 
-    public sealed record CannotInferTypeArguments(Symbol Symbol, SyntaxNode Syntax) : Error
+    public sealed record CannotInferTypeArguments(GenericSymbol Symbol, SyntaxNode Syntax) : Error
     {
         /// <inheritdoc />
         public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.Callee(Syntax)];

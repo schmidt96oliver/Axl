@@ -3,30 +3,14 @@
 namespace AxlCompiler.Symbols;
 
 public closed class TypeSymbol(Compilation compilation, string name, Symbol? owner)
-    : Symbol(compilation, name, owner)
+    : GenericSymbol(compilation, name, owner)
 {
-    /// <inheritdoc />
-    public override bool IsConcrete
-        => Owner?.IsConcrete != false && TypeArguments.All(arg => arg.IsConcrete);
-
     public abstract bool IsValueType { get; }
     public abstract bool IsReferenceType { get; }
 
     public override TypeSymbol OriginalDefinition => this;
 
     public abstract bool IsPrimitive { get; }
-
-    public abstract ImmutableArray<TypeParameterSymbol> TypeParameters { get; }
-
-    /// <summary>
-    /// The type arguments that fill <see cref="TypeParameters"/>. In their
-    /// initial state, <see cref="TypeArguments"/> is filled with the parameters
-    /// themselves. Might be specialized.
-    /// </summary>
-    public abstract ImmutableArray<TypeSymbol> TypeArguments { get; }
-
-    public bool HasFilledTypeParameters
-        => TypeParameters.Length == 0 || !TypeArguments.SequenceEqual(TypeParameters);
 
     public LayoutGraphNode LayoutGraphNode
     {
@@ -39,7 +23,7 @@ public closed class TypeSymbol(Compilation compilation, string name, Symbol? own
 
     public abstract override TypeSymbol Substitute(TypeMap map);
 
-    public TypeSymbol Specialize(ImmutableArray<TypeSymbol> typeArguments)
+    public override TypeSymbol Specialize(ImmutableArray<TypeSymbol> typeArguments)
     {
         Guard.MustBe(TypeArguments.SequenceEqual(TypeParameters), "For specialization, the type must still be open.");
         Guard.MustBe(typeArguments.Length == TypeParameters.Length);

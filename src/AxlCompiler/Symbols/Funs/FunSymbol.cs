@@ -7,7 +7,7 @@ namespace AxlCompiler.Symbols;
 
 public union FunBody(Intrinsic, BoundBlock);
 
-public sealed class FunSymbol : Symbol
+public sealed class FunSymbol : GenericSymbol
 {
     private readonly ImmutableArray<TypeSymbol>? _typeArguments;
 
@@ -26,10 +26,6 @@ public sealed class FunSymbol : Symbol
     public override FunSymbol OriginalDefinition => Definition.Identity;
 
     /// <inheritdoc />
-    public override bool IsConcrete
-        => Owner?.IsConcrete != false && TypeArguments.All(arg => arg.IsConcrete);
-
-    /// <inheritdoc />
     public override bool CanBeReferencedByName => Definition.CanBeReferencedByName;
 
     /// <inheritdoc />
@@ -42,13 +38,9 @@ public sealed class FunSymbol : Symbol
 
     public bool IsStatic => Definition.SelfParameter is null;
 
-    public ImmutableArray<TypeParameterSymbol> TypeParameters => Definition.TypeParameters;
-
-    /// <summary>
-    /// The type arguments that fill <see cref="TypeParameters"/>. For the
-    /// identity, these are the parameters themselves.
-    /// </summary>
-    public ImmutableArray<TypeSymbol> TypeArguments
+    public override ImmutableArray<TypeParameterSymbol> TypeParameters => Definition.TypeParameters;
+    
+    public override ImmutableArray<TypeSymbol> TypeArguments
         => _typeArguments ?? Definition.TypeParameters.CastArray<TypeSymbol>();
 
     private TypeMap TypeMap
@@ -119,7 +111,7 @@ public sealed class FunSymbol : Symbol
     /// </summary>
     public bool IsReturnMut => Definition.IsReturnMut;
 
-    public FunSymbol Specialize(ImmutableArray<TypeSymbol> typeArguments)
+    public override FunSymbol Specialize(ImmutableArray<TypeSymbol> typeArguments)
     {
         Guard.MustBe(TypeArguments.SequenceEqual(TypeParameters), "For specialization, the fun must still be open.");
         Guard.MustBe(typeArguments.Length == TypeParameters.Length);
