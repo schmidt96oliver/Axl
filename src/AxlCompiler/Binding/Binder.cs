@@ -2174,9 +2174,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 return new BoundError(ErrorType, syntax);
             }
 
-            var specializedRef = unspecializedTypeRef.Specialize([.. inferred.Value.Select(t => new BoundTypeRef(t, []))]);
-            SideEffects.ResolveBoundNode(specializedRef);
-            type = specializedRef.Type;
+            type = type.Specialize(inferred.Value);
             var typeMap = TypeMap.For(type);
             init = init.Substitute(typeMap);
             arguments = [.. arguments.Select(a => a.Substitute(typeMap))];

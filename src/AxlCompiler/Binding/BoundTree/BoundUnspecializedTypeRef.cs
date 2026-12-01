@@ -22,7 +22,4 @@ public sealed class BoundUnspecializedTypeRef : BoundNode, IBoundSymbolRef
 
     /// <inheritdoc />
     public Symbol Symbol => Type;
-
-    public BoundTypeRef Specialize(ImmutableArray<BoundTypeRef> typeArguments)
-        => new(Type.Specialize([.. typeArguments.Select(a => a.Type)]), typeArguments, Syntax);
 }
