@@ -17,10 +17,10 @@ struct Bool
 {
     //! Memory layout is handled by the compiler
 
-    @Intrinsic
+    @_Intrinsic
     fun !(): Bool;
     
-    @Intrinsic
+    @_Intrinsic
     fun ==(right: Bool): Bool;
     
     fun !=(right: Bool): Bool
@@ -37,7 +37,7 @@ struct U8
     const Min: U8 = 0_u8;
     const Max: U8 = 255_u8;
 
-    @Intrinsic
+    @_Intrinsic
     static fun TruncateFromI32(i: I32): U8;
 
     static fun FromI32(i: I32): U8
@@ -47,7 +47,7 @@ struct U8
         return TruncateFromI32(i);
     }
 
-    @Intrinsic
+    @_Intrinsic
     fun ToI32(): I32;
 
 
@@ -92,7 +92,7 @@ struct I32
     const Min: I32 = -2147483648;
     const Max: I32 = 2147483647;
 
-    @Intrinsic
+    @_Intrinsic
     fun AddWrapped(right: I32): I32;
 
     fun +(right: I32): I32
@@ -106,7 +106,7 @@ struct I32
         return AddWrapped(right);
     }
 
-    @Intrinsic
+    @_Intrinsic
     fun SubWrapped(right: I32): I32;
 
     fun -(right: I32): I32
@@ -127,7 +127,7 @@ struct I32
         return 0.SubWrapped(self);
     }
 
-    @Intrinsic
+    @_Intrinsic
     fun MulWrapped(right: I32): I32;
 
     fun *(right: I32): I32
@@ -142,7 +142,7 @@ struct I32
         return wrappedResult;
     }
 
-    @Intrinsic
+    @_Intrinsic
     fun _DivUnchecked(right: I32): I32;
 
     fun /(right: I32): I32
@@ -156,7 +156,7 @@ struct I32
     }
     
     
-    @Intrinsic
+    @_Intrinsic
     fun <(right: I32): Bool;
     
     fun <=(right: I32): Bool
@@ -168,7 +168,7 @@ struct I32
     fun >=(right: I32): Bool
         = self > right || self == right;
         
-    @Intrinsic
+    @_Intrinsic
     fun ==(right: I32): Bool;
     
     fun !=(right: I32): Bool
@@ -185,7 +185,7 @@ struct I64
     const Min: I64 = -9223372036854775808_i64;
     const Max: I64 = 9223372036854775807_i64;
 
-    @Intrinsic
+    @_Intrinsic
     fun AddWrapped(right: I64): I64;
 
     fun +(right: I64): I64
@@ -199,7 +199,7 @@ struct I64
         return AddWrapped(right);
     }
 
-    @Intrinsic
+    @_Intrinsic
     fun SubWrapped(right: I64): I64;
 
     fun -(right: I64): I64
@@ -220,7 +220,7 @@ struct I64
         return 0_i64.SubWrapped(self);
     }
 
-    @Intrinsic
+    @_Intrinsic
     fun MulWrapped(right: I64): I64;
 
     fun *(right: I64): I64
@@ -235,7 +235,7 @@ struct I64
         return wrappedResult;
     }
 
-    @Intrinsic
+    @_Intrinsic
     fun _DivUnchecked(right: I64): I64;
 
     fun /(right: I64): I64
@@ -250,7 +250,7 @@ struct I64
     
 
 
-    @Intrinsic
+    @_Intrinsic
     fun <(right: I64): Bool;
     
     fun <=(right: I64): Bool
@@ -262,7 +262,7 @@ struct I64
     fun >=(right: I64): Bool
         = self > right || self == right;
         
-    @Intrinsic
+    @_Intrinsic
     fun ==(right: I64): Bool;
     
     fun !=(right: I64): Bool
@@ -277,23 +277,23 @@ struct F32
 {
     //! Memory layout is handled by the compiler
 
-    @Intrinsic
+    @_Intrinsic
     fun +(right: F32): F32;
-    @Intrinsic
+    @_Intrinsic
     fun -(right: F32): F32;
 
-    @Intrinsic
+    @_Intrinsic
     fun Negate(): F32;
 
     fun -(): F32
         = Negate();
 
-    @Intrinsic
+    @_Intrinsic
     fun *(right: F32): F32;
-    @Intrinsic
+    @_Intrinsic
     fun /(right: F32): F32;
     
-    @Intrinsic
+    @_Intrinsic
     fun <(right: F32): Bool;
     
     fun <=(right: F32): Bool
@@ -305,7 +305,7 @@ struct F32
     fun >=(right: F32): Bool
         = self > right || self == right;
         
-    @Intrinsic
+    @_Intrinsic
     fun ==(right: F32): Bool;
     
     fun !=(right: F32): Bool
@@ -319,23 +319,23 @@ struct F64
 {
     //! Memory layout is handled by the compiler
     
-    @Intrinsic
+    @_Intrinsic
     fun +(right: F64): F64;
-    @Intrinsic
+    @_Intrinsic
     fun -(right: F64): F64;
 
-    @Intrinsic
+    @_Intrinsic
     fun Negate(): F64;
 
     fun -(): F64
         = Negate();
 
-    @Intrinsic
+    @_Intrinsic
     fun *(right: F64): F64;
-    @Intrinsic
+    @_Intrinsic
     fun /(right: F64): F64;
     
-    @Intrinsic
+    @_Intrinsic
     fun <(right: F64): Bool;
     
     fun <=(right: F64): Bool
@@ -347,7 +347,7 @@ struct F64
     fun >=(right: F64): Bool
         = self > right || self == right;
         
-    @Intrinsic
+    @_Intrinsic
     fun ==(right: F64): Bool;
     
     fun !=(right: F64): Bool

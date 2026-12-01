@@ -1,6 +1,0 @@
-﻿//@check
-
-@Intrinsic      //~error InvalidTypeAnnotation
-struct A1;
-@Intrinsic      //~error InvalidTypeAnnotation
-class A2; 

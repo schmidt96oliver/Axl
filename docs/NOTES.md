@@ -4,8 +4,6 @@
 
 # Now
 
-* refactor: Remove `@Primitive` annotation
-
 * Fix: If BaseLib has errors, tests fail with a mapping error
     * Have _one_ BaseLib test (no errors), have all others skip if so
 
@@ -32,8 +30,6 @@
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 
 * ?? Move infinite instantiation check to monomorphizer
-
-* refactor: Annoation names `@_Intrinsic`, `@_Primitive`. Must be on base lib
 
 # Milestones
 
@@ -69,7 +65,6 @@
 * Annotations:
     * Are symbols on Base lib; created by the compiler
     * expose `IsValidOnStructOrClass`, `IsValidOnFun`, ...
-    * names: `@_Intrinsic`, `@_Primitive`, `@_Transparent`
 
 * LSP: Signature help, rename, different semantic tokens for struct and class, folding ranges
 

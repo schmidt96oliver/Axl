@@ -644,7 +644,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         foreach (var annotation in annotations)
         {
             if (annotation is null) continue;
-            if (annotation.Kind is AnnotationKind.Intrinsic)
+            if (annotation.Kind is AnnotationKind._Intrinsic)
                 intrinsicAnnotation = annotation;
             else
                 SideEffects.ReportError(new Diagnostic.InvalidFunAnnotation(annotation));
@@ -702,7 +702,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public TypeSymbol BindStructOrClassDeclaration(StructOrClassDeclSyntax syntax)
     {
-        // Primitive annotation
         var annotations = syntax.Annotations.Select(BindAnnotation);
         foreach (var annotation in annotations)
         {
@@ -752,6 +751,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (syntax.NameRef.Text is "")
             return null;
 
+        if (syntax.NameRef.Text is ['_', ..] && !Scope.Compilation.IsBaseLibCompilation)
+        {
+            SideEffects.ReportError(new Diagnostic.UnknownAnnotation(syntax));
+            return null;
+        }
+        
         if (Enum.TryParse(syntax.NameRef.Text, out AnnotationKind kind))
             return new BoundAnnotation(kind, syntax);
 

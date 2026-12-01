@@ -100,6 +100,8 @@ public class Compilation
         }
     }
 
+    public bool IsBaseLibCompilation => BaseLibrary.BaseNamespace.Compilation == this;
+
     /// <summary>
     ///     Enumerates all symbols contained in this compilation that have a body, excluding
     ///     those in <see cref="ReferencedCompilations" /> and excluding intrinsics.
