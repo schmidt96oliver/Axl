@@ -46,18 +46,20 @@ public sealed class NamedTypeSymbol : TypeSymbol
     public override ImmutableArray<TypeSymbol> TypeArguments
         => _typeArguments ?? Definition.TypeParameters.CastArray<TypeSymbol>();
 
+    public ImmutableArray<AnnotationSymbol> Annotations => Definition.Annotations;
+    
     /// <inheritdoc />
     public override ImmutableArray<Symbol> DeclaredMembers
     {
         get
         {
             if (IsIdentity)
-                return Definition.AllMembers;
+                return Definition.DeclaredMembers;
 
             if (field.IsDefault)
             {
                 var typeMap = TypeMap.For(this);
-                field = [.. Definition.AllMembers.Select(m => m.Substitute(typeMap))];
+                field = [.. Definition.DeclaredMembers.Select(m => m.Substitute(typeMap))];
             }
 
             return field;

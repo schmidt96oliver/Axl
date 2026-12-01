@@ -120,6 +120,8 @@ public partial record Diagnostic
                 },
                 BoundFunGroup => "it is a fun",
                 BoundNamespaceRef => "it is a namespace",
+                BoundAnnotation => "it is an annotation",
+                
                 BoundTypeRef or BoundUnspecializedTypeRef => "it is a type",
                 BoundStmt => "it is a statement",
             };
@@ -397,6 +399,7 @@ public partial record Diagnostic
             BoundTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
             BoundUnspecializedTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
             BoundNamespaceRef ns => $"‘{ns.Namespace.FullName}‘ is a namespace, not a value.",
+            BoundAnnotation annotation => $"‘{annotation.Annotation.FullName}‘ is an annotation, not a value.",
             BoundFunGroup funGroup =>
                 $"‘{funGroup.Candidates[0].FullNameWithoutOwnTypeArgs}‘ is a fun, not a value. Did you mean to call it?",
 
@@ -721,31 +724,13 @@ public partial record Diagnostic
         public override string Message => $"Unknown annotation '{Syntax.Text}'.";
     }
 
-    public sealed record InvalidTypeAnnotation(BoundAnnotation Annotation) : Error
+    public sealed record InvalidAnnotation(BoundAnnotation Annotation, Symbol Scope) : Error
     {
         /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Annotation.Syntax.Location];
+        public override ImmutableArray<SourceLocation> Locations => [Annotation.Syntax!.Location];
 
         /// <inheritdoc />
-        public override string Message => $"Annotation '{Annotation.Syntax.Text}' is not valid here.";
-    }
-
-    public sealed record InvalidConstAnnotation(BoundAnnotation Annotation) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Annotation.Syntax.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"Annotation '{Annotation.Syntax.Text}' is not valid for constants.";
-    }
-
-    public sealed record InvalidFunAnnotation(BoundAnnotation Annotation) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Annotation.Syntax.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"Annotation '{Annotation.Syntax.Text}' is not valid for funs.";
+        public override string Message => $"Annotation '{Annotation.Syntax!.Text}' is not valid on a {Scope.KindName}";
     }
 
     public sealed record UnknownIntrinsic(SourceFunDefinition Fun) : Error

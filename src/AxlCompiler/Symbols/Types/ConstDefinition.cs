@@ -17,6 +17,7 @@ public sealed class ConstDefinition(
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingType = false;
     private bool _isBindingValue = false;
+    private bool _isBindingAnnotations = false;
 
     public ConstDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
@@ -26,6 +27,28 @@ public sealed class ConstDefinition(
     /// <inheritdoc />
     public override ImmutableArray<Token> NameSyntax => [DeclarationSyntax.Name];
 
+
+    public ImmutableArray<AnnotationSymbol> Annotations
+    {
+        get
+        {
+            if (field.IsDefault)
+            {
+                if (_isBindingAnnotations)
+                    throw new CycleException();
+                _isBindingAnnotations = true;
+
+                field = new Binder(enclosingScope.WithOwner(Identity), _sideEffects)
+                    .BindAnnotations([.. DeclarationSyntax.Annotations]);
+
+                _isBindingAnnotations = false;
+            }
+
+            return field;
+        }
+    }
+
+    
     public TypeSymbol Type
     {
         get
@@ -71,6 +94,7 @@ public sealed class ConstDefinition(
     {
         _ = Type;
         _ = BoundValue;
+        _ = Annotations;
         sideEffects.MergeWith(_sideEffects);
     }
 

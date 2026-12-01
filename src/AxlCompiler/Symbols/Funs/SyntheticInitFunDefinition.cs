@@ -30,6 +30,9 @@ public sealed class SyntheticInitFunDefinition(
     public override int Arity => Fields.Length;
 
     /// <inheritdoc />
+    public override ImmutableArray<AnnotationSymbol> Annotations => [];
+    
+    /// <inheritdoc />
     public override ImmutableArray<ParameterSymbol> Parameters
     {
         get

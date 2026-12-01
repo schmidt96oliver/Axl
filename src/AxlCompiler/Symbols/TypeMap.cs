@@ -66,6 +66,7 @@ public sealed class TypeMap
                 LocalSymbol => ([], []),
                 FieldSymbol => ([], []),
                 ConstSymbol => ([], []),
+                AnnotationSymbol => ([], []),
             });
         }
         return new TypeMap(map.ToFrozenDictionary(), strict);

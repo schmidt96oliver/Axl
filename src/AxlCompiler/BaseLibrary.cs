@@ -143,6 +143,30 @@ public sealed class BaseLibrary(Compilation compilation)
         }
     }
 
+
+    public AnnotationSymbol IntrinsicAnnotation
+    {
+        get
+        {
+            // Annotations must live on the base library of the actual base library
+            // compilation to keep identity.
+            
+            if (field is null)
+            {
+                if (BaseNamespace.Compilation == compilation)
+                    field = new AnnotationSymbol(owner: BaseNamespace, "_Intrinsic", AnnotationScope.Fun);
+                else
+                    field = BaseNamespace.Compilation.BaseLibrary.IntrinsicAnnotation;
+            }
+
+            return field;
+        }
+    }
+
+    public ImmutableArray<AnnotationSymbol> DeclaredAnnotations
+        => [IntrinsicAnnotation];
+    
+    
     public TypeSymbol U8 => Get(KnownName.U8);
     public TypeSymbol I32 => Get(KnownName.I32);
     public TypeSymbol I64 => Get(KnownName.I64);

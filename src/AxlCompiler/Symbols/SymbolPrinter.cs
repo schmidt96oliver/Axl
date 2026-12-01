@@ -44,6 +44,7 @@ public static class SymbolPrinter
 
             ScriptSymbol => "script",
             NamespaceSymbol => "namespace",
+            AnnotationSymbol => "annotation",
         };
 
         /// <summary>
@@ -133,7 +134,7 @@ public static class SymbolPrinter
             ConstSymbol constSymbol => $"const {constSymbol.FullName}: {constSymbol.Type.FullName}",
             FieldSymbol fieldSymbol => $"field {fieldSymbol.FullName}: {fieldSymbol.Type.FullName}",
             
-            NamespaceSymbol or TypeSymbol => $"{symbol.KindName} {symbol.FullName}",
+            NamespaceSymbol or TypeSymbol or AnnotationSymbol => $"{symbol.KindName} {symbol.FullName}",
             
             FunSymbol fun => $"{fun.KindName} {fun.FullName}{ fun.FullParameterDisplayText }",
         };
@@ -147,7 +148,7 @@ public static class SymbolPrinter
             ConstSymbol constSymbol => $"const {constSymbol.MinimalDisplayName(model, location)}: {constSymbol.Type.MinimalDisplayName(model, location)}",
             FieldSymbol fieldSymbol => $"field {fieldSymbol.MinimalDisplayName(model, location)}: {fieldSymbol.Type.MinimalDisplayName(model, location)}",
 
-            NamespaceSymbol or TypeSymbol => $"{symbol.KindName} {symbol.MinimalDisplayName(model, location)}",
+            NamespaceSymbol or TypeSymbol or AnnotationSymbol => $"{symbol.KindName} {symbol.MinimalDisplayName(model, location)}",
 
             FunSymbol fun => $"{fun.KindName} {fun.MinimalDisplayName(model, location)}{fun.MinimalParameterDisplayText(model, location)}",
         };

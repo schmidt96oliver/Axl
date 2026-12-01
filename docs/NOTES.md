@@ -62,10 +62,6 @@
 * Miri flat execution + stack trace + @StackTraceHidden
 * `@_Transparent` from Swift: strack traces don't go inside; forced inlining; syntax become that of the caller
 
-* Annotations:
-    * Are symbols on Base lib; created by the compiler
-    * expose `IsValidOnStructOrClass`, `IsValidOnFun`, ...
-
 * LSP: Signature help, rename, different semantic tokens for struct and class, folding ranges
 
 * Default arguments

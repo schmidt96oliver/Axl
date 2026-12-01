@@ -93,11 +93,20 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
             FieldSymbol field => MakeFieldItem(name, field),
             LocalSymbol local => MakeLocalItem(name, local, isRider),
             ConstSymbol constSymbol => MakeConstItem(name, constSymbol),
-
             NamespaceSymbol => MakeNamespaceItem(name, isRider),
+            AnnotationSymbol annotation => MakeAnnotationItem(name, annotation),
 
             TypeSymbol => null,
             FunSymbol => null
+        };
+    }
+
+    private static CompletionItem MakeAnnotationItem(string name, AnnotationSymbol annotation)
+    {
+        return new CompletionItem
+        {
+            Label = name,
+            Kind = CompletionItemKind.Value,
         };
     }
 

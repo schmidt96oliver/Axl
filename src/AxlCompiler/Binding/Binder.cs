@@ -103,7 +103,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SelfSyntax selfSyntax => BindSelf(selfSyntax),
             CallExprSyntax callExprSyntax => BindCall(callExprSyntax),
             SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, lookupOptions),
-
+            AnnotationSyntax annotationSyntax => BindAnnotation(annotationSyntax),
+            
             // Strings and Literals
             NumberLiteralSyntax numberLiteralSyntax => BindNumberLiteral(numberLiteralSyntax),
             TrueLiteralSyntax => new BoundConstLiteral(true, Bool, syntax),
@@ -635,20 +636,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     #region Declarations
 
+    
+    
     public FunSymbol BindSourceFunDeclaration(FunDeclSyntax syntax)
     {
         Debug.Assert(Scope.Owner is TypeSymbol or NamespaceSymbol);
-
-        var annotations = syntax.Annotations.Select(BindAnnotation);
-        BoundAnnotation? intrinsicAnnotation = null;
-        foreach (var annotation in annotations)
-        {
-            if (annotation is null) continue;
-            if (annotation.Kind is AnnotationKind._Intrinsic)
-                intrinsicAnnotation = annotation;
-            else
-                SideEffects.ReportError(new Diagnostic.InvalidFunAnnotation(annotation));
-        }
 
         var role = SyntaxFacts.IsDeclarableOperator(syntax.Name.Token.Kind)
             ? FunRole.Operator
@@ -657,7 +649,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (role is FunRole.Operator && Scope.OwnerAsType is null)
             SideEffects.ReportError(new Diagnostic.OperatorOutsideType(syntax.Name));
 
-        var funSymbol = new SourceFunDefinition(syntax, Scope, role, intrinsicAnnotation).Identity;
+        var funSymbol = new SourceFunDefinition(syntax, Scope, role).Identity;
 
         return funSymbol;
     }
@@ -702,13 +694,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public TypeSymbol BindStructOrClassDeclaration(StructOrClassDeclSyntax syntax)
     {
-        var annotations = syntax.Annotations.Select(BindAnnotation);
-        foreach (var annotation in annotations)
-        {
-            if (annotation is not null)
-                SideEffects.ReportError(new Diagnostic.InvalidTypeAnnotation(annotation));
-        }
-
         return syntax.StructOrClassKw.Kind is TokenKind.ClassKw
             ? new ClassDefinition(syntax, Scope).Identity
             : new StructDefinition(syntax, Scope).Identity;
@@ -725,12 +710,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public Symbol BindConstDeclaration(ConstDeclSyntax constDecl)
     {
-        // Reject annotations
-        var annotations = constDecl.Annotations.Select(BindAnnotation);
-        foreach (var annotation in annotations)
-            if (annotation is not null)
-                SideEffects.ReportError(new Diagnostic.InvalidConstAnnotation(annotation));
-
         return new ConstDefinition(constDecl, Scope, Scope.Owner).Identity;
     }
 
@@ -746,24 +725,63 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return value;
     }
 
-    public BoundAnnotation? BindAnnotation(AnnotationSyntax syntax)
+    
+    public ImmutableArray<AnnotationSymbol> BindAnnotations(ImmutableArray<AnnotationSyntax> syntax)
     {
-        if (syntax.NameRef.Text is "")
-            return null;
-
-        if (syntax.NameRef.Text is ['_', ..] && !Scope.Compilation.IsBaseLibCompilation)
+        var annotations = ImmutableArray.CreateBuilder<AnnotationSymbol>();
+        foreach (var annotationSyntax in syntax)
         {
-            SideEffects.ReportError(new Diagnostic.UnknownAnnotation(syntax));
-            return null;
+            if (BindExpr(annotationSyntax, LookupOptions.Any) is BoundAnnotation boundAnnotation &&
+                CheckAnnotation(boundAnnotation))
+            {
+                annotations.Add(boundAnnotation.Annotation);
+            }
+        }
+
+        return annotations.DrainToImmutable();
+    }
+    
+    public BoundNode BindAnnotation(AnnotationSyntax syntax)
+    {
+        if (syntax.NameRef.Token == Scope.Compilation.Probe)
+        {
+            ResolveProbe(Scope.Compilation.BaseLibrary.DeclaredAnnotations.Where(a => a.IsVisibleFrom(Scope.Compilation)), 
+                null, LookupOptions.Any, syntax);
+            return new BoundError(ErrorType, syntax);
         }
         
-        if (Enum.TryParse(syntax.NameRef.Text, out AnnotationKind kind))
-            return new BoundAnnotation(kind, syntax);
+        if (syntax.NameRef.Text is "")
+            return new BoundLookupError([], ErrorType, syntax);
 
-        SideEffects.ReportError(new Diagnostic.UnknownAnnotation(syntax));
-        return null;
+        var annotation = Scope.Compilation.BaseLibrary.DeclaredAnnotations.FirstOrDefault(a =>
+            a.IsVisibleFrom(Scope.Compilation) && a.Name == syntax.NameRef.Text.ToString());
+        
+        if (annotation is null)
+        {
+            SideEffects.ReportError(new Diagnostic.UnknownAnnotation(syntax));
+            return new BoundLookupError([], ErrorType, syntax);
+        }
+
+        return new BoundAnnotation(annotation, syntax);
     }
 
+    private bool CheckAnnotation(BoundAnnotation annotation)
+    {
+        var scopeValid = annotation.Annotation.Scope switch
+        {
+            AnnotationScope.Fun => Scope.Owner is FunSymbol
+        };
+
+        if (!scopeValid)
+        {
+            SideEffects.ReportError(new Diagnostic.InvalidAnnotation(annotation, Scope.Owner));
+            return false;
+        }
+
+        return true;
+    }
+
+    
     public FunSymbol BindInitDeclaration(InitDeclSyntax initDecl)
     {
         return initDecl.Body is not null
@@ -1594,6 +1612,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             if (GetViability(symbol, lookupOptions) < LookupViability.Viable)
                 continue;
 
+            // Special case annotations, because these don't go through normal
+            // member lookup.
+            if (symbol is AnnotationSymbol annotation)
+            {
+                if (CheckAnnotation(new BoundAnnotation(annotation, probeSyntax)))
+                    symbols.Add(annotation);
+                continue;
+            }
+            
             var lookupResult = new LookupResult(LookupOptions.Any);
             lookupResult.MergeSingle(symbol, LookupViability.Viable);
 
@@ -1670,6 +1697,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             FieldSymbol field => BindFieldAccess(field, receiver, syntax),
             ConstSymbol constSymbol => BindConstAccess(constSymbol, receiver, syntax),
             FunSymbol => throw new UnreachableException("Handled above"),
+            AnnotationSymbol => throw new UnreachableException("Annotation don't go through normal lookup."),
         };
 
         return boundSymbol;
@@ -1750,6 +1778,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 => BindError(syntax.Left, new Diagnostic.FunHasNoMembers(funGroup, syntax)),
 
             BoundStmt => throw new UnreachableException("Stmt can never be the left side of member access."),
+            BoundAnnotation => throw new UnreachableException("Annotations do not go through normal lookup."),
         };
     }
 

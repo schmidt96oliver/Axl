@@ -84,16 +84,19 @@ public sealed class SemanticModel(Compilation compilation)
     /// </summary>
     internal SymbolReference? TryReferencedSymbolFor(NameRefSyntax syntax)
     {
-        if (syntax.Parent is AnnotationSyntax)
-            return new SymbolReference.Unresolved([], syntax.Location);
-
         if (syntax.Parent is ArgSyntax arg && arg.Name == syntax)
             return ReferencedSymbolForNamedArgument(arg);
 
-        ExprSyntax bindableSyntax =
-            syntax.Parent is MemberAccessExprSyntax memberAccess && memberAccess.Member == syntax
-                ? memberAccess
-                : syntax;
+        ExprSyntax bindableSyntax = syntax.Parent switch
+        {
+            MemberAccessExprSyntax memberAccess when memberAccess.Member == syntax
+                => memberAccess,
+
+            AnnotationSyntax annotation when annotation.NameRef == syntax
+                => annotation,
+
+            _ => syntax
+        };
 
         var boundNode = TryBoundNodeFor(bindableSyntax);
         if (boundNode is BoundUnspecializedTypeRef or BoundFunGroup &&

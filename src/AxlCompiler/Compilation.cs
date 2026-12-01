@@ -126,7 +126,7 @@ public class Compilation
                     ConstSymbol @const => [@const],
 
                     NamespaceSymbol or TypeSymbol => symbol.MembersVisibleFrom(this).SelectMany(Inner),
-                    LocalSymbol or FieldSymbol => []
+                    LocalSymbol or FieldSymbol or AnnotationSymbol => []
                 };
             }
         }

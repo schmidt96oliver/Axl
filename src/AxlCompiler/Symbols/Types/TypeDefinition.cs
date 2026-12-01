@@ -11,7 +11,10 @@ public closed class TypeDefinition(Compilation compilation, string name, Symbol?
     /// <summary>
     /// Members as identity symbols, owned by <see cref="Definition{TSymbol}.Identity"/>.
     /// </summary>
-    public abstract ImmutableArray<Symbol> AllMembers { get; }
+    public abstract ImmutableArray<Symbol> DeclaredMembers { get; }
+
+    public abstract ImmutableArray<AnnotationSymbol> Annotations { get; }
+
 
     protected override NamedTypeSymbol Create(Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)
         => new(this, owner, typeArguments);

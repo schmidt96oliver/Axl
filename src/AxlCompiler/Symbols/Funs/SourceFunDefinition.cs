@@ -10,8 +10,7 @@ namespace AxlCompiler.Symbols;
 public sealed class SourceFunDefinition(
     FunDeclSyntax declarationSyntax,
     Scope enclosingScope,
-    FunRole role,
-    BoundAnnotation? intrinsicAnnotation)
+    FunRole role)
     : FunDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), role,
         owner: enclosingScope.Owner)
 {
@@ -23,6 +22,7 @@ public sealed class SourceFunDefinition(
     private bool _isBindingReturnType = false;
     private bool _isBindingBody = false;
     private bool _isSelfParameterBound = false;
+    private bool _isBindingAnnotations = false;
 
     /// <inheritdoc />
     public override int Arity => DeclarationSyntax.ParameterList.Parameters.Count();
@@ -143,6 +143,26 @@ public sealed class SourceFunDefinition(
         }
     }
 
+    /// <inheritdoc />
+    public override ImmutableArray<AnnotationSymbol> Annotations
+    {
+        get
+        {
+            if (field.IsDefault)
+            {
+                if (_isBindingAnnotations)
+                    throw new CycleException();
+                _isBindingAnnotations = true;
+
+                field = MakeSignatureBinder().BindAnnotations([.. DeclarationSyntax.Annotations]);
+
+                _isBindingAnnotations = false;
+            }
+
+            return field;
+        }
+    }
+
     public override FunBody Body
     {
         get
@@ -153,7 +173,7 @@ public sealed class SourceFunDefinition(
                     throw new CycleException();
                 _isBindingBody = true;
 
-                field = intrinsicAnnotation is not null
+                field = Annotations.Any(a => a == Compilation.BaseLibrary.IntrinsicAnnotation)
                     ? MakeSignatureBinder().BindIntrinsicFunBody(DeclarationSyntax.Body)
                     : MakeSignatureBinder().BindSourceFunBody(DeclarationSyntax.Body);
 
@@ -171,6 +191,7 @@ public sealed class SourceFunDefinition(
         _ = SelfParameter;
         _ = ReturnType;
         _ = Body;
+        _ = Annotations;
 
         sideEffects.MergeWith(_sideEffects);
     }

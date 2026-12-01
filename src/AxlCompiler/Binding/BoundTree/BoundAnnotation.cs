@@ -1,9 +1,13 @@
-﻿using AxlCompiler.Syntax;
+﻿using AxlCompiler.Symbols;
+using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundAnnotation(AnnotationKind kind, SyntaxNode syntax)
+public sealed class BoundAnnotation(AnnotationSymbol annotation, SyntaxNode? syntax) 
+    : BoundNode(syntax), IBoundSymbolRef
 {
-    public AnnotationKind Kind { get; } = kind;
-    public SyntaxNode Syntax { get; } = syntax;
+    public AnnotationSymbol Annotation { get; } = annotation;
+
+    /// <inheritdoc />
+    public Symbol Symbol => Annotation;
 }

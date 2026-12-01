@@ -22,6 +22,8 @@ public sealed class FunSymbol : GenericSymbol
 
     public bool IsIdentity => _typeArguments is null;
 
+    public ImmutableArray<AnnotationSymbol> Annotations => Definition.Annotations;
+    
     /// <inheritdoc/>
     public override FunSymbol OriginalDefinition => Definition.Identity;
 

@@ -21,6 +21,7 @@ public closed class SourceStructOrClassDefinition(
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingMembers = false;
     private bool _isBindingTypeParameters = false;
+    private bool _isBindingAnnotations = false;
 
     public StructOrClassDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
@@ -57,7 +58,30 @@ public closed class SourceStructOrClassDefinition(
         }
     }
 
-    public override ImmutableArray<Symbol> AllMembers
+
+    /// <inheritdoc />
+    public override ImmutableArray<AnnotationSymbol> Annotations
+    {
+        get
+        {
+            if (field.IsDefault)
+            {
+                if (_isBindingAnnotations)
+                    throw new CycleException();
+                _isBindingAnnotations = true;
+
+                field = new Binder(new MemberScope(enclosingScope, Identity), _sideEffects)
+                    .BindAnnotations([.. DeclarationSyntax.Annotations]);
+
+                _isBindingAnnotations = false;
+            }
+
+            return field;
+        }
+    }
+
+    
+    public override ImmutableArray<Symbol> DeclaredMembers
     {
         get
         {
@@ -104,7 +128,8 @@ public closed class SourceStructOrClassDefinition(
     public override void Complete(BinderSideEffects sideEffects)
     {
         _ = TypeParameters;
-        foreach (var member in AllMembers)
+        _ = Annotations;
+        foreach (var member in DeclaredMembers)
             member.Complete(sideEffects);
 
         sideEffects.MergeWith(_sideEffects);

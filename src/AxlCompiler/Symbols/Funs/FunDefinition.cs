@@ -29,6 +29,8 @@ public closed class FunDefinition(Compilation compilation, string name, FunRole 
     public abstract bool IsReturnMut { get; }
 
     public abstract FunBody Body { get; }
+    
+    public abstract ImmutableArray<AnnotationSymbol> Annotations { get; }
 
     protected override FunSymbol Create(Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)
         => new(this, owner, typeArguments);

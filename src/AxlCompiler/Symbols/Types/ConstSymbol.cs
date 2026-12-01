@@ -24,6 +24,8 @@ public sealed class ConstSymbol : Symbol
 
     public override ConstSymbol OriginalDefinition => Definition.Identity;
 
+    public ImmutableArray<AnnotationSymbol> Annotations => Definition.Annotations;
+    
     /// <inheritdoc />
     public override bool CanBeReferencedByName => Definition.CanBeReferencedByName;
 
