@@ -3,7 +3,7 @@
 // Members of scripts should effectively be internal, since they cannot
 // be referenced from the outside anyway.
 
-struct _Point { X: I32; }
+struct _Point { X: I32; init; }
 
 // Show _would_ be inconsistent on a namespace.
 fun Show(p: _Point) { Print("{p.X}"); }

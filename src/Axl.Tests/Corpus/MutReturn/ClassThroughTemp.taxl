@@ -7,9 +7,9 @@
 F() = 2;
 G() = 2;
 
-class Counter { N: I32; }
-fun Make(): Counter = Counter(N = 1);
+class Counter { N: I32; init; }
+fun Make(): Counter = Counter(1);
 fun F(): mut I32 
     = mut Make().N;
 fun G(): mut I32 
-    = mut Counter(N = 1).N;
+    = mut Counter(1).N;

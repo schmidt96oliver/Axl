@@ -2,8 +2,8 @@
 
 // Fields can only be mutated directly through var bindings.
 
-struct Test { X: I32; }
+struct Test { X: I32; init; }
 
 // Does not mutate through let
-let t = Test(X = 0);
+let t = Test(0);
 t.X = 10;       //~error CannotAssign

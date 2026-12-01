@@ -178,7 +178,7 @@
           }
         },
         {
-          "match": "\\b(allocate)\\s+(\\w+)",
+          "match": "\\b(newclass)\\s+(\\w+)",
           "captures": {
             "1": {
               "name": "keyword.other.mir"

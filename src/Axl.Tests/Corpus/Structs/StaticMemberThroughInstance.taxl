@@ -4,6 +4,7 @@
 
 struct Test 
 {
+    init;
     static fun Static() { }
 
     fun Method() { self.Static(); }     //~error StaticMemberThroughInstance

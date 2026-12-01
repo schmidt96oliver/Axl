@@ -2,7 +2,7 @@
 //= 3
 //= 9
 
-var c = Counter(X=3);
+var c = Counter(3);
 let v = c.Value();
 c.Value() = 9;
 PrintLine("{v}");
@@ -11,6 +11,7 @@ PrintLine("{c}");
 struct Counter
 {
     X: I32;
+    init; 
 
     mut fun Value(): mut I32
         = mut X;

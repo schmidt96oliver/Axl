@@ -2,12 +2,12 @@
 //= 1
 //= X
 
-PrintLine("{First(Pair[I32, String](First = 1, Scnd = "X"))}");
-PrintLine(Scnd(Pair[I32, String](First = 1, Scnd = "X")));
+PrintLine("{First(Pair[I32, String](1, "X"))}");
+PrintLine(Scnd(Pair[I32, String](1, "X")));
 
 fun First[A, B](a: Pair[A,B]): A
     = a.First;
 fun Scnd[A, B](a: Pair[A,B]): B
     = a.Scnd;
 
-struct Pair[A, B] { First: A; Scnd: B; }
+struct Pair[A, B] { First: A; Scnd: B; init; }

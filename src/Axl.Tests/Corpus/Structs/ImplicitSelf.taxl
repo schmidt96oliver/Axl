@@ -4,6 +4,7 @@
 struct Test 
 {
     X: I32;
+    init;
 
     mut fun Set(x: I32)
     { X = x; }
@@ -14,7 +15,7 @@ struct Test
         = Get() * 2;
     
     static fun Make(x: I32): Test
-        = Test(X = x);
+        = Test(x);
 }
 
 var t = Test.Make(0);

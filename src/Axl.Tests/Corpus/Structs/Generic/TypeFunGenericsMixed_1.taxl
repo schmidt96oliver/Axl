@@ -31,7 +31,8 @@ PrintLine("{w.Param[Bool](true)}");
 struct Wonder[T]
 {
     Value: T;
-     
+    init; 
+    
     fun Field[U](u: U): T
         = Value;
     fun Param[U](u: U): U

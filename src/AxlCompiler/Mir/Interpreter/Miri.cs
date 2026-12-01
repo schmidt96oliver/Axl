@@ -354,29 +354,10 @@ public sealed class Miri
                 break;
             }
             
-            case Instruction.StructInit structInit:
+            case Instruction.NewClass newClass:
             {
-                var value = new StructValue(structInit.Struct);
-                foreach (var kvp in structInit.FieldValues)
-                    value.Fields.Add(kvp.Key, EvaluateOperand(kvp.Value, frame));
-                Store(structInit.Target, frame, value);
-                break;
-            }
-            
-            case Instruction.ClassInit classInit:
-            {
-                var value = new ClassValue(classInit.Class);
-                foreach (var kvp in classInit.FieldValues)
-                    value.Fields.Add(kvp.Key, EvaluateOperand(kvp.Value, frame));
-
-                Store(classInit.Target, frame, value);
-                break;
-            }
-            
-            case Instruction.Allocate allocate:
-            {
-                var value = new ClassValue(allocate.Class);
-                Store(allocate.Target, frame, value);
+                var value = new ClassValue(newClass.Class);
+                Store(newClass.Target, frame, value);
                 break;
             }
             

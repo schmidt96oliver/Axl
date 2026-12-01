@@ -34,7 +34,12 @@ public partial record Diagnostic
     public sealed record ArgumentTypeMismatch(BoundArgument Argument, ParameterSymbol Parameter) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
-            => [Argument.Syntax!.Expr.Location];
+            =>
+            [
+                Argument.Syntax!.MutKw is not null
+                    ? SourceLocation.FromTo(Argument.Syntax!.MutKw.Location, Argument.Syntax!.Expr.Location)
+                    : Argument.Syntax!.Expr.Location
+            ];
 
         public override string Message => Parameter.IsMut
             ? $"Argument for ‘{Parameter.Name}‘ must be ‘mut {Parameter.Type.FullName}‘, but got ‘{Argument.ArgumentTypeFullDisplayText}‘."
@@ -453,33 +458,6 @@ public partial record Diagnostic
         private string GetCycleString()
         {
             return string.Join(" -> ", FieldPath.Select(field => $"‘{field.FullName}: {field.Type.FullName}‘"));
-        }
-    }
-
-    public record UndefinedField(TypeSymbol Type, SyntaxNode Syntax) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        public override string Message => $"‘{Type.FullName}‘ has no field ‘{Syntax.Text}‘.";
-    }
-
-    public record MissingFieldName(SyntaxNode Syntax) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        public override string Message => "Specify which field this initializes. Like ‘x = value‘.";
-    }
-
-    public sealed record MissingFieldInitializers(ImmutableArray<FieldSymbol> MissingFields, SyntaxNode Syntax) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.ArgList(Syntax)];
-        public override string Message => $"Not all fields are initialized. Missing: {GetFieldNameString()}.";
-
-        private string GetFieldNameString()
-        {
-            return MissingFields.Length == 1
-                ? $"‘{MissingFields[0].Name}‘"
-                : $"{string.Join(", ", MissingFields[..^1].Select(f => $"‘{f.Name}‘"))} and ‘{MissingFields[^1].Name}‘";
         }
     }
 
@@ -961,16 +939,6 @@ public partial record Diagnostic
         /// <inheritdoc />
         public override string Message =>
             $"Cannot infer type arguments for {Symbol.ShortDisplayText} from usage. Specify them explicitly.";
-    }
-
-    public sealed record UnexpectedMutInTypeInit(ArgSyntax ArgSyntax) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations =>
-            [ArgSyntax.MutKw?.Location ?? ArgSyntax.Location];
-
-        /// <inheritdoc />
-        public override string Message => "‘mut‘ is not valid in type initializers.";
     }
 
 

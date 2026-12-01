@@ -1,13 +1,14 @@
 //@run
 //= 10
 
-var c = Counter(X=0);
+var c = Counter(0);
 c.Value() = 10;
 PrintLine("{c}");
 
 struct Counter
 {
     X: I32;
+    init; 
 
     mut fun Value(): mut I32
         = mut X;

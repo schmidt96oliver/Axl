@@ -1089,7 +1089,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (Scope.Compilation.BaseLibrary.RangeInfo is not { } rangeInfo)
             return new BoundError(ErrorType, syntax);
 
-        return new BoundFor(iterationVariable, iterator, rangeInfo.StartField, rangeInfo.EndField, body, syntax);
+        return new BoundFor(iterationVariable, iterator, rangeInfo.Start, rangeInfo.End, body, syntax);
     }
 
     #endregion
@@ -1414,12 +1414,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (Scope.Compilation.BaseLibrary.RangeInfo is not { } range)
             return new BoundError(ErrorType, syntax);
 
-        return new BoundStructInit(range.Type,
-            [
-                new BoundFieldInit(range.StartField, left, left.Syntax),
-                new BoundFieldInit(range.EndField, right, right.Syntax),
-            ],
-            syntax);
+        return new BoundStructInit(range.Type, range.StartAndEndInit, [
+            new BoundArgument(null, left, range.StartAndEndInit.Parameters[0], false, null),
+            new BoundArgument(null, right, range.StartAndEndInit.Parameters[1], false, null),
+        ], syntax);
     }
 
     #endregion
@@ -1862,16 +1860,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (callee is BoundTypeRef typeRef)
         {
-            return typeRef.Type.MembersVisibleFrom(Scope.Compilation).Any(s => s is FunSymbol { Role: FunRole.Init })
-                ? BindStructOrClassInitCall(typeRef, syntax)
-                : BindStructOrClassCall(typeRef, syntax);
+            return BindStructOrClassInit(typeRef, syntax);
         }
 
         if (callee is BoundUnspecializedTypeRef unspecializedTypeRef)
         {
-            return unspecializedTypeRef.Type.MembersVisibleFrom(Scope.Compilation).Any(s => s is FunSymbol { Role: FunRole.Init })
-                ? BindStructOrClassInitCall(unspecializedTypeRef, syntax)
-                : BindStructOrClassCall(unspecializedTypeRef, syntax);
+            return BindStructOrClassInit(unspecializedTypeRef, syntax);
         }
 
         if (callee is BoundError)
@@ -1889,6 +1883,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return BindFunCall(calleeFunGroup, syntax);
     }
 
+    
     private ImmutableArray<BoundArgument> BindArguments(FunSymbol? fun, ArgListSyntax syntax)
     {
         var argCount = syntax.Arguments.Count();
@@ -1970,7 +1965,29 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundArgument(syntax.Name, BindValue(syntax.Expr, ValueUsage.Read), parameter, false, syntax);
     }
 
+    private bool CheckArguments(ImmutableArray<BoundArgument> arguments)
+    {
+        var isValid = true;
+        foreach (var arg in arguments)
+        {
+            if (arg.Parameter is null)
+            {
+                // The argument already has an error, so stay silent.
+                isValid = false;
+                continue;
+            }
 
+            if (!IsAssignableTo(arg.Type, arg.Parameter.Type) || arg.IsMut != arg.Parameter.IsMut)
+            {
+                SideEffects.ReportError(new Diagnostic.ArgumentTypeMismatch(arg, arg.Parameter));
+                isValid = false;
+            }
+        }
+
+        return isValid;
+    }
+    
+    
     private BoundValue BindFunCall(BoundFunGroup callee, CallExprSyntax syntax)
     {
         if (BindSingleCallCandidate(callee.Candidates, syntax) is not { } fun)
@@ -2093,8 +2110,16 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
 
-    private BoundValue BindStructOrClassInitCall(BoundMaybeUnspecializedTypeRef typeRef,
-        CallExprSyntax syntax)
+    private union BoundMaybeUnspecializedTypeRef(BoundTypeRef, BoundUnspecializedTypeRef)
+    {
+        public TypeSymbol Type => this switch
+        {
+            BoundTypeRef typeRef => typeRef.Type,
+            BoundUnspecializedTypeRef unsp => unsp.Type,
+        };
+    }
+
+    private BoundValue BindStructOrClassInit(BoundMaybeUnspecializedTypeRef typeRef, CallExprSyntax syntax)
     {
         var type = typeRef.Type;
         var initializers = type.MembersVisibleFrom(Scope.Compilation).OfType<FunSymbol>()
@@ -2142,8 +2167,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundLookupError([init], ErrorType, syntax);
         
         return type is NamedTypeSymbol { Definition: StructDefinition }
-            ? new BoundNewStructInit(type, init, arguments, syntax)
-            : new BoundNewClassInit(type, init, arguments, syntax);
+            ? new BoundStructInit(type, init, arguments, syntax)
+            : new BoundClassInit(type, init, arguments, syntax);
     }
 
     private FunSymbol? BindSingleCallCandidate(ImmutableArray<FunSymbol> candidates, CallExprSyntax syntax)
@@ -2166,28 +2191,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         return matchingArity[0];
-    }
-
-    private bool CheckArguments(ImmutableArray<BoundArgument> arguments)
-    {
-        var isValid = true;
-        foreach (var arg in arguments)
-        {
-            if (arg.Parameter is null)
-            {
-                // The argument already has an error, so stay silent.
-                isValid = false;
-                continue;
-            }
-            
-            if (!IsAssignableTo(arg.Type, arg.Parameter.Type) || arg.IsMut != arg.Parameter.IsMut)
-            {
-                SideEffects.ReportError(new Diagnostic.ArgumentTypeMismatch(arg, arg.Parameter));
-                isValid = false;
-            }
-        }
-
-        return isValid;
     }
 
     /// <summary>
@@ -2221,148 +2224,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             [.. arguments.Select((v, i) => new BoundArgument(null, v, fun.Parameters[i], false, null))],
             syntax);
     }
-
-
-    private union BoundMaybeUnspecializedTypeRef(BoundTypeRef, BoundUnspecializedTypeRef)
-    {
-        public TypeSymbol Type => this switch
-        {
-            BoundTypeRef typeRef => typeRef.Type,
-            BoundUnspecializedTypeRef unsp => unsp.Type,
-        };
-    }
-
-    private BoundValue BindStructOrClassCall(BoundMaybeUnspecializedTypeRef maybeUnspecializedTypeRef,
-        CallExprSyntax syntax)
-    {
-        var arguments = syntax.ArgList.Arguments.Select(a => BindArgument(a, null)).ToImmutableArray();
-        
-        var type = maybeUnspecializedTypeRef switch
-        {
-            BoundTypeRef typeRef => typeRef.Type,
-            BoundUnspecializedTypeRef unspTypeRef => unspTypeRef.Type,
-        };
-
-        // Can it be initialized?
-        if (type is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition } || type.IsPrimitive)
-        {
-            SideEffects.ReportError(new Diagnostic.CannotInitialize(type, syntax));
-            return new BoundTypeInitError(type, arguments, ErrorType, syntax);
-        }
-
-        // Bind arguments to fields
-        if (BindTypeInitArgumentsToFields(arguments, type) is not { } fieldsByArg)
-            return new BoundTypeInitError(type, arguments, ErrorType, syntax);
-
-        var duplicateNames = arguments.Select(a => a.Syntax!)
-            .GroupBy(a => a.Name!.Text.ToString())
-            .Select(grp => grp.ToImmutableArray())
-            .Where(grp => grp.Length > 1)
-            .ToImmutableArray();
-        if (duplicateNames.Length > 0)
-        {
-            foreach (var duplicates in duplicateNames)
-                SideEffects.ReportError(new Diagnostic.DuplicateArgumentNames(duplicates));
-            return new BoundTypeInitError(type, arguments, ErrorType, syntax);
-        }
-
-        var uninitializedFields = type.MembersVisibleFrom(Scope.Compilation).OfType<FieldSymbol>()
-            .Where(f => !fieldsByArg.Contains(f))
-            .ToImmutableArray();
-        if (uninitializedFields.Length > 0)
-        {
-            SideEffects.ReportError(new Diagnostic.MissingFieldInitializers(uninitializedFields, syntax));
-            return new BoundTypeInitError(type, arguments, ErrorType, syntax);
-        }
-
-        // Infer type arguments if necessary
-        if (maybeUnspecializedTypeRef is BoundUnspecializedTypeRef)
-        {
-            var inferred = InferTypeArguments(
-                type.TypeParameters,
-                [.. fieldsByArg.Select(f => f.Type)],
-                [.. arguments.Select(a => a.Type)]);
-            if (inferred is null)
-            {
-                // If any argument had an error, be silent.
-                if (arguments.All(a => a.Type is not ErrorTypeSymbol))
-                    SideEffects.ReportError(new Diagnostic.CannotInferTypeArguments(type, syntax));
-                return new BoundTypeInitError(type, arguments, ErrorType, syntax);
-            }
-
-            // Specialize the type and all fields
-            type = type.Specialize(inferred.Value);
-            fieldsByArg =
-            [
-                .. fieldsByArg.Select(f => type.MembersVisibleFrom(Scope.Compilation)
-                    .OfType<FieldSymbol>()
-                    .First(member => member.OriginalDefinition == f)),
-            ];
-        }
-
-        // Bind field initializers
-        var fieldInits = Enumerable.Range(0, arguments.Length)
-            .Select(i => BindFieldInitializer(arguments[i], fieldsByArg[i]))
-            .ToImmutableArray();
-        if (fieldInits.Any(f => f is null))
-            return new BoundTypeInitError(type, arguments, ErrorType, syntax);
-
-        return type switch
-        {
-            NamedTypeSymbol { Definition: var definition } => definition switch
-            {
-                StructDefinition => new BoundStructInit(type, [.. fieldInits!], syntax),
-                ClassDefinition => new BoundClassInit(type, [.. fieldInits!], syntax),
-            },
-
-            TypeParameterSymbol or
-                ErrorTypeSymbol or
-                RefTypeSymbol => throw new UnreachableException(),
-        };
-    }
-
-    private ImmutableArray<FieldSymbol>? BindTypeInitArgumentsToFields(ImmutableArray<BoundArgument> arguments,
-        TypeSymbol type)
-    {
-        var fields = ImmutableArray.CreateBuilder<FieldSymbol?>();
-
-        var hadError = false;
-        foreach (var argument in arguments)
-        {
-            if (argument.NameSyntax is null)
-            {
-                SideEffects.ReportError(new Diagnostic.MissingFieldName(argument.Syntax!));
-                hadError = true;
-                continue;
-            }
-
-            var fieldName = argument.NameSyntax.Text.ToString();
-            var field = type.LookupSingleMember<FieldSymbol>(fieldName, Scope.Compilation);
-
-            if (field is null)
-            {
-                SideEffects.ReportError(new Diagnostic.UndefinedField(type, argument.NameSyntax));
-                hadError = true;
-            }
-
-            fields.Add(field);
-        }
-
-        if (hadError)
-            return null;
-
-        return fields.DrainToImmutable()!;
-    }
-
-    private BoundFieldInit? BindFieldInitializer(BoundArgument argument, FieldSymbol field)
-    {
-        if (argument.IsMut) SideEffects.ReportError(new Diagnostic.UnexpectedMutInTypeInit(argument.Syntax!));
-
-        if (!CheckType(argument.Value, field.Type)) return null;
-
-        return new BoundFieldInit(field, argument.Value, argument.Syntax);
-    }
-
 
     /// <summary>
     ///     Tries to fill all <paramref name="typeParameters" /> by collecting hints from

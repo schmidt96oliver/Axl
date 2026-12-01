@@ -5,4 +5,4 @@ let a = Ref();
 a = Ref();      //~error CannotAssign
 a = {};         //~error CannotAssign
 
-class Ref; 
+class Ref {init;}

@@ -5,11 +5,11 @@
 
 // Nested structs are deep-copied and mutate in place.
 
-struct Outer { Mid: Mid; }
-struct Mid { Inner: Inner; }
-struct Inner { Value: I32; }
+struct Outer { Mid: Mid; init; }
+struct Mid { Inner: Inner; init; }
+struct Inner { Value: I32; init; }
 
-var a = Outer(Mid = Mid(Inner = Inner(Value = 0)));
+var a = Outer(Mid(Inner(0)));
 a.Mid.Inner.Value = 1;
 
 var b = a;

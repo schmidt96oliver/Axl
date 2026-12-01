@@ -12,8 +12,8 @@ struct Test
         X                   //~error FieldUsedBeforeInit
             .Value = 2;        
             
-        X = Box(Value = 1);
+        X = Box(1);
     }
 }
 
-struct Box { Value: I32; }
+struct Box { Value: I32; init; }

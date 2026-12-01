@@ -1,12 +1,13 @@
 //@run
 //= 1
 
-var counter = Counter(N = 0);
+var counter = Counter(0);
 counter.Ref() = counter.Ref() + 1;
 PrintLine("{ counter.Ref() }");
 
 class Counter {
     N: I32;
+    init; 
     fun Ref(): mut I32 
         = mut self.N;
 } 

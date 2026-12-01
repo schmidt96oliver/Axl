@@ -3,9 +3,10 @@ namespace Base;
 struct Range
 {
     Start: I32;
-
     // End is exclusive.
     End: I32;
+    
+    init;
 
     fun ToString(): String
         = "{Start}..{End}";

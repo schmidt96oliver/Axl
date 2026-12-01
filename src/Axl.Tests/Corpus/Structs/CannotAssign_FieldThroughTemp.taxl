@@ -2,8 +2,8 @@
 
 // Fields can only be mutated directly through var bindings.
 
-struct Test { X: I32; }
-fun Make(): Test = Test(X = 0);
+struct Test { X: I32; init; }
+fun Make(): Test = Test(0);
 
 // Does not mutate through temp values
 Test(X = 0).X = 10; //~error CannotAssign

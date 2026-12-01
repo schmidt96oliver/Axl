@@ -1,5 +1,4 @@
-﻿using System.Collections.Frozen;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using AxlCompiler.Binding;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Interpreter;
@@ -100,13 +99,9 @@ public sealed class ConstEvaluator
         Instruction.Call call => new Instruction.Call(call.Fun, call.Target, [.. call.Arguments.Select(ReplaceOperand)], call.Syntax),
         Instruction.Operator op => new Instruction.Operator(op.Kind, op.Target,
             [.. op.Arguments.Select(ReplaceOperand)], op.Syntax),
-        Instruction.StructInit structInit => new Instruction.StructInit(structInit.Struct,
-            structInit.Target, structInit.FieldValues.ToFrozenDictionary(kvp => kvp.Key, kvp => ReplaceOperand(kvp.Value)), structInit.Syntax),
-        Instruction.ClassInit classInit => new Instruction.ClassInit(classInit.Class,
-            classInit.Target, classInit.FieldValues.ToFrozenDictionary(kvp => kvp.Key, kvp => ReplaceOperand(kvp.Value)), classInit.Syntax),
         Instruction.VmCall vmCall => new Instruction.VmCall(vmCall.Kind, vmCall.Target,
             [.. vmCall.Arguments.Select(ReplaceOperand)], vmCall.Syntax),
-        Instruction.Allocate => original,
+        Instruction.NewClass => original,
     };
 
     private Terminator ReplaceTerminator(Terminator original) => original switch

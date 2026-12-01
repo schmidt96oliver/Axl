@@ -6,5 +6,5 @@
 Id(nope);       //~error UndefinedName
 fun Id[T](t: T): T = t;
 
-let b = Box(Value = nope);  //~error UndefinedName
-struct Box[T] { Value: T; }
+let b = Box(nope);  //~error UndefinedName
+struct Box[T] { Value: T; init; }

@@ -16,7 +16,8 @@ Test.Static();
 struct Test
 {
     Color: Color;
-    
+    init;
+
     mut fun Output()
     {
         // Access of static members interpret the left side
@@ -29,7 +30,7 @@ struct Test
         Color.MethodPrint();
          
         // Assignment is on the field as well.
-        Color = Color(Field = 2);
+        Color = Color(2);
         PrintLine("{Color.Field}");
     }  
     
@@ -41,12 +42,14 @@ struct Test
     }
     
     static fun New(): Test
-        = Test(Color = Color(Field = 1));
+        = Test(Color(1));
 } 
 
 struct Color 
 { 
     Field: I32; 
+    init;
+
     static fun StaticPrint() 
         = PrintLine("Static"); 
     fun MethodPrint()

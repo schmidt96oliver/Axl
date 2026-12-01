@@ -33,7 +33,8 @@ PrintLine("{b.Get()}");
 struct Box[T]
 {  
     Value: T;
-    
+    init; 
+
     fun Get(): T
         = Value;
         
@@ -44,8 +45,8 @@ struct Box[T]
         = mut Value;
         
     static fun Make(t: T): Box[T]
-        = Box[T](Value = t);
+        = Box[T](t);
         
     static fun MakeI32(t: I32): Box[I32]
-        = Box[I32](Value = t);
+        = Box[I32](t);
 }

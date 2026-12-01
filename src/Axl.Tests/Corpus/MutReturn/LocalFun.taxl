@@ -1,7 +1,7 @@
 //@run
 //= 4
 
-var c = Counter(X=0);
+var c = Counter(0);
 Get(mut c) = 4;
 PrintLine("{c}");
 
@@ -11,6 +11,7 @@ fun Get(mut c: Counter): mut I32
 struct Counter
 {
     X: I32;
+    init; 
 
     fun ToString(): String
         = "{X}";

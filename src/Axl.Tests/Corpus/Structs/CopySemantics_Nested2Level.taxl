@@ -4,10 +4,10 @@
 
 // Nested structs are deep-copied and mutate in place.
 
-struct Outer { Inner: Inner; }
-struct Inner { Value: I32; }
+struct Outer { Inner: Inner; init; }
+struct Inner { Value: I32; init; }
 
-var a = Outer(Inner = Inner(Value = 0));
+var a = Outer(Inner(0));
 a.Inner.Value = 1;
 
 var b = a;

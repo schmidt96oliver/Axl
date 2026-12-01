@@ -2,7 +2,7 @@
 //= 2
 //= 3
 
-let t = Val1(Ref = Ref(Val = Val2(Int = 1)));
+let t = Val1(Ref(Val2(1)));
 t.Ref.Val = Val2(Int = 2);
 PrintLine("{ t }");
 
@@ -12,8 +12,10 @@ PrintLine("{ t }");
 struct Val1 
 { 
     Ref: Ref; 
+    init;
+
     fun ToString(): String 
         = Ref.Val.Int.ToString();
 }
-class Ref { Val: Val2; }
-struct Val2 { Int: I32; }
+class Ref { Val: Val2; init; }
+struct Val2 { Int: I32; init; }

@@ -2,7 +2,7 @@
 //= 11
 //= 0
 
-var c = Counter(X=1);
+var c = Counter(1);
 Bump(mut c);
 PrintLine("{c}");
 Reset(mut c);
@@ -15,12 +15,13 @@ fun Bump(mut c: Counter)
 
 fun Reset(mut c: Counter)
 {
-    c = Counter(X=0);
+    c = Counter(0);
 }
 
 struct Counter
 {
     X: I32;
+    init; 
 
     fun ToString(): String
         = "{X}";

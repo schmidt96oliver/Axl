@@ -7,9 +7,9 @@
 
 // Assignment and variable declaration copies the entire struct.
 
-struct Test { Value: I32; }
+struct Test { Value: I32; init; }
 
-let original = Test(Value = 0);
+let original = Test(0);
 
 // Variable declaration
 var a = original;
@@ -23,7 +23,7 @@ a.Value = 2;
 PrintLine("{original.Value} {a.Value}");
 
 // Original mutates
-var original = Test(Value = 0);
+var original = Test(0);
 
 var a = original;
 original.Value = 1;

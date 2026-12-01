@@ -1,6 +1,6 @@
 ﻿//@check
 
-class Ref;
+class Ref { init; }
 
 fun Make(): mut Ref
 {

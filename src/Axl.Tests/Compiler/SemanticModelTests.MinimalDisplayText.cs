@@ -45,7 +45,7 @@ public partial class SemanticModelTests
         public void NothingShadowed()
             => InlineSnapshot.Validate(Info("""
                                             namespace Geo;
-                                            struct Point { X: I32; }
+                                            struct Point { X: I32; init; }
                                             """,
                                             """
                                             fun Move(p: Geo.Point, by: I32): Geo.Point = p;
@@ -79,7 +79,7 @@ public partial class SemanticModelTests
         [Fact]
         public void MemberOfGenericType()
             => InlineSnapshot.Validate(Info("""
-                                            let list = MutList[I32].Empty();
+                                            let list = MutList[I32]();
                                             |list.|Add(1);          // let list: MutList[I32]
                                                                     // fun MutList[I32].Add(item: I32)
                                             fun Wrap[T](b: I32) {
@@ -97,6 +97,7 @@ public partial class SemanticModelTests
                                             struct Counter
                                             {
                                                 Value: I32;
+                                                init;
                                                 fun Inc(): I32 = |Value + 1;       // field Value: I32   (no Counter. inside)
                                                 fun Twice(): I32 = |Inc() + 1;     // fun Inc()
                                             }

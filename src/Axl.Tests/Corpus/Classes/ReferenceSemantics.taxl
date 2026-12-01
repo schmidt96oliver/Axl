@@ -1,14 +1,11 @@
 //@run
 //= 2
 
-let t = Test(Field = 1);
+let t = Test(1);
 var alias = t;
 alias.Field = 2;
 
 Print("{t.Field}");
 
 
-class Test 
-{
-    Field: I32;
-}
+class Test { Field: I32; init; }

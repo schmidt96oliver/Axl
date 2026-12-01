@@ -6,26 +6,28 @@ struct Test
 {
     X: I32;
     Inn: Inner;
+    init;
    
     mut fun Mutate() { }
     
     static fun Make(): Test 
-        = Test(X = 1, Inn = Inner(Y = 1));
+        = Test(1, Inner(1));
 }
 
 struct Inner 
 {
     Y: I32;
+    init;
     
     mut fun Mutate() { }
 }
 
 fun Make(): Test 
-    = Test(X = 1, Inn = Inner(Y = 1));
+    = Test(1, Inner(1));
 
 // Not through temps
-Test(X = 10, Inn = Inner(Y = 1)).Mutate();        //~error CannotMutateReceiver
-Test(X = 10, Inn = Inner(Y = 1)).Inn.Mutate();  //~error CannotMutateReceiver
+Test(10, Inner(1)).Mutate();        //~error CannotMutateReceiver
+Test(10, Inner(1)).Inn.Mutate();  //~error CannotMutateReceiver
 
 Test.Make().Mutate();       //~error CannotMutateReceiver
 Test.Make().Inn.Mutate(); //~error CannotMutateReceiver

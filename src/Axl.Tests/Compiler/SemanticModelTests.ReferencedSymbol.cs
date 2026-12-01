@@ -52,8 +52,10 @@ public partial class SemanticModelTests
         {
             var compilation = Compilation.From(TestFile.From(SourceText.LoadFile(path))).WithBaseLibrary();
             var nameRefs = compilation.SyntaxTrees
-                .SelectMany(tree => tree.FileSyntax.Traverse()
-                    .OfType<NameRefSyntax>())
+                .SelectMany(tree => tree.FileSyntax.Traverse().OfType<NameRefSyntax>())
+                
+                // Exclude argument names for now
+                .Where(nameRef => nameRef.Parent is not ArgSyntax argSyntax || nameRef != argSyntax.Name)
                 .ToList();
 
             var wrongSymbols = nameRefs
@@ -230,34 +232,6 @@ public partial class SemanticModelTests
                 """);
         }
 
-
-        // --- Struct initialization
-
-        [Fact]
-        public void StructInit_Inference()
-        {
-            InlineSnapshot.Validate(Info("""
-                                         struct Box[T] { Value: T; }
-                                         let b = |Box(Value = 1);
-                                         let d = |Box(Bla = 1);
-                                         let e = |Box();
-                                         """), """
-                                               'Box' Resolved: struct Box[Base.I32]
-                                               'Box' Resolved: struct Box[T]
-                                               'Box' Resolved: struct Box[T]
-                                               """);
-        }
-
-        [Fact]
-        public void StructInit_FieldNames()
-        {
-            InlineSnapshot.Validate(Info("""
-                                         struct Box { Val1: I32; }
-                                         let a = Box(Va|l1 = 1);
-                                         """), "'Val1' Resolved: field Box.Val1: Base.I32");
-        }
-
-
         // --- Calls
 
         [Fact]
@@ -375,7 +349,7 @@ public partial class SemanticModelTests
         {
             InlineSnapshot.Validate(Info("""
                                          struct Box[T] {
-                                             Value: T;
+                                             Value: T; init;
                                              fun Get(): |T = |Value;                    // Resolved: T, field Box[T].Value
                                              fun Copy(): |Box[T] = Box(Value = Value);  // Resolved: Box[T]
                                          }
@@ -393,7 +367,7 @@ public partial class SemanticModelTests
         public void Members_ColorColor()
         {
             InlineSnapshot.Validate(Info("""
-                                         struct Color { R: I32; static fun Red(): Color = Color(R = 1); }
+                                         struct Color { R: I32; init; static fun Red(): Color = Color(R = 1); }
                                          struct S {
                                              Color: Color;
                                              fun F() { |Color.|R; }             // Resolved: field Color (value), field R

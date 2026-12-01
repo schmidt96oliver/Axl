@@ -30,27 +30,9 @@ public closed record Instruction(Place Target, ImmutableArray<Operand> Operands,
     public sealed record Call(FunSymbol Fun, Place Target, ImmutableArray<Operand> Arguments, SyntaxNode? Syntax = null)
         : Instruction(Target, Arguments, Syntax);
 
-    public sealed record StructInit(
-        // Must be TypeSymbol, because it might be specialized and
-        // the specialized symbol is not StructSymbol anymore.
-        TypeSymbol Struct,
-        Place Target,
-        FrozenDictionary<FieldSymbol, Operand> FieldValues,
-        SyntaxNode? Syntax = null)
-        : Instruction(Target, [.. FieldValues.Values], Syntax);
-
-    public sealed record ClassInit(
-        // Must be TypeSymbol, because it might be specialized and
-        // the specialized symbol is not StructSymbol anymore.
-        TypeSymbol Class,
-        Place Target,
-        FrozenDictionary<FieldSymbol, Operand> FieldValues,
-        SyntaxNode? Syntax = null)
-        : Instruction(Target, [.. FieldValues.Values], Syntax);
-
     public sealed record Assign(Place Target, Operand Value, SyntaxNode? Syntax = null)
         : Instruction(Target, [Value], Syntax);
 
-    public sealed record Allocate(Place Target, TypeSymbol Class, SyntaxNode? Syntax = null)
+    public sealed record NewClass(Place Target, TypeSymbol Class, SyntaxNode? Syntax = null)
         : Instruction(Target, [], Syntax);
 }

@@ -4,6 +4,7 @@
 struct Test 
 {
     X: I32;
+    init;
     
     mut fun MutateAndReturn(): Test
     {

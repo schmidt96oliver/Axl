@@ -1,7 +1,7 @@
 //@run
 //= 2
 
-var o = Outer(Inner=Counter(X=0));
+var o = Outer(Counter(0));
 o.Bump();
 o.Inner.Inc();
 PrintLine("{o}");
@@ -9,6 +9,7 @@ PrintLine("{o}");
 struct Outer
 {
     Inner: Counter;
+    init;
 
     mut fun Bump()
     {
@@ -22,6 +23,7 @@ struct Outer
 struct Counter
 {
     X: I32;
+    init;
 
     mut fun Inc()
     {

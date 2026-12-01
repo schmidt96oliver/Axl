@@ -3,14 +3,16 @@
 struct A
 {
     Value: I32;
+    init;
+
     fun +(right: A): I32 = Value + right.Value;
     fun -(right: A): I32 = Value - right.Value;
     fun *(right: A): I32 = Value * right.Value;
     fun /(right: A): I32 = Value / right.Value;
 }
 
-var a = A(Value = 1);
-a += A(Value = 2);  //~error CompoundAssignTypeMismatch
-a -= A(Value = 2);  //~error CompoundAssignTypeMismatch
-a *= A(Value = 2);  //~error CompoundAssignTypeMismatch
-a /= A(Value = 2);  //~error CompoundAssignTypeMismatch
+var a = A(1);
+a += A(2);  //~error CompoundAssignTypeMismatch
+a -= A(2);  //~error CompoundAssignTypeMismatch
+a *= A(2);  //~error CompoundAssignTypeMismatch
+a /= A(2);  //~error CompoundAssignTypeMismatch

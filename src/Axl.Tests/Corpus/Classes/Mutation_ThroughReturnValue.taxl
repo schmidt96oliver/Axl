@@ -1,13 +1,14 @@
 //@run
 //= 2
 
-let t = Ref(Int = 1);
+let t = Ref(1);
 t.Self().Int = 2;
 PrintLine("{ t.Int }");
 
 class Ref 
 { 
     Int: I32; 
+    init;
     
     fun Self(): Ref = self;
 }

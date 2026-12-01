@@ -1,14 +1,14 @@
 //@check
 
-struct List[T]
+struct Thing[T]
 {
     First: T;
     fun Do()
     {
         let t: T = self.First;
-        let t: List[T] = self;
-        let t: List[I32] = self;        //~error TypeMismatch
-        let t: List[String] = self;     //~error TypeMismatch
-        let t: List[Bool] = self;       //~error TypeMismatch
+        let t: Thing[T] = self;
+        let t: Thing[I32] = self;        //~error TypeMismatch
+        let t: Thing[String] = self;     //~error TypeMismatch
+        let t: Thing[Bool] = self;       //~error TypeMismatch
     }
 }

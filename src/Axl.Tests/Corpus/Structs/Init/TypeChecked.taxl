@@ -1,8 +1,8 @@
 //@check
 
-struct A { X: I32; Y: F64; }
+struct A { X: I32; Y: F64; init; }
 
 // Fields are typechecked
-let a = A(X = 1.1, Y = 1.1);        //~error TypeMismatch
-let a = A(X = 1, Y = true);         //~error TypeMismatch
-let a = A(X = "Hello", Y = 1.1);    //~error TypeMismatch
+let a = A(X = 1.1, Y = 1.1);        //~error ArgumentTypeMismatch
+let a = A(X = 1, Y = true);         //~error ArgumentTypeMismatch
+let a = A(X = "Hello", Y = 1.1);    //~error ArgumentTypeMismatch

@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler;
-using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
@@ -44,31 +43,6 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         return Task.FromResult(request);
     }
 
-
-    internal static IEnumerable<CompletionItem> GetStructInitFieldItems(BoundTypeInitError typeInitError,
-        SyntaxContext context, bool isRider)
-    {
-        // Show only those candidates that have all the fields
-        // that have been written. The binder does not filter
-        // those out.
-        var filledFieldNames = typeInitError.BoundArguments
-            .Select(arg => arg.NameSyntax?.Text.ToString() ?? "")
-            .Where(fieldName => fieldName is not "" &&
-                                context.TouchingWord?.Text.SequenceEqual(fieldName) != true)
-            .ToHashSet();
-
-        var remainingFieldNames = typeInitError.Symbol.MembersVisibleFrom(compilation: context.Compilation).OfType<FieldSymbol>()
-            .Where(f => !filledFieldNames.Contains(f.Name))
-            .Select(f => f.Name)
-            .Distinct();
-
-        return remainingFieldNames.Select(fieldName => new CompletionItem
-        {
-            Label = $"{fieldName} = ",
-            Kind = isRider ? CompletionItemKind.File : CompletionItemKind.Field
-        });
-    }
-
     /// <param name="excludeReferencedCompilations">
     ///     If <c>true</c>, only shows completion items that belong to <paramref name="compilation" />.
     ///     Used mainly for testing.
@@ -81,16 +55,6 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         // Nothing to show
         if (context.IsInsideComment || context.IsInsideString)
             yield break;
-
-        // Args for struct initializers
-        if (context.TargetToken?.Parent is ArgListSyntax argListSyntax &&
-            argListSyntax.Parent is CallExprSyntax callSyntax && callSyntax.ArgList == argListSyntax &&
-            compilation.SemanticModel.BoundNodeFor(callSyntax) is BoundTypeInitError typeInitError)
-        {
-            foreach (var item in GetStructInitFieldItems(typeInitError, context, isRider))
-                yield return item;
-            yield break;
-        }
 
         // Normal completion
         foreach (var kw in context.Continuations.GetKinds().Where(SyntaxFacts.IsKeyword))

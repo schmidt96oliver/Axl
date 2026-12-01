@@ -3,7 +3,7 @@
 namespace Test;
 
 struct Thing;
-struct _Internal[T];
+struct _Internal[T] { init; }
 struct Public[T];
 
 fun Leak1(): _Internal[Thing]               //~error InconsistentVisibility

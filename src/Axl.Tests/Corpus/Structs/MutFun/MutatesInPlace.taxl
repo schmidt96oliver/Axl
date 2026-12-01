@@ -5,9 +5,10 @@ struct Test
 {
     X: I32;
     Inn: Inner;
+    init;
     
     static fun Make(x: I32): Test
-        = Test(X = x, Inn = Inner(Value = x));
+        = Test(x, Inner(x));
     
     fun Get(): I32
         = self.X;
@@ -19,6 +20,7 @@ struct Test
 struct Inner
 {
     Value: I32;
+    init;
     
     mut fun Set(val: I32)
         = self.Value = val;

@@ -13,12 +13,12 @@ let s: String = First(b = 1, a = "x");
 * ?? Is `@Primitive` even needed, if they can leave away the `init;` ?
   * `BaseLibrary` could check their structure (i.e. no fields; no init)
 
-* remove old type init logic
 * named arguments hover/referenced symbol
+  * `SemanticModel.ReferencedSymbolForNamedArgument`
+  * remove test filter
 * named arguments in completion context (unfiltered is good for now)
 
 * refactor: single BoundTypeInit; lowering splits based on type
-* refactor: mir `allocate` -> `newclass`
 
 * CannotInitialize, WrongArgumentCount, AmbiguousCall
 

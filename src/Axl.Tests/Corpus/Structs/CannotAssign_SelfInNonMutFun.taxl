@@ -2,6 +2,7 @@
 
 struct Test 
 {
+    init;
     fun TryReassign()
     {
         self = Test();      //~error CannotAssign

@@ -11,5 +11,7 @@ PrintLine("{S.Origin.X}");
 struct S
 {
     X: I32;
-    const Origin: S = S(X = 0);  
+    init;
+    
+    const Origin: S = S(0);  
 }

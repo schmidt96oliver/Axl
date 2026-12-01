@@ -2,7 +2,7 @@
 
 Inc(mut 5); //~error CannotPassAsMut
 Inc(mut Two()); //~error CannotPassAsMut
-Inc(mut Counter(X=0).X); //~error CannotPassAsMut
+Inc(mut Counter(0).X); //~error CannotPassAsMut
 
 fun Inc(mut a: I32)
 {
@@ -12,7 +12,4 @@ fun Inc(mut a: I32)
 fun Two(): I32
     = 2;
 
-struct Counter
-{
-    X: I32;
-}
+struct Counter { X: I32; init; }

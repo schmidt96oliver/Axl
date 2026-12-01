@@ -1,10 +1,10 @@
 //@build
 
-struct Box[T] { Value: T; }
-class Ref { Field: I32; }
+struct Box[T] { Value: T; init; }
+class Ref { Field: I32; init; }
 
-const C1: Box[Ref] = Box(Value = Ref(Field = 1));   //~error ConstValueIsHeapAllocated
-const C2: Ref = Ref(Field = 1);                     //~error ConstValueIsHeapAllocated
+const C1: Box[Ref] = Box(Ref(1));   //~error ConstValueIsHeapAllocated
+const C2: Ref = Ref(1);                     //~error ConstValueIsHeapAllocated
 
 Print("{C1.Value.Field}");
 Print("{C2.Field}");

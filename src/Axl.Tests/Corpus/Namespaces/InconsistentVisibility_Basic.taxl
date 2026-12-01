@@ -2,7 +2,7 @@
 
 namespace Test;
 
-struct _Internal;          // Within: Test
+struct _Internal { init; }          // Within: Test
 
 fun A1(): _Internal  //~error InconsistentVisibility
     = _Internal();

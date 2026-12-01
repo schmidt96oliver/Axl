@@ -1,5 +1,4 @@
-﻿using System.Collections.Frozen;
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using AxlCompiler.Binding;
 using AxlCompiler.Binding.BoundTree;
@@ -329,11 +328,8 @@ public class Lowerer
         BoundContinue => LowerContinue(),
 
         BoundCall boundCall => LowerCallOperand(boundCall, MakeTempPlace(boundCall.Type)),
-        BoundStructInit boundStructInit => LowerStructInit(boundStructInit, MakeTempPlace(boundStructInit.Type)),
-        BoundClassInit boundClassInit => LowerClassInit(boundClassInit, MakeTempPlace(boundClassInit.Type)),
-
-        BoundNewStructInit boundNewStructInit => LowerNewStructInit(boundNewStructInit),
-        BoundNewClassInit boundNewClassInit => LowerNewClassInit(boundNewClassInit),
+        BoundStructInit boundNewStructInit => LowerStructInit(boundNewStructInit),
+        BoundClassInit boundNewClassInit => LowerClassInit(boundNewClassInit),
 
         BoundError => new Operand.Error(Error),
 
@@ -352,8 +348,6 @@ public class Lowerer
                 return LowerLogicOperator(logicOr, target);
             case BoundCall call:
                 return LowerCallOperand(call, target);
-            case BoundStructInit structInit:
-                return LowerStructInit(structInit, target);
         }
 
         // All others need to be assigned to the target.
@@ -516,7 +510,7 @@ public class Lowerer
         BoundReturn => true,
 
         BoundIfExpr => true, // Lowers to temp anyway
-        BoundStructInit or BoundClassInit or BoundNewStructInit or BoundNewClassInit => true, // Lowers to temp anyway
+        BoundStructInit or BoundClassInit => true, // Lowers to temp anyway
 
         BoundConstLiteral => false,
         BoundLocal => false,
@@ -532,16 +526,7 @@ public class Lowerer
     };
 
 
-    private Operand LowerStructInit(BoundStructInit structInit, Place target)
-    {
-        var fields = Enumerable.ToDictionary(structInit.FieldInits, boundFieldInit =>
-            boundFieldInit.Field, boundFieldInit => LowerOperand(boundFieldInit.Value));
-
-        Emit(new Instruction.StructInit(structInit.Type, target, fields.ToFrozenDictionary(), structInit.Syntax));
-        return new Operand.Copy(target);
-    }
-
-    private Operand LowerNewStructInit(BoundNewStructInit structInit)
+    private Operand LowerStructInit(BoundStructInit structInit)
     {
         var temp = MakeTempPlace(structInit.Struct);
         var arguments = LowerArguments(structInit.Arguments, structInit.InitFun.Parameters);
@@ -553,12 +538,12 @@ public class Lowerer
         return new Operand.Copy(temp);
     }
 
-    private Operand LowerNewClassInit(BoundNewClassInit classInit)
+    private Operand LowerClassInit(BoundClassInit classInit)
     {
         var temp = MakeTempPlace(classInit.Class);
         var arguments = LowerArguments(classInit.Arguments, classInit.InitFun.Parameters);
 
-        Emit(new Instruction.Allocate(temp, classInit.Class));
+        Emit(new Instruction.NewClass(temp, classInit.Class));
 
         arguments = [new Operand.Copy(temp), .. arguments];
 
@@ -566,15 +551,7 @@ public class Lowerer
         return new Operand.Copy(temp);
     }
 
-    private Operand LowerClassInit(BoundClassInit classInit, Place target)
-    {
-        var fields = Enumerable.ToDictionary(classInit.FieldInits, boundFieldInit =>
-            boundFieldInit.Field, boundFieldInit => LowerOperand(boundFieldInit.Value));
-
-        Emit(new Instruction.ClassInit(classInit.Type, target, fields.ToFrozenDictionary(), classInit.Syntax));
-        return new Operand.Copy(target);
-    }
-
+    
     private Operand LowerIfExpr(BoundIfExpr ifExpr, Place target)
     {
         var trueBlock = _mirFun.AddBasicBlock("if true");

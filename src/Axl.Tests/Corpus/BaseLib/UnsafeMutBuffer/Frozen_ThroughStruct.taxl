@@ -4,10 +4,10 @@
 //@panic frozen memory
 
 let buffer = _Vm.BufferNew[Item](1);
-_Vm.BufferAt(buffer, 0) = Item(Field = 0);
+_Vm.BufferAt(buffer, 0) = Item(0);
 _Vm.BufferFreeze(buffer);
 
 Print("{_Vm.BufferAt(buffer, 0).Field}");
 _Vm.BufferAt(buffer, 0).Field = 1;
 
-struct Item { Field: I32; }
+struct Item { Field: I32; init; }

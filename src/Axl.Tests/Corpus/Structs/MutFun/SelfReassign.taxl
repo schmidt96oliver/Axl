@@ -3,16 +3,17 @@
 
 // Self can be reassigned
 
-var t = Test(X = 0);
+var t = Test(0);
 t.Reassign();
 Print("{t.X}");
 
 struct Test 
 {
     X: I32;
+    init;
     
     mut fun Reassign()
     {
-        self = Test(X = 10);
+        self = Test(10);
     }
 }

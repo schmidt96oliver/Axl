@@ -14,7 +14,7 @@ PrintLine();
 let a = Test(B = B(), C = C(), D = D(), A = A());
 PrintLine();
 
-struct Test { A: I32; B: I32; C: I32; D: I32; }
+struct Test { A: I32; B: I32; C: I32; D: I32; init; }
 
 fun A(): I32 { Print("A"); return 0; }
 fun B(): I32 { Print("B"); return 0; }

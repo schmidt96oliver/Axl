@@ -102,11 +102,7 @@ public static class MirPrinter
                 intrinsic.Kind}({string.Join(", ", intrinsic.Arguments.Select(a => a.Print(function)))})",
             Instruction.VmCall vmCall => $"{vmCall.Target.Print(function)} = vmcall {
                 vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(a => a.Print(function)))})",
-            Instruction.StructInit structInit => $"{structInit.Target.Print(function)} = struct {structInit.Struct.FullName}({ string.Join(", ", structInit.FieldValues.Select(
-                fieldInit => $"{fieldInit.Key.Name} = {fieldInit.Value.Print(function)}")) })",
-            Instruction.ClassInit classInit => $"{classInit.Target.Print(function)} = class {classInit.Class.FullName}({ string.Join(", ", classInit.FieldValues.Select(
-                fieldInit => $"{fieldInit.Key.Name} = {fieldInit.Value.Print(function)}")) })",
-            Instruction.Allocate allocate => $"{allocate.Target.Print(function)} = allocate {allocate.Class.FullName}",
+            Instruction.NewClass newClass => $"{newClass.Target.Print(function)} = newclass {newClass.Class.FullName}",
         };
 
     private static string Print(this Terminator terminator, MutMirFunction function)

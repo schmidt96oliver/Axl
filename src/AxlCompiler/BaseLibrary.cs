@@ -26,7 +26,7 @@ public enum KnownName
 ///     The `Base.Range` type with its `Start: I32` and `End: I32` fields.
 ///     <paramref name="Type" /> is never error.
 /// </summary>
-public sealed record RangeTypeInfo(TypeSymbol Type, FieldSymbol StartField, FieldSymbol EndField);
+public sealed record RangeTypeInfo(TypeSymbol Type, FunSymbol StartAndEndInit, FieldSymbol Start, FieldSymbol End);
 
 public sealed record StringTypeInfo(TypeSymbol Type, FieldSymbol Utf8Field);
 
@@ -202,16 +202,20 @@ public sealed class BaseLibrary(Compilation compilation)
                 return null;
             }
 
+            var startAndEndInit = Range.DeclaredMembers
+                .OfType<FunSymbol>()
+                .FirstOrDefault(f => f.Role is FunRole.Init && f.Arity == 2 && f.Parameters[0].Type == I32 &&
+                                     f.Parameters[1].Type == I32);
             var startField = Range.DeclaredMembers.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "Start");
             var endField = Range.DeclaredMembers.OfType<FieldSymbol>().FirstOrDefault(f => f.Name is "End");
-            if (startField?.Type != I32 || endField?.Type != I32)
+            if (startAndEndInit is null || startField?.Type != I32 || endField?.Type != I32)
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.Range));
                 field = null;
                 return null;
             }
 
-            field = new RangeTypeInfo(Range, startField, endField);
+            field = new RangeTypeInfo(Range, startAndEndInit, startField, endField);
             return field;
         }
     }

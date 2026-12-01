@@ -4,6 +4,7 @@
 struct Test 
 {
     Field: I32;
+    init;
 
     fun Test(Field: F64)
     {
@@ -14,5 +15,5 @@ struct Test
     }
 }
 
-let t = Test(Field = 0);
+let t = Test(0);
 t.Test(2.0);

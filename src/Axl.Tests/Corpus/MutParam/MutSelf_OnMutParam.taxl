@@ -1,7 +1,7 @@
 //@run
 //= 2
 
-var c = Counter(X=0);
+var c = Counter(0);
 IncTwice(mut c);
 PrintLine("{c}");
 
@@ -14,6 +14,7 @@ fun IncTwice(mut c: Counter)
 struct Counter
 {
     X: I32;
+    init;
 
     mut fun Inc()
     {

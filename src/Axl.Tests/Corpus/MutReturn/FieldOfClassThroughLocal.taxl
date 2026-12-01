@@ -1,10 +1,10 @@
 //@run
 //=
 
-class Counter { N: I32; }
-struct S { C: Counter; }
+class Counter { N: I32; init; }
+struct S { C: Counter; init; }
 fun Escape(): mut I32 {
-    var s = S(C = Counter(N = 1));
+    var s = S(Counter(1));
     return mut s.C.N;
 }
 Escape() = 2; 

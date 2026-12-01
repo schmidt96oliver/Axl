@@ -2,7 +2,7 @@
 //= 2
 //= 3
 
-let t = Ref(Int = 1);
+let t = Ref(1);
 Modify(t);
 PrintLine("{ t.Int }");
 
@@ -12,6 +12,8 @@ PrintLine("{ t.Int }");
 class Ref 
 { 
     Int: I32; 
+    init;
+
     fun ModifyMethod()
         = Int = 3; 
 }

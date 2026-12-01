@@ -4,14 +4,19 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundClassInit(TypeSymbol @class, ImmutableArray<BoundFieldInit> fieldInits, SyntaxNode? syntax)
+public sealed class BoundClassInit(
+    TypeSymbol @class,
+    FunSymbol initFun,
+    ImmutableArray<BoundArgument> arguments,
+    SyntaxNode? syntax = null)
     : BoundValue(syntax)
 {
-    public ImmutableArray<BoundFieldInit> FieldInits { get; } = fieldInits;
-    
-    /// <inheritdoc />
-    public override TypeSymbol Type { get; } = @class;
+    public TypeSymbol Class { get; } = @class;
+    public FunSymbol InitFun { get; } = initFun;
+    public ImmutableArray<BoundArgument> Arguments { get; } = arguments;
 
+    /// <inheritdoc />
+    public override TypeSymbol Type => Class;
     public override IEnumerable<BoundStmt> GetChildren()
-        => FieldInits.Select(i => i.Value);
+        => Arguments.Select(arg => arg.Value);
 }

@@ -5,14 +5,17 @@ class MutList[T]
     _buffer: _Vm.UnsafeMutBuffer[T];
     _length: I32;
 
+    init()
+    {
+        _buffer = _Vm.BufferNew[T](length = 2);
+        _length = 0;
+    }
 
-    static fun Empty(): MutList[T]
-        = WithCapacity(2);
-
-    static fun WithCapacity(capacity: I32): MutList[T]
+    init(capacity: I32)
     {
         Require(capacity > 0);
-        return MutList[T](_buffer = _Vm.BufferNew[T](capacity), _length = 0);
+        _buffer = _Vm.BufferNew[T](capacity);
+        _length = 0;
     }
 
     fun _EnsureCapacity(capacity: I32)

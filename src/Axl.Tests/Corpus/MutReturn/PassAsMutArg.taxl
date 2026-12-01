@@ -1,7 +1,7 @@
 //@run
 //= 1
 
-var c = Counter(X=0);
+var c = Counter(0);
 Inc(mut c.Value());
 PrintLine("{c}");
 
@@ -13,6 +13,7 @@ fun Inc(mut a: I32)
 struct Counter
 {
     X: I32;
+    init; 
 
     mut fun Value(): mut I32
         = mut X;

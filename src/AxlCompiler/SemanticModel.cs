@@ -128,8 +128,6 @@ public sealed class SemanticModel(Compilation compilation)
                 return new SymbolReference.Resolved(structInit.Type, nameSyntax.Location);
             if (boundCall is BoundClassInit classInit)
                 return new SymbolReference.Resolved(classInit.Type, nameSyntax.Location);
-            if (boundCall is BoundTypeInitError { Type.HasFilledTypeParameters: true } error)
-                return new SymbolReference.Resolved(error.Symbol, nameSyntax.Location);
         }
 
         return new SymbolReference.Unresolved([unspecializedTypeRef.Type], nameSyntax.Location);
@@ -167,15 +165,8 @@ public sealed class SemanticModel(Compilation compilation)
         var callSyntax = (CallExprSyntax)syntax.Parent.Parent;
         Debug.Assert(callSyntax.ArgList == syntax.Parent);
 
-        var bound = TryBoundNodeFor(callSyntax);
-        if (bound is null) return null;
-        if (bound is not BoundStructInit structInit)
-            return new SymbolReference.Unresolved([], syntax.Name!.Location);
-
-        Debug.Assert(syntax.Name is not null);
-        var name = syntax.Name.Text.ToString();
-        var fieldInit = structInit.FieldInits.First(init => init.Field.Name == name);
-        return new SymbolReference.Resolved(fieldInit.Field, syntax.Name!.Location);
+        //TODO: Implement named argument referenced symbols
+        return null;
     }
 
     internal Symbol? TryDeclaredSymbolFor(Token token)

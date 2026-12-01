@@ -3,6 +3,7 @@
 
 struct Test 
 {
+    init;
     fun A()
         = Print("1");
         

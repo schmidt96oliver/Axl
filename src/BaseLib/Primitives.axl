@@ -5,6 +5,8 @@ struct Never;   //TODO: Implement as empty enum
 
 struct Unit
 {
+    init;
+    
     fun ==(right: Unit): Bool
         = true;
     fun !=(right: Unit): Bool

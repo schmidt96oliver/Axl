@@ -15,6 +15,7 @@ PrintLine("{w.Value}");
 struct Wonder[T]
 {
     Value: T;
+    init; 
      
     static fun Make[U](u: U): Wonder[U]
         = Wonder[U](Value = u);

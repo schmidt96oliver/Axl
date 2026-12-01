@@ -5,10 +5,10 @@
 // A class through a frozen buffer can be mutated normally.
 
 let buffer = _Vm.BufferNew[Item](1);
-_Vm.BufferAt(buffer, 0) = Item(Field = 0);
+_Vm.BufferAt(buffer, 0) = Item(0);
 _Vm.BufferFreeze(buffer);
 
 _Vm.BufferAt(buffer, 0).Field = 1;
 Print("{_Vm.BufferAt(buffer, 0).Field}");
 
-class Item { Field: I32; }
+class Item { Field: I32; init; }

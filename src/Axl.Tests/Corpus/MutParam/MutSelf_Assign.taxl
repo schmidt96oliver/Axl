@@ -1,17 +1,18 @@
 //@run
 //= 0
 
-var c = Counter(X=5);
+var c = Counter(5);
 c.Reset();
 PrintLine("{c}");
 
 struct Counter
 {
     X: I32;
+    init;
 
     mut fun Reset()
     {
-        self = Counter(X=0);
+        self = Counter(0);
     }
 
     fun ToString(): String

@@ -4,7 +4,7 @@
 //= 3
 
 let buffer = _Vm.BufferNew[Item](10);
-let item = Item(Field = 1);
+let item = Item(1);
 _Vm.BufferAt(buffer, 1) = item;
 
 item.Field = 2;
@@ -14,4 +14,4 @@ _Vm.BufferAt(buffer, 1).Field = 3;
 PrintLine("{item.Field}");
 
 
-class Item { Field: I32; }
+class Item { Field: I32; init; }

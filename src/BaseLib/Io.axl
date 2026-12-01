@@ -7,6 +7,7 @@ struct File
     const StdErr: File = File(_handle = 2);
 
     _handle: I32;
+    _init;
 
     fun _WriteFrom(buffer: _Vm.UnsafeMutBuffer[U8], start: I32, length: I32)
     {

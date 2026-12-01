@@ -3,10 +3,12 @@
 
 struct Single
 {
+    init;
     fun ToString(): String = "A";
 }
 struct Overloaded
 {
+    init;
     static fun ToString(a: I32): String = "XX";
 
     fun ToString(): String = "B";

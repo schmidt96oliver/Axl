@@ -20,7 +20,7 @@ struct S1
 
 const Fail5: S2 = S2(F = 1); 
 struct S2 
-{ F: Fail5.F.X; }           //~error NotATypeOrNamespace
+{ F: Fail5.F.X; init; }           //~error NotATypeOrNamespace
 
 struct S3 {
     Color: Color;               //~error NotAType

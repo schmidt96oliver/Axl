@@ -3,7 +3,7 @@
 //= 2 0
 
 let buffer = _Vm.BufferNew[Item](10);
-_Vm.BufferAt(buffer, 3) = Item(A = 0, B = 0);
+_Vm.BufferAt(buffer, 3) = Item(0, 0);
 _Vm.BufferAt(buffer, 3).A = 2;
 Print("{_Vm.BufferAt(buffer, 3)}");
 
@@ -11,6 +11,7 @@ struct Item
 {
     A: I32;
     B: I32;
+    init;
 
     fun ToString(): String
         = "{A} {B}";

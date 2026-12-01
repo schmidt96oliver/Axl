@@ -2,7 +2,7 @@
 //= 8
 //= 10
 
-var c = Counter(X=0);
+var c = Counter(0);
 c.This().Value() = 8;
 PrintLine("{c}");
 c.This().Inc();
@@ -12,6 +12,7 @@ PrintLine("{c}");
 struct Counter
 {
     X: I32;
+    init; 
 
     mut fun This(): mut Counter
         = mut self;

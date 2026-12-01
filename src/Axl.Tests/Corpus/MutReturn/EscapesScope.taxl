@@ -8,7 +8,7 @@ fun Local(): mut I32
 
 fun FieldOfLocal(): mut I32
 {
-    var c = Counter(X=0);
+    var c = Counter(0);
     return mut c.X; //~error MutReturnEscapesScope
 }
 
@@ -21,7 +21,4 @@ fun ThroughCall(mut p: I32): mut I32
 fun First(mut a: I32, mut b: I32): mut I32
     = mut a;
 
-struct Counter
-{
-    X: I32;
-}
+struct Counter { X: I32; init; }

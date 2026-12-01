@@ -4,26 +4,31 @@
 
 struct Static
 {
+    init;
     static fun ToString(): String
         = "";
 }
 struct Mut
 {
+    init;
     mut fun ToString(): String
         = "";
 }
 struct Params
 {
+    init;
     fun ToString(i: I32): String
         = "";
 }
 struct ReturnType
 {
+    init;
     fun ToString(): I32
         = 1;
 }
 struct Field
 {
+    init;
     ToString: I32;
 }
   
@@ -39,5 +44,5 @@ Print("{t}");       //~error CannotConvertToString
 let t = ReturnType();
 Print("{t}");       //~error CannotConvertToString
 
-let t = Field(ToString = 1);
+let t = Field(1);
 Print("{t}");       //~error CannotConvertToString

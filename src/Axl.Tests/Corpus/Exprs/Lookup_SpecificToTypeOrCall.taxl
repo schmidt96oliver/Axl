@@ -10,12 +10,12 @@ struct Test
     
     fun Output(p: Color)
     {
-        let b: Color = Color(Field = 1);
+        let b: Color = Color(1);
         
         let Color = 1;
         
-        let b: Color = Color(Field = 1);
+        let b: Color = Color(1);
     }
 } 
 
-struct Color { Field: I32; }
+struct Color { Field: I32; init; }

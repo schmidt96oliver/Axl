@@ -5,9 +5,10 @@
 
 struct Test 
 {
+    init;
     X: I32;         //~error AlreadyDeclared
     X: I32;         //~error AlreadyDeclared
 }
 
-let t: Test = Test(X = 1);      //~error MissingFieldInitializers
+let t: Test = Test(1, 1);
 t.X;                    //~error AmbiguousReference
