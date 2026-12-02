@@ -113,8 +113,7 @@ public sealed class SemanticModel(Compilation compilation)
                 syntax),
             IBoundSymbolRef symbolRef => new SymbolReference.Resolved(symbolRef.Symbol, syntax.Location),
             BoundFunGroup funGroup => ReferencedSymbolFor(funGroup, bindableSyntax, syntax),
-            BoundLookupError lookupError => new SymbolReference.Unresolved(lookupError.Candidates,
-                syntax.Location),
+            BoundLookupError lookupError => new SymbolReference.Unresolved(lookupError.Candidates, syntax.Location),
             _ => null
         };
     }
@@ -129,6 +128,11 @@ public sealed class SemanticModel(Compilation compilation)
             var boundCall = BoundNodeFor(callExprSyntax);
             if (boundCall is BoundTypeInit typeInit)
                 return new SymbolReference.Resolved(typeInit.Type, nameSyntax.Location);
+            if (boundCall is BoundCallError { Candidates.Length: > 0 } error && error.Candidates.All(c => c.Role is FunRole.Init))
+            {
+                var types = error.Candidates.Select(f => (TypeSymbol)f.Owner!).Distinct();
+                return new SymbolReference.Unresolved([.. types], nameSyntax.Location);
+            }
         }
 
         return new SymbolReference.Unresolved([unspecializedTypeRef.Type], nameSyntax.Location);
@@ -148,8 +152,8 @@ public sealed class SemanticModel(Compilation compilation)
         {
             BoundCall boundCall
                 => new SymbolReference.Resolved(boundCall.Fun, nameSyntax.Location),
-            BoundLookupError lookupError
-                => new SymbolReference.Unresolved(lookupError.Candidates, nameSyntax.Location),
+            BoundCallError error
+                => new SymbolReference.Unresolved(error.Candidates.CastArray<Symbol>(), nameSyntax.Location),
 
             // Otherwise, just return everything the fun group had.
             _ => new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(), nameSyntax.Location)

@@ -1892,15 +1892,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         if (callee is BoundError)
-        {
-            BindArguments(null, syntax.ArgList);
-            return new BoundError(ErrorType, syntax);
-        }
+            return new BoundCallError([], BindArguments(null, syntax.ArgList), ErrorType, syntax);
 
         if (callee is not BoundFunGroup calleeFunGroup)
         {
-            BindArguments(null, syntax.ArgList);
-            return BindError(syntax, new Diagnostic.CannotCall(callee.Syntax!));
+            SideEffects.ReportError(new Diagnostic.CannotCall(callee.Syntax!));
+            return new BoundCallError([], BindArguments(null, syntax.ArgList), ErrorType, syntax);
         }
 
         return BindFunCall(calleeFunGroup, syntax);
@@ -2035,15 +2032,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundValue BindFunCall(BoundFunGroup callee, CallExprSyntax syntax)
     {
         if (BindSingleCallCandidate(callee.Candidates, syntax) is not { } fun)
-        {
-            BindArguments(null, syntax.ArgList);
-            return new BoundError(ErrorType, syntax);
-        }
+            return new BoundCallError(callee.Candidates, BindArguments(null, syntax.ArgList), ErrorType, syntax);
         
         // --- Bind receiver
         var receiver = BindFunReceiver(fun, callee.Receiver, callee.Syntax!);
         if (receiver is BoundError)
-            return new BoundLookupError([fun], ErrorType, syntax);
+            return new BoundCallError([fun], BindArguments(null, syntax.ArgList), ErrorType, syntax);
 
         var receiverArgument = receiver is not null
             ? new BoundArgument(null, receiver, fun.SelfParameter!, fun.SelfParameter!.IsMut, null)
@@ -2055,7 +2049,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (!callee.HasTypeArguments && fun.TypeParameters.Length > 0)
         {
             if (InferTypeArguments(fun, arguments, syntax) is not FunSymbol specializedFun)
-                return new BoundLookupError([fun], ErrorType, syntax);
+                return new BoundCallError([fun], arguments, ErrorType, syntax);
             
             fun = specializedFun;
             var typeMap = TypeMap.For(fun);
@@ -2067,12 +2061,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             if (fun.TypeParameters.Length == 0)
             {
                 SideEffects.ReportError(new Diagnostic.NotGeneric(fun, syntax));
-                return new BoundLookupError([fun], ErrorType, syntax);
+                return new BoundCallError([fun], arguments, ErrorType, syntax);
             }
 
             SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
                 fun, callee.TypeArguments.Length, syntax));
-            return new BoundLookupError([fun], ErrorType, syntax);
+            return new BoundCallError([fun], arguments, ErrorType, syntax);
         }
         else
         {
@@ -2084,7 +2078,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         // --- Type-check arguments
         if (!CheckArguments(arguments))
-            return new BoundLookupError([fun], ErrorType, syntax);
+            return new BoundCallError([fun], arguments, ErrorType, syntax);
             
         // --- Done :)
         return new BoundCall(fun, receiverArgument, arguments, syntax);
@@ -2162,16 +2156,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             .Where(f => f.Role is FunRole.Init).ToImmutableArray();
         if (initializers.Length == 0 || type is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
         {
-            BindArguments(null, syntax.ArgList);
             SideEffects.ReportError(new Diagnostic.CannotInitialize(type, syntax));
-            return new BoundError(ErrorType, syntax);
+            return new BoundCallError([], BindArguments(null, syntax.ArgList), ErrorType, syntax);
         }
 
         if (BindSingleCallCandidate(initializers, syntax) is not { } init)
-        {
-            BindArguments(null, syntax.ArgList);
-            return new BoundError(ErrorType, syntax);
-        }
+            return new BoundCallError([], BindArguments(null, syntax.ArgList), ErrorType, syntax);
 
         var arguments = BindArguments(init, syntax.ArgList);
             
@@ -2179,7 +2169,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (typeRef is BoundUnspecializedTypeRef)
         {
             if (InferTypeArguments(type, arguments, syntax) is not TypeSymbol specializedType)
-                return new BoundError(ErrorType, syntax);
+                return new BoundCallError([init], arguments, ErrorType, syntax);
             
             type = specializedType;
             var typeMap = TypeMap.For(type);
@@ -2190,7 +2180,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         
         // --- Type-check arguments
         if (!CheckArguments(arguments))
-            return new BoundLookupError([init], ErrorType, syntax);
+            return new BoundCallError([init], arguments, ErrorType, syntax);
         
         return new BoundTypeInit(type, init, arguments, syntax);
     }
