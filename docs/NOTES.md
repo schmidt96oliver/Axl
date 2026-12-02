@@ -19,6 +19,23 @@
 
 * Reorganize test corpus with AI
 
+-----
+Fib:     564139 instructions,  152627 calls, 0 allocations,    312016 used fuel
+For:     900010 instructions,  2 calls,      0 allocations,    600001 used fuel
+IntLoop: 2200003 instructions, 600001 calls, 0 allocations,    1400000 used fuel
+MutList: 294330 instructions,  89050 calls,  11 allocations,   117114 used fuel
+String:  205003 instructions,  50001 calls,  5000 allocations, 85000 used fuel
+Structs: 500024 instructions,  140005 calls, 0 allocations,    300004 used fuel
+
+| Method | Program | Mean      | Error    | StdDev   | Gen0       | Gen1     | Allocated |
+|------- |-------- |----------:|---------:|---------:|-----------:|---------:|----------:|
+| Run    | Fib     |  64.04 ms | 1.264 ms | 2.076 ms | 24222.2222 | 666.6667 | 193.62 MB |
+| Run    | ForLoop |  40.31 ms | 0.463 ms | 0.433 ms | 12846.1538 |        - |    103 MB |
+| Run    | IntLoop | 226.22 ms | 3.149 ms | 2.630 ms | 86333.3333 | 333.3333 |  689.7 MB |
+| Run    | MutList |  32.08 ms | 0.629 ms | 0.646 ms | 11187.5000 |  93.7500 |  89.34 MB |
+| Run    | Strings |  27.08 ms | 0.360 ms | 0.301 ms |  9781.2500 |  93.7500 |  78.09 MB |
+| Run    | Structs |  65.31 ms | 1.193 ms | 1.116 ms | 21625.0000 |        - | 172.59 MB |
+
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`

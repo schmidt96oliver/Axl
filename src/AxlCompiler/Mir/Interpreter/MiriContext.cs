@@ -3,6 +3,23 @@ using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir.Interpreter;
 
+public sealed class MiriBenchmark
+{
+    public int ExecutedInstructions { get; private set; }
+
+    public int ExecutedCalls { get; private set; }
+
+    public int Allocations { get; private set; }
+
+    public int UsedFuel { get; private set; }
+
+
+    internal void AddInstruction() => ExecutedInstructions++;
+    internal void AddCall() => ExecutedCalls++;
+    internal void UseFuel() => UsedFuel++;
+    internal void AddAllocation() => Allocations++;
+}
+
 /// <param name="Fuel">
 /// Used to prevent Miri from hitting infinite loops. Fuel will be taken for backward
 /// jumps and calls. It might still overcount.
@@ -19,4 +36,5 @@ public sealed record MiriContext(
     Stream StdOut,
     Stream StdErr,
     int? Fuel,
-    Func<ConstSymbol, ConstValue?>? TryGetConstEvaluation);
+    Func<ConstSymbol, ConstValue?>? TryGetConstEvaluation,
+    MiriBenchmark? Benchmark = null);

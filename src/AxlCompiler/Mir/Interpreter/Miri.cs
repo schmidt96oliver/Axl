@@ -10,6 +10,8 @@ using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir.Interpreter;
 
+
+
 public sealed class Miri
 {
     private sealed class OutOfFuelException : Exception;
@@ -152,6 +154,8 @@ public sealed class Miri
 
     private void UseFuel()
     {
+        _context.Benchmark?.UseFuel();
+        
         _fuel--;
         if (_fuel is <= 0)
             throw new OutOfFuelException();
@@ -286,11 +290,16 @@ public sealed class Miri
     {
         using var frame = PrepareFrame(mirFun, arguments);
         
+        _context.Benchmark?.AddCall();
+        
         var block = mirFun.Entry;
         while (true)
         {
             foreach (var instruction in block.Instructions)
+            {
+                _context.Benchmark?.AddInstruction();
                 RunInstruction(instruction, frame);
+            }
 
             var prevBlockId = block.Id;
             switch (block.Terminator)
@@ -356,6 +365,7 @@ public sealed class Miri
             
             case Instruction.NewClass newClass:
             {
+                _context.Benchmark?.AddAllocation();
                 var value = new ClassValue(newClass.Class);
                 Store(newClass.Target, frame, value);
                 break;
@@ -429,6 +439,7 @@ public sealed class Miri
         switch (vmCallKind)
         {
             case VmCallKind.BufferNew:
+                _context.Benchmark?.AddAllocation();
                 return new BufferValue(new object[(int)args[0]], isFrozen: false);
 
             case VmCallKind.BufferFreeze:
