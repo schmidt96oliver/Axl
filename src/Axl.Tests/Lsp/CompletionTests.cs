@@ -2,14 +2,15 @@
 using AxlCompiler.Text;
 using AxlLsp.Handlers;
 using Meziantou.Framework.InlineSnapshotTesting;
+using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Shouldly;
 
 
 namespace Axl.Tests.Lsp;
 
-public sealed partial class CompletionTests
+public sealed class CompletionTests
 {
-    private static string Items(string input)
+    private static string Items(string input, CompletionItemKind? onlyKind = null)
     {
         input = input.RemoveCaret(out var caret);
         var sourceText = SourceText.From(input);
@@ -18,6 +19,7 @@ public sealed partial class CompletionTests
         var itemTexts = CompletionHandler
             .GetCompletionItems(SourceLocation.EmptyAt(sourceText, caret), compilation, excludeReferencedCompilations: true)
             .GroupBy(item => item.Kind)
+            .Where(item => onlyKind is null || item.Key == onlyKind)
             .Select(grp => string.Join(" ", grp.Select(item => item.Label)))
             .Order();
         return string.Join("\n", itemTexts);
@@ -164,6 +166,90 @@ public sealed partial class CompletionTests
             return if true false
             """);
 
+    [Fact]
+    public void NamedArgs_Fun1()
+        => InlineSnapshot.Validate(Items("""
+                                         fun Test(P1: I32, P2: I32, P3: I32) { }
+                                         Test(| );              // P1, P2, P3
+                                         """, CompletionItemKind.Field), "P1 =  P2 =  P3 = ");
+    [Fact]
+    public void NamedArgs_Fun2()
+        => InlineSnapshot.Validate(Items("""
+                                         fun Test(P1: I32, P2: I32, P3: I32) { }
+                                         Test(P1 = 1, | );      // P2, P3
+                                         """), "P2 =  P3 = ");
+    [Fact]
+    public void NamedArgs_Fun3()
+        => InlineSnapshot.Validate(Items("""
+                                         fun Test(P1: I32, P2: I32, P3: I32) { }
+                                         Test(P2 = 2, P1 = 1, | );  // P3
+                                         """), "P3 = ");
+    
+    [Fact]
+    public void NamedArgs_ExplicitInit1()
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test 
+                                         { 
+                                            Field1: I32; Field2: I32; Field3: I32; 
+                                            init(P1: I32, P2: I32, P3: I32) { }
+                                         }
+                                         Test(| );              // P1, P2, P3
+                                         """, CompletionItemKind.Field), "P1 =  P2 =  P3 = ");
+    [Fact]
+    public void NamedArgs_ExplicitInit2()
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test 
+                                         { 
+                                            Field1: I32; Field2: I32; Field3: I32; 
+                                            init(P1: I32, P2: I32, P3: I32) { }
+                                         }
+                                         Test(P1 = 1, | );      // P2, P3
+                                         """), "P2 =  P3 = ");
+    [Fact]
+    public void NamedArgs_ExplicitInit3()
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test 
+                                         { 
+                                            Field1: I32; Field2: I32; Field3: I32; 
+                                            init(P1: I32, P2: I32, P3: I32) { }
+                                         }
+                                         Test(P2 = 2, P1 = 1, | );  // P3
+                                         """), "P3 = ");
+    
+    [Fact]
+    public void NamedArgs_SyntheticInit1()
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test 
+                                         { 
+                                            Field1: I32; Field2: I32; Field3: I32; 
+                                            init;
+                                         }
+                                         Test(| );              // Field1, Field2, Field3
+                                         """, CompletionItemKind.Field), "Field1 =  Field2 =  Field3 = ");
+    
+    [Fact]
+    public void NamedArgs_SyntheticInit2()
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test 
+                                         { 
+                                            Field1: I32; Field2: I32; Field3: I32; 
+                                            init;
+                                         }
+                                         Test(Field1 = 1, | );      // Field2, Field3
+                                         """), "Field2 =  Field3 = ");
+    
+    [Fact]
+    public void NamedArgs_SyntheticInit3()
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test 
+                                         { 
+                                            Field1: I32; Field2: I32; Field3: I32; 
+                                            init;
+                                         }
+                                         Test(Field2 = 2, Field1 = 1, | );  // Field3
+                                         """), "Field3 = ");
+    
+    
     [Theory]
     [InlineData("|", true)]
     [InlineData("namespace Test; |", false)]

@@ -10,6 +10,8 @@ public sealed class SyntaxContext
 {
     public Compilation Compilation { get; }
 
+    public SemanticModel SemanticModel => Compilation.SemanticModel;
+    
     public SyntaxTree SyntaxTree { get; }
 
     /// <summary>

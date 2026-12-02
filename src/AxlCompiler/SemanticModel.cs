@@ -185,7 +185,7 @@ public sealed class SemanticModel(Compilation compilation)
         // Generated init funs should give the field, not the parameter
         if (parameter.Owner is { Definition: SyntheticInitFunDefinition, Owner: TypeSymbol type })
         {
-            var field = type.DeclaredMembers.FirstOrDefault(m => m.Name == parameter.Name);
+            var field = type.DeclaredMembers.OfType<FieldSymbol>().FirstOrDefault(m => m.Name == parameter.Name);
             if (field is null) return null;     // Not finding anything is an error.
             return new SymbolReference.Resolved(field, syntax.Location);
         }

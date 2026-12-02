@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler;
+using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
@@ -56,28 +57,74 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         if (context.IsInsideComment || context.IsInsideString)
             yield break;
 
-        // Normal completion
-        foreach (var kw in context.Continuations.GetKinds().Where(SyntaxFacts.IsKeyword))
-            if (MaybeMake(kw, context, isRider) is { } item)
-                yield return item;
-
         if (context.Continuations.Contains(TokenKind.Identifier))
         {
+            if (context.TargetToken?.Parent is ArgListSyntax argList)
+            {
+                // We are at the beginning of an argument, so add named arguments.
+                var items = NamedArgumentItems(context, argList, out var acceptOtherItems);
+                foreach (var item in items)
+                    yield return item;
+                if (!acceptOtherItems) yield break;
+            }
+            
             var symbolsByName = compilation.SemanticModel.VisibleSymbolsAtUnmapped(at)
                 .Where(s => !excludeReferencedCompilations ||
                             !compilation.ReferencedCompilations.Contains(s.Compilation))
                 .GroupBy(s => s.Name);
             foreach (var symbolGrp in symbolsByName)
+            {
                 if (MaybeMake(symbolGrp.Key, [.. symbolGrp], context, isRider) is { } item)
                     yield return item;
+            }
+        }
+
+        foreach (var kw in context.Continuations.GetKinds().Where(SyntaxFacts.IsKeyword))
+        {
+            if (MaybeMake(kw, context, isRider) is { } item)
+                yield return item;
         }
     }
 
 
-    // !!! CompletionItemKind is picked based on what symbol it maps in LSP4IJ for Rider.
-    // !!! These do _not_ map to the correct symbol type.
+    private static IEnumerable<CompletionItem> NamedArgumentItems(SyntaxContext context, ArgListSyntax argListSyntax, out bool acceptOtherItems)
+    {
+        if (argListSyntax.Parent is not CallExprSyntax callSyntax)
+        {
+            acceptOtherItems = true;
+            return [];
+        }
 
+        var argumentSyntax = argListSyntax.Arguments.ToImmutableArray();
+        var seenNames = argumentSyntax.Select(a => a.Name?.Text.ToString() ?? "").ToHashSet();
+        
+        var firstNamedArg = argumentSyntax.FindFirstIndex(a => a.IsNamed);
+        var position = argListSyntax.Children
+            .Where(e => e is Token { Kind: TokenKind.Comma })
+            .Count(e => e.Location.Start >= context.TargetToken?.Location.Start);
 
+        // Filter any other completions, if this argument must be named
+        acceptOtherItems = firstNamedArg < 0 || position <= firstNamedArg;
+        
+        var parameters = context.SemanticModel.BoundNodeFor(callSyntax) switch
+        {
+            BoundCall call => call.Fun.Parameters,
+            BoundTypeInit typeInit => typeInit.InitFun.Parameters,
+            BoundCallError error => [.. error.Candidates.SelectMany(c => c.Parameters)],
+            _ => []
+        };
+        
+        return parameters.Select(p => p.Name)
+            .Distinct()
+            .Where(name => !seenNames.Contains(name))
+            .Select(name => new CompletionItem
+            {
+                Label = $"{name} = ",
+                Kind = CompletionItemKind.Field,
+                SortText = "00",
+            });
+    }
+    
     private static CompletionItem? MaybeMake(string name, ImmutableArray<Symbol> symbols, SyntaxContext context,
         bool isRider)
     {
@@ -94,14 +141,14 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
             LocalSymbol local => MakeLocalItem(name, local, isRider),
             ConstSymbol constSymbol => MakeConstItem(name, constSymbol),
             NamespaceSymbol => MakeNamespaceItem(name, isRider),
-            AnnotationSymbol annotation => MakeAnnotationItem(name, annotation),
+            AnnotationSymbol => MakeAnnotationItem(name),
 
             TypeSymbol => null,
             FunSymbol => null
         };
     }
 
-    private static CompletionItem MakeAnnotationItem(string name, AnnotationSymbol annotation)
+    private static CompletionItem MakeAnnotationItem(string name)
     {
         return new CompletionItem
         {

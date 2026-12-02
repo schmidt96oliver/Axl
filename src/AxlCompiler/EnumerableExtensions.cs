@@ -6,7 +6,7 @@ public static class EnumerableExtensions
 {
     extension<T>(ImmutableArray<T> array)
     {
-        public int FindIndex(Func<T, bool> predicate)
+        public int FindFirstIndex(Func<T, bool> predicate)
         {
             for (var i = 0; i < array.Length; i++)
             {
@@ -20,7 +20,7 @@ public static class EnumerableExtensions
 
     extension<T>(IEnumerable<T> enumerable)
     {
-        public int FindIndex(Func<T, bool> predicate)
+        public int FindFirstIndex(Func<T, bool> predicate)
         {
             var i = 0;
             foreach (var item in enumerable)

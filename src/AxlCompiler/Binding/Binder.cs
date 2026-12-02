@@ -1930,7 +1930,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var argCount = syntax.Arguments.Count();
         
         Debug.Assert(fun is null || fun.Arity == argCount);
-        var firstNamedArgIndex = syntax.Arguments.FindIndex(a => a.Name is not null);
+        var firstNamedArgIndex = syntax.Arguments.FindFirstIndex(a => a.Name is not null);
         if (firstNamedArgIndex < 0)
             firstNamedArgIndex = argCount;
 
@@ -1979,7 +1979,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         var argName = syntax.Name.Text.ToString();
-        var paramIndex = fun.Parameters.FindIndex(p => p.Name == argName);
+        var paramIndex = fun.Parameters.FindFirstIndex(p => p.Name == argName);
         if (paramIndex < 0)
         {
             SideEffects.ReportError(new Diagnostic.UndefinedParameter(fun, syntax.Name));
@@ -2161,7 +2161,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         if (BindSingleCallCandidate(initializers, syntax) is not { } init)
-            return new BoundCallError([], BindArguments(null, syntax.ArgList), ErrorType, syntax);
+            return new BoundCallError(initializers, BindArguments(null, syntax.ArgList), ErrorType, syntax);
 
         var arguments = BindArguments(init, syntax.ArgList);
             

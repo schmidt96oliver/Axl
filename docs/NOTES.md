@@ -4,13 +4,18 @@
 
 # Now
 
+**Int with overflow intrinsics**
+  * `add.i32.wrapped` and `add.i32.ovf` side-by-side
+  * Mir gets two targets. + is lowered to
+    ```
+    _0, _1 = add.i32.ovf
+    panic_if _1 "Integer overflow"
+    ```
+  * Lower `Panic` to `panic_if true "..."`
+  * Lowers `Assert/Require` to `panic_if _cond "Assertion failed: PURE EXPR TEXT"`
+
 * Fix: If BaseLib has errors, tests fail with a mapping error
     * Have _one_ BaseLib test (no errors), have all others skip if so
-
-* named arguments hover/referenced symbol
-  * `SemanticModel.ReferencedSymbolForNamedArgument`
-  * remove test filter
-* named arguments in completion context (unfiltered is good for now)
 
 * Reorganize test corpus with AI
 
@@ -38,12 +43,6 @@
     * `div`, `mod` bind between + and *: `1 + 2*3 mod 4` <=> `1 + ((2*3) mod 4)`
     * Int -> Float conversion; Int widening
     * `1 / 2` on I32/I64 returns F32/F64
-
-**Int with overflow intrinsics**
-    * Accept, that intrinsics differ. have `add.i32.wrapped` and `add.i32.ovf` side-by-side
-    * Mir gets two targets. + is lowered to
-    ` _0, _1 = add.i32.ovf % % ; panic_if _1 "Integer overflow"`
-    * Options: `panic_if` instruction vs. `branch _1 bb_ovf bb_next`
 
 **Target-typed literals**
     * Interaction with generics?
