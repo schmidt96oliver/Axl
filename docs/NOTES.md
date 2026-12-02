@@ -5,12 +5,6 @@
 # Now
 
 **Int with overflow intrinsics**
-  * `add.i32.wrapped` and `add.i32.ovf` side-by-side
-  * Mir gets two targets. + is lowered to
-    ```
-    _0, _1 = add.i32.ovf
-    panic_if _1 "Integer overflow"
-    ```
   * Lower `Panic` to `panic_if true "..."`
   * Lowers `Assert/Require` to `panic_if _cond "Assertion failed: PURE EXPR TEXT"`
 
@@ -19,7 +13,24 @@
 
 * Reorganize test corpus with AI
 
------
+----- After
+Fib:     194814 (35%) instructions, 35422 (23%) calls, 0 allocations,    35421 (11%) used fuel
+For:     900010       instructions, 2 calls,           0 allocations,    600001 (100%) used fuel
+IntLoop: 600003 (28%) instructions, 1 (0%) calls,      0 allocations,    200000 (14%) used fuel
+MutList: 279177 (95%) instructions, 84014 (94%) calls, 11 allocations,   106033 (90%) used fuel
+String:  125003 (61%) instructions, 20001 (40%) calls, 5000 allocations, 25000 (29%) used fuel
+Structs: 180024 (36%) instructions, 20005 (14%) calls, 0 allocations,    60004 (20%) used fuel
+
+| Method | Program | Mean     | Error    | StdDev   | Gen0      | Gen1     | Allocated |
+|------- |-------- |---------:|---------:|---------:|----------:|---------:|----------:|
+| Run    | Fib     | 17.34 ms | 0.334 ms | 0.747 ms | 7187.5000 | 281.2500 |  57.56 MB |
+| Run    | ForLoop | 31.53 ms | 0.495 ms | 0.463 ms | 9437.5000 |        - |  75.53 MB |
+| Run    | IntLoop | 16.95 ms | 0.170 ms | 0.159 ms | 4781.2500 |        - |  38.15 MB |
+| Run    | MutList | 27.12 ms | 0.511 ms | 0.547 ms | 9843.7500 |  62.5000 |  78.71 MB |
+| Run    | Strings | 15.84 ms | 0.243 ms | 0.227 ms | 5656.2500 |  62.5000 |  45.17 MB |
+| Run    | Structs | 19.28 ms | 0.168 ms | 0.157 ms | 5406.2500 |        - |  43.34 MB |
+
+----- Before
 Fib:     564139 instructions,  152627 calls, 0 allocations,    312016 used fuel
 For:     900010 instructions,  2 calls,      0 allocations,    600001 used fuel
 IntLoop: 2200003 instructions, 600001 calls, 0 allocations,    1400000 used fuel

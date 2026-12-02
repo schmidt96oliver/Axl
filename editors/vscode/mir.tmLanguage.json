@@ -167,7 +167,7 @@
           }
         },
         {
-          "match": "\\b(intrinsic|vmcall)\\s+(\\w+)",
+          "match": "\\b(op|vmcall)\\s+(\\w+)",
           "captures": {
             "1": {
               "name": "keyword.other.mir"
@@ -197,7 +197,7 @@
           "name": "invalid.illegal.mir"
         },
         {
-          "match": "\\b(branch|return)\\b",
+          "match": "\\b(branch|return|panicif)\\b",
           "name": "keyword.control.mir"
         },
         {

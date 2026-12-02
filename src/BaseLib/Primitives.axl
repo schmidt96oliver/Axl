@@ -95,30 +95,14 @@ struct I32
     @_Intrinsic
     fun AddWrapped(right: I32): I32;
 
-    fun +(right: I32): I32
-    {
-        if (right > 0 && self > Max.SubWrapped(right) ||
-            right < 0 && self < Min.SubWrapped(right))
-        {
-            Panic("Integer overflow.");
-        }
-
-        return AddWrapped(right);
-    }
+    @_Intrinsic
+    fun +(right: I32): I32;
 
     @_Intrinsic
     fun SubWrapped(right: I32): I32;
 
-    fun -(right: I32): I32
-    {
-        if (right < 0 && self > Max.AddWrapped(right) ||
-            right > 0 && self < Min.AddWrapped(right))
-        {
-            Panic("Integer overflow.");
-        }
-
-        return SubWrapped(right);
-    }
+    @_Intrinsic
+    fun -(right: I32): I32;
 
     fun -(): I32
     {
@@ -130,17 +114,8 @@ struct I32
     @_Intrinsic
     fun MulWrapped(right: I32): I32;
 
-    fun *(right: I32): I32
-    {
-        if (self == -1 && right == Min || self == Min && right == -1)
-            Panic("Integer overflow.");    
-            
-        let wrappedResult = MulWrapped(right);
-        if (right != 0 && wrappedResult / right != self)
-            Panic("Integer overflow.");
-
-        return wrappedResult;
-    }
+    @_Intrinsic
+    fun *(right: I32): I32;
 
     @_Intrinsic
     fun _DivUnchecked(right: I32): I32;
@@ -188,30 +163,14 @@ struct I64
     @_Intrinsic
     fun AddWrapped(right: I64): I64;
 
-    fun +(right: I64): I64
-    {
-        if (right > 0_i64 && self > Max.SubWrapped(right) ||
-            right < 0_i64 && self < Min.SubWrapped(right))
-        {
-            Panic("Integer overflow.");
-        }
-
-        return AddWrapped(right);
-    }
+    @_Intrinsic
+    fun +(right: I64): I64;
 
     @_Intrinsic
     fun SubWrapped(right: I64): I64;
 
-    fun -(right: I64): I64
-    {
-        if (right < 0_i64 && self > Max.AddWrapped(right) ||
-            right > 0_i64 && self < Min.AddWrapped(right))
-        {
-            Panic("Integer overflow.");
-        }
-
-        return SubWrapped(right);
-    }
+    @_Intrinsic
+    fun -(right: I64): I64;
 
     fun -(): I64
     {
@@ -223,17 +182,8 @@ struct I64
     @_Intrinsic
     fun MulWrapped(right: I64): I64;
 
-    fun *(right: I64): I64
-    {
-        if (self == -1_i64 && right == Min || self == Min && right == -1_i64)
-            Panic("Integer overflow.");    
-            
-        let wrappedResult = MulWrapped(right);
-        if (right != 0_i64 && wrappedResult / right != self)
-            Panic("Integer overflow.");
-
-        return wrappedResult;
-    }
+    @_Intrinsic
+    fun *(right: I64): I64;
 
     @_Intrinsic
     fun _DivUnchecked(right: I64): I64;

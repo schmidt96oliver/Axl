@@ -57,7 +57,7 @@ public static class MirPrinter
         {
             Operand.Copy { Place: var place } => $"copy {place.Print(function)}",
             Operand.Ref { Place: var place } => $"ref {place.Print(function)}",
-            Operand.Const { Value: var constValue } => $"const { PrintConstValue(constValue) }",
+            Operand.Const { Value: var constValue } => $"{ PrintConstValue(constValue) }",
             Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
             
             Operand.Unreachable => "unreachable",
@@ -86,7 +86,7 @@ public static class MirPrinter
         }
         
         var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {PrintConstValue(f.Value)}");
-        return $"struct {structValue.Struct.FullName}({string.Join(", ", fields)})";
+        return $"const struct {structValue.Struct.FullName}({string.Join(", ", fields)})";
     }
 
     private static string PrintConstBuffer(ConstUnsafeMutBufferU8Value buffer) 
@@ -96,13 +96,22 @@ public static class MirPrinter
         => instruction switch
         {
             Instruction.Assign assign => $"{assign.Target.Print(function)} = {assign.Value.Print(function)}",
+            
             Instruction.Call call => $"{call.Target.Print(function)} = call {
                 call.Fun.FullInternalName}({ string.Join(", ", call.Arguments.Select(a => a.Print(function))) })",
-            Instruction.Operator intrinsic => $"{intrinsic.Target.Print(function)} = intrinsic {
+            
+            Instruction.Operator intrinsic => $"{intrinsic.Target.Print(function)} = op {
                 intrinsic.Kind}({string.Join(", ", intrinsic.Arguments.Select(a => a.Print(function)))})",
+            
+            Instruction.OperatorWithOverflow op => $"{op.ResultTarget.Print(function)}, {op.OverflowTarget.Print(function)} = op {
+                op.Kind}({op.Left.Print(function)}, {op.Right.Print(function)})",
+            
             Instruction.VmCall vmCall => $"{vmCall.Target.Print(function)} = vmcall {
                 vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(a => a.Print(function)))})",
+            
             Instruction.NewClass newClass => $"{newClass.Target.Print(function)} = newclass {newClass.Class.FullName}",
+            
+            Instruction.PanicIf panic => $"panicif {panic.Condition.Print(function)}, {panic.Message.Print(function)}",
         };
 
     private static string Print(this Terminator terminator, MutMirFunction function)

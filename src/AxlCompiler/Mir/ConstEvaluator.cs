@@ -96,12 +96,18 @@ public sealed class ConstEvaluator
     private Instruction ReplaceInstruction(Instruction original) => original switch
     {
         Instruction.Assign assign => new Instruction.Assign(assign.Target, ReplaceOperand(assign.Value), assign.Syntax),
-        Instruction.Call call => new Instruction.Call(call.Fun, call.Target, [.. call.Arguments.Select(ReplaceOperand)], call.Syntax),
+        Instruction.Call call => new Instruction.Call(call.Fun, call.Target, [.. call.Arguments.Select(ReplaceOperand)],
+            call.Syntax),
         Instruction.Operator op => new Instruction.Operator(op.Kind, op.Target,
             [.. op.Arguments.Select(ReplaceOperand)], op.Syntax),
         Instruction.VmCall vmCall => new Instruction.VmCall(vmCall.Kind, vmCall.Target,
             [.. vmCall.Arguments.Select(ReplaceOperand)], vmCall.Syntax),
         Instruction.NewClass => original,
+        Instruction.OperatorWithOverflow op => new Instruction.OperatorWithOverflow(op.Kind, op.ResultTarget,
+            op.OverflowTarget,
+            ReplaceOperand(op.Left), ReplaceOperand(op.Right), op.Syntax),
+        Instruction.PanicIf panic => new Instruction.PanicIf(ReplaceOperand(panic.Condition),
+            ReplaceOperand(panic.Message), panic.Syntax)
     };
 
     private Terminator ReplaceTerminator(Terminator original) => original switch

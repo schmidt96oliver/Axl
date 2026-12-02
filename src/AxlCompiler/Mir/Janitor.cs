@@ -79,7 +79,7 @@ public sealed class Janitor
     }
 
     private IEnumerable<Place.Local> GetUsedLocals(Instruction instruction)
-        => [..GetUsedLocals(instruction.Target), .. instruction.Operands.SelectMany(GetUsedLocals)];
+        => [.. instruction.Targets.SelectMany(GetUsedLocals), .. instruction.Operands.SelectMany(GetUsedLocals)];
 
     private IEnumerable<Place.Local> GetUsedLocals(Operand operand) => operand switch
     {

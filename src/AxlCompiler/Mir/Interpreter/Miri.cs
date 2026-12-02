@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using AxlCompiler.Binding;
 using AxlCompiler.Symbols;
@@ -329,63 +330,91 @@ public sealed class Miri
         }
     }
 
-    private void RunInstruction(Instruction instruction, Frame frame)
+    private Void RunInstruction(Instruction instruction, Frame frame) => instruction switch
     {
-        switch (instruction)
-        {
-            case Instruction.Assign assign:
-            {
-                var value = EvaluateOperand(assign.Value, frame);
-                Store(assign.Target, frame, value);
-                break;
-            }
-            
-            case Instruction.Call call:
-            {
-                UseFuel();
-                
-                var mirFun = _program.GetMirFunction(call.Fun);
-                var value = Call(mirFun,
-                [
-                    .. call.Arguments.Select(a => EvaluateOperand(a, frame))
-                ]);
-                Store(call.Target, frame, value);
-                break;
-            }
-            
-            case Instruction.Operator intrinsic:
-            {
-                var arg0 = EvaluateOperand(intrinsic.Arguments[0], frame);
-                var arg1 = intrinsic.Arguments.Length > 1 ? EvaluateOperand(intrinsic.Arguments[1], frame) : null;
-                
-                var value = EvaluateOperator(intrinsic.Kind, arg0, arg1);
-                Store(intrinsic.Target, frame, value);
-                break;
-            }
-            
-            case Instruction.NewClass newClass:
-            {
-                _context.Benchmark?.AddAllocation();
-                var value = new ClassValue(newClass.Class);
-                Store(newClass.Target, frame, value);
-                break;
-            }
-            
-            case Instruction.VmCall vmCall:
-            {
-                var value = EvaluateVmCall(vmCall.Kind,
-                [
-                    .. vmCall.Arguments.Select(a => EvaluateOperand(a, frame))
-                ]);
-                Store(vmCall.Target, frame, value);
-                break;
-            }
-            
-            default:
-                throw new ArgumentOutOfRangeException(nameof(instruction));
-        }
+        Instruction.Assign assign => RunAssign(frame, assign),
+        Instruction.Call call => RunCall(frame, call),
+        Instruction.Operator op => RunOperator(frame, op),
+        Instruction.OperatorWithOverflow op => RunOperatorWithOverflow(frame, op),
+        Instruction.NewClass newClass => RunNewClass(frame, newClass),
+        Instruction.VmCall vmCall => RunVmCall(frame, vmCall),
+        Instruction.PanicIf panic => RunPanicIf(frame, panic),
+    };
+
+    private Void RunVmCall(Frame frame, Instruction.VmCall vmCall)
+    {
+        var value = EvaluateVmCall(vmCall.Kind,
+        [
+            .. vmCall.Arguments.Select(a => EvaluateOperand(a, frame))
+        ]);
+        Store(vmCall.Target, frame, value);
+        return new Void();
     }
 
+    private Void RunPanicIf(Frame frame, Instruction.PanicIf panic)
+    {
+        var condition = (bool)EvaluateOperand(panic.Condition, frame);
+        if (condition)
+        {
+            var message = (StructValue)EvaluateOperand(panic.Message, frame);
+            var axlBuffer = ((BufferValue)message.Fields.Values.First()).ReadOnly;
+            var utf8Bytes = CastToByteArray(axlBuffer);
+            throw new PanicException(Encoding.UTF8.GetString(utf8Bytes));
+        }
+
+        return new Void();
+    }
+    
+    private Void RunNewClass(Frame frame, Instruction.NewClass newClass)
+    {
+        _context.Benchmark?.AddAllocation();
+        var value = new ClassValue(newClass.Class);
+        Store(newClass.Target, frame, value);
+        return new Void();
+    }
+
+    private Void RunOperator(Frame frame, Instruction.Operator op)
+    {
+        var arg0 = EvaluateOperand(op.Arguments[0], frame);
+        var arg1 = op.Arguments.Length > 1 ? EvaluateOperand(op.Arguments[1], frame) : null;
+                
+        var value = EvaluateOperator(op.Kind, arg0, arg1);
+        Store(op.Target, frame, value);
+        return new Void();
+    }
+
+    private Void RunOperatorWithOverflow(Frame frame, Instruction.OperatorWithOverflow op)
+    {
+        var left = EvaluateOperand(op.Left, frame);
+        var right = EvaluateOperand(op.Right, frame);
+
+        var (result, ovf) = EvaluateOperatorWithOverflow(op.Kind, left, right);
+        Store(op.ResultTarget, frame, result);
+        Store(op.OverflowTarget, frame, ovf);
+        return new Void();
+    }
+    
+    private Void RunCall(Frame frame, Instruction.Call call)
+    {
+        UseFuel();
+                
+        var mirFun = _program.GetMirFunction(call.Fun);
+        var value = Call(mirFun,
+        [
+            .. call.Arguments.Select(a => EvaluateOperand(a, frame))
+        ]);
+        Store(call.Target, frame, value);
+        return new Void();
+    }
+
+    private Void RunAssign(Frame frame, Instruction.Assign assign)
+    {
+        var value = EvaluateOperand(assign.Value, frame);
+        Store(assign.Target, frame, value);
+        return new Void();
+    }
+
+    
     private object EvaluateOperand(Operand operand, Frame frame) => operand switch
     {
         Operand.Const @const => ToMiriValue(@const.Value),
@@ -400,39 +429,77 @@ public sealed class Miri
         OperatorKind.WidenU8ToI32 => (int)(byte)arg0,
         OperatorKind.TruncateI32ToU8 => (byte)((int)arg0 & 0xFF),
         
-        OperatorKind.AddWrappedI32 => (int)arg0 + (int)arg1!,
-        OperatorKind.SubWrappedI32 => (int)arg0 - (int)arg1!,
-        OperatorKind.DivUncheckedI32 => (int)arg0 / (int)arg1!,
-        OperatorKind.MulWrappedI32 => (int)arg0 * (int)arg1!,
+        OperatorKind.AddI32Wrap => unchecked((int)arg0 + (int)arg1!),
+        OperatorKind.SubI32Wrap => unchecked((int)arg0 - (int)arg1!),
+        OperatorKind.DivI32Uck => (int)arg0 / (int)arg1!,
+        OperatorKind.MulI32Wrap => unchecked((int)arg0 * (int)arg1!),
         OperatorKind.EqualsI32 => (int)arg0 == (int)arg1!,
         OperatorKind.LessThanI32 => (int)arg0 < (int)arg1!,
 
-        OperatorKind.AddWrappedI64 => (long)arg0 + (long)arg1!,
-        OperatorKind.SubWrappedI64 => (long)arg0 - (long)arg1!,
-        OperatorKind.DivUncheckedI64 => (long)arg0 / (long)arg1!,
-        OperatorKind.MulWrappedI64 => (long)arg0 * (long)arg1!,
+        OperatorKind.AddI64Wrap => unchecked((long)arg0 + (long)arg1!),
+        OperatorKind.SubI64Wrap => unchecked((long)arg0 - (long)arg1!),
+        OperatorKind.DivI64Uck => (long)arg0 / (long)arg1!,
+        OperatorKind.MulI64Wrap => unchecked((long)arg0 * (long)arg1!),
         OperatorKind.EqualsI64 => (long)arg0 == (long)arg1!,
         OperatorKind.LessThanI64 => (long)arg0 < (long)arg1!,
 
         OperatorKind.NegF32 => -(float)arg0,
         OperatorKind.AddF32 => (float)arg0 + (float)arg1!,
-        OperatorKind.SubtractF32 => (float)arg0 - (float)arg1!,
-        OperatorKind.DivideF32 => (float)arg0 / (float)arg1!,
-        OperatorKind.MultiplyF32 => (float)arg0 * (float)arg1!,
+        OperatorKind.SubF32 => (float)arg0 - (float)arg1!,
+        OperatorKind.DivF32 => (float)arg0 / (float)arg1!,
+        OperatorKind.MulF32 => (float)arg0 * (float)arg1!,
         OperatorKind.EqualsF32 => (float)arg0 == (float)arg1!,
         OperatorKind.LessThanF32 => (float)arg0 < (float)arg1!,
 
         OperatorKind.NegF64 => -(double)arg0,
         OperatorKind.AddF64 => (double)arg0 + (double)arg1!,
-        OperatorKind.SubtractF64 => (double)arg0 - (double)arg1!,
-        OperatorKind.DivideF64 => (double)arg0 / (double)arg1!,
-        OperatorKind.MultiplyF64 => (double)arg0 * (double)arg1!,
+        OperatorKind.SubF64 => (double)arg0 - (double)arg1!,
+        OperatorKind.DivF64 => (double)arg0 / (double)arg1!,
+        OperatorKind.MulF64 => (double)arg0 * (double)arg1!,
         OperatorKind.EqualsF64 => (double)arg0 == (double)arg1!,
         OperatorKind.LessThanF64 => (double)arg0 < (double)arg1!,
 
         OperatorKind.NotBool => !(bool)arg0,
         OperatorKind.EqualsBool => (bool)arg0 == (bool)arg1!,
     };
+
+    private static (object WrappedResult, bool IsOverflow) EvaluateOperatorWithOverflow(OperatorWithOverflowKind opKind, 
+        object arg0, object arg1)
+    {
+        return opKind switch
+        {
+            OperatorWithOverflowKind.AddI32Ovf => (ValueTuple<object, bool>)CheckedAdd((int)arg0, (int)arg1),
+            OperatorWithOverflowKind.AddI64Ovf => CheckedAdd((long)arg0, (long)arg1),
+            
+            OperatorWithOverflowKind.SubI32Ovf => CheckedSub((int)arg0, (int)arg1),
+            OperatorWithOverflowKind.SubI64Ovf => CheckedSub((long)arg0, (long)arg1),
+            
+            OperatorWithOverflowKind.MulI32Ovf => CheckedMulInt((int)arg0, (int)arg1),
+            OperatorWithOverflowKind.MulI64Ovf => CheckedMulLong((long)arg0, (long)arg1),
+        };
+        
+        (T, bool) CheckedAdd<T>(T a, T b) where T : IBinaryInteger<T>, ISignedNumber<T>
+        {
+            var r = unchecked(a + b);
+            return (r, T.IsNegative((a ^ r) & (b ^ r)));
+        }
+        (T, bool) CheckedSub<T>(T a, T b) where T : IBinaryInteger<T>, ISignedNumber<T>
+        {
+            var r = unchecked(a - b);
+            return (r, T.IsNegative((a ^ b) & (a ^ r)));
+        }
+        (int, bool) CheckedMulInt(int a, int b)
+        {
+            var r = (long)a * b;
+            var wrapped = (int)r;
+            return (wrapped, r != wrapped);
+        }
+        (long, bool) CheckedMulLong(long a, long b)
+        {
+            var hi = Math.BigMul(a, b, out var lo);
+            return (lo, hi != (lo >> 63));
+        }
+    }
     
     private object EvaluateVmCall(VmCallKind vmCallKind, ImmutableArray<object> args)
     {

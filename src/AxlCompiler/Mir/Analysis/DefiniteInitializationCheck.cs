@@ -87,16 +87,24 @@ public sealed class DefiniteInitializationCheck
 
     private ulong AssignedOn(Instruction instruction)
     {
-        var target = instruction.Target;
-        
+        var assigned = 0uL;
+
+        foreach (var target in instruction.Targets)
+            assigned |= AssignedOn(target);
+
+        return assigned;
+    }
+
+    private ulong AssignedOn(Place target)
+    {
         // Assignment to a mut self assigns all fields.
         if (target is Place.Deref { Reference: Place.Local derefLocal } && derefLocal.Id == _fun.Parameters[0].Id)
             return _allFields;
-        
+
         if (target is Place.Field { Receiver: var receiver, FieldSymbol: var field } && IsSelfReference(receiver))
             return 1uL << _fields.IndexOf(field);
 
-        return 0;
+        return 0uL;
     }
 
     private (ulong Field, SyntaxNode? Syntax) ReferencedFieldOn(Place place)
@@ -137,11 +145,14 @@ public sealed class DefiniteInitializationCheck
 
             // If the target assigns, a reference is of course valid. Otherwise,
             // it must be checked too.
-            var targetAssigned = AssignedOn(instruction);
-            if (targetAssigned == 0)
-                CheckReferencedField(instruction.Target, assignedFields);
-            else
-                assignedFields |= targetAssigned;
+            foreach (var target in instruction.Targets)
+            {
+                var targetAssigned = AssignedOn(target);
+                if (targetAssigned == 0)
+                    CheckReferencedField(target, assignedFields);
+                else
+                    assignedFields |= targetAssigned;
+            }
         }
 
         if (block.Terminator is not null)

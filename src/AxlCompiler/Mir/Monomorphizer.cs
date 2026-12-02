@@ -147,6 +147,14 @@ public class Monomorphizer
                 InstantiatePlace(originalOperator.Target, instantiatedMirFun, map),
                 [.. originalOperator.Arguments.Select(arg => InstantiateOperand(arg, instantiatedMirFun, map))],
                 originalOperator.Syntax),
+            
+            Instruction.OperatorWithOverflow originalOp => new Instruction.OperatorWithOverflow(
+                originalOp.Kind,
+                InstantiatePlace(originalOp.ResultTarget, instantiatedMirFun, map),
+                InstantiatePlace(originalOp.OverflowTarget, instantiatedMirFun, map),
+                InstantiateOperand(originalOp.Left, instantiatedMirFun, map),
+                InstantiateOperand(originalOp.Right, instantiatedMirFun, map),
+                originalOp.Syntax),
 
             Instruction.Call originalCall => InstantiateCall(originalCall, instantiatedMirFun, map),
 
@@ -160,6 +168,11 @@ public class Monomorphizer
                 InstantiatePlace(originalVmCall.Target, instantiatedMirFun, map),
                 [.. originalVmCall.Arguments.Select(arg => InstantiateOperand(arg, instantiatedMirFun, map))],
                 originalVmCall.Syntax),
+            
+            Instruction.PanicIf originalPanic => new Instruction.PanicIf(
+                InstantiateOperand(originalPanic.Condition, instantiatedMirFun, map),
+                InstantiateOperand(originalPanic.Message, instantiatedMirFun, map),
+                originalPanic.Syntax),
         };
 
     private Instruction.Call InstantiateCall(Instruction.Call original, MutMirFunction instantiatedMirFun, TypeMap map)

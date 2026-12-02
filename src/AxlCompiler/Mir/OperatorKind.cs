@@ -7,39 +7,48 @@ public enum OperatorKind
     WidenU8ToI32,
     TruncateI32ToU8,
     
-    AddWrappedI32,
-    SubWrappedI32,
-    DivUncheckedI32,
-    MulWrappedI32,
+    AddI32Wrap,
+    SubI32Wrap,
+    DivI32Uck,
+    MulI32Wrap,
     EqualsI32,
     LessThanI32,
 
-    AddWrappedI64,
-    SubWrappedI64,
-    DivUncheckedI64,
-    MulWrappedI64,
+    AddI64Wrap,
+    SubI64Wrap,
+    DivI64Uck,
+    MulI64Wrap,
     EqualsI64,
     LessThanI64,
 
     NegF32,
     AddF32,
-    SubtractF32,
-    DivideF32,
-    MultiplyF32,
+    SubF32,
+    DivF32,
+    MulF32,
     EqualsF32,
     LessThanF32,
 
     NegF64,
     AddF64,
-    SubtractF64,
-    DivideF64,
-    MultiplyF64,
+    SubF64,
+    DivF64,
+    MulF64,
     EqualsF64,
     LessThanF64,
 
     NotBool,
     EqualsBool,
-    
+}
+
+public enum OperatorWithOverflowKind
+{
+    AddI32Ovf,
+    SubI32Ovf,
+    MulI32Ovf,
+    AddI64Ovf,
+    SubI64Ovf,
+    MulI64Ovf,
 }
 
 public static class OperatorKindExtensions
@@ -51,39 +60,58 @@ public static class OperatorKindExtensions
             Intrinsic.WidenU8ToI32 => OperatorKind.WidenU8ToI32,
             Intrinsic.TruncateI32ToU8 => OperatorKind.TruncateI32ToU8,
             
-            Intrinsic.AddWrappedI32 => OperatorKind.AddWrappedI32,
-            Intrinsic.SubWrappedI32 => OperatorKind.SubWrappedI32,
-            Intrinsic.DivUncheckedI32 => OperatorKind.DivUncheckedI32,
-            Intrinsic.MulWrappedI32 => OperatorKind.MulWrappedI32,
+            // Operators with overflow must be special cased by lowering.
+            
+            Intrinsic.AddI32Wrap => OperatorKind.AddI32Wrap,
+            Intrinsic.SubI32Wrap => OperatorKind.SubI32Wrap,
+            Intrinsic.DivI32Uck => OperatorKind.DivI32Uck,
+            Intrinsic.MulI32Wrap => OperatorKind.MulI32Wrap,
             Intrinsic.EqualsI32 => OperatorKind.EqualsI32,
             Intrinsic.LessThanI32 => OperatorKind.LessThanI32,
 
-            Intrinsic.AddWrappedI64 => OperatorKind.AddWrappedI64,
-            Intrinsic.SubWrappedI64 => OperatorKind.SubWrappedI64,
-            Intrinsic.DivUncheckedI64 => OperatorKind.DivUncheckedI64,
-            Intrinsic.MulWrappedI64 => OperatorKind.MulWrappedI64,
+            Intrinsic.AddI64Wrap => OperatorKind.AddI64Wrap,
+            Intrinsic.SubI64Wrap => OperatorKind.SubI64Wrap,
+            Intrinsic.DivI64Uck => OperatorKind.DivI64Uck,
+            Intrinsic.MulI64Wrap => OperatorKind.MulI64Wrap,
             Intrinsic.EqualsI64 => OperatorKind.EqualsI64,
             Intrinsic.LessThanI64 => OperatorKind.LessThanI64,
 
             Intrinsic.NegF32 => OperatorKind.NegF32,
             Intrinsic.AddF32 => OperatorKind.AddF32,
-            Intrinsic.SubF32 => OperatorKind.SubtractF32,
-            Intrinsic.DivF32 => OperatorKind.DivideF32,
-            Intrinsic.MulF32 => OperatorKind.MultiplyF32,
+            Intrinsic.SubF32 => OperatorKind.SubF32,
+            Intrinsic.DivF32 => OperatorKind.DivF32,
+            Intrinsic.MulF32 => OperatorKind.MulF32,
             Intrinsic.EqualsF32 => OperatorKind.EqualsF32,
             Intrinsic.LessThanF32 => OperatorKind.LessThanF32,
 
             Intrinsic.NegF64 => OperatorKind.NegF64,
             Intrinsic.AddF64 => OperatorKind.AddF64,
-            Intrinsic.SubF64 => OperatorKind.SubtractF64,
-            Intrinsic.DivF64 => OperatorKind.DivideF64,
-            Intrinsic.MulF64 => OperatorKind.MultiplyF64,
+            Intrinsic.SubF64 => OperatorKind.SubF64,
+            Intrinsic.DivF64 => OperatorKind.DivF64,
+            Intrinsic.MulF64 => OperatorKind.MulF64,
             Intrinsic.EqualsF64 => OperatorKind.EqualsF64,
             Intrinsic.LessThanF64 => OperatorKind.LessThanF64,
 
             Intrinsic.NotBool => OperatorKind.NotBool,
             Intrinsic.EqualsBool => OperatorKind.EqualsBool,
             
+            _ => null,
+        };
+    }
+}
+
+public static class OperatorWithOverflowKindExtensions
+{
+    extension(OperatorWithOverflowKind _)
+    {
+        public static OperatorWithOverflowKind? TryFrom(Intrinsic intrinsic) => intrinsic switch
+        {
+            Intrinsic.AddI32Ovf => OperatorWithOverflowKind.AddI32Ovf,
+            Intrinsic.SubI32Ovf => OperatorWithOverflowKind.SubI32Ovf,
+            Intrinsic.MulI32Ovf => OperatorWithOverflowKind.MulI32Ovf,
+            Intrinsic.AddI64Ovf => OperatorWithOverflowKind.AddI64Ovf,
+            Intrinsic.SubI64Ovf => OperatorWithOverflowKind.SubI64Ovf,
+            Intrinsic.MulI64Ovf => OperatorWithOverflowKind.MulI64Ovf,
             _ => null,
         };
     }

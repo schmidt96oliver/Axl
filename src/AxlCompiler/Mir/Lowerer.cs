@@ -220,7 +220,7 @@ public class Lowerer
 
         // --- Iterator
         Enter(iteratorBlock);
-        Emit(new Instruction.Operator(OperatorKind.AddWrappedI32, Target: new Place.Local(varDef),
+        Emit(new Instruction.Operator(OperatorKind.AddI32Wrap, Target: new Place.Local(varDef),
             [new Operand.Copy(varDef), new Operand.Const(1, _baseLibrary.I32)]));
         Terminate(new Terminator.Goto(conditionBlock));
 
@@ -446,6 +446,21 @@ public class Lowerer
                 Emit(new Instruction.Operator(opKind, target, arguments, syntax));
             else if (VmCallKind.TryFrom(intrinsic) is { } vmCallKind)
                 Emit(new Instruction.VmCall(vmCallKind, target, arguments, syntax));
+            else if (OperatorWithOverflowKind.TryFrom(intrinsic) is { } opKindWithOverflowKind)
+            {
+                Debug.Assert(arguments.Length == 2);
+                
+                var ovfTarget = MakeTempPlace(Bool);
+                Emit(new Instruction.OperatorWithOverflow(opKindWithOverflowKind,
+                    ResultTarget: target,
+                    OverflowTarget: ovfTarget,
+                    Left: arguments[0], 
+                    Right: arguments[1], syntax));
+                Emit(new Instruction.PanicIf(
+                    Condition: new Operand.Copy(ovfTarget),
+                    Message: new Operand.Const(_baseLibrary.StringInfo!.MakeConst("Integer overflow."), _baseLibrary.String),
+                    syntax));
+            }
             else
                 throw new UnreachableException($"Unknown intrinsic {intrinsic}");
         }

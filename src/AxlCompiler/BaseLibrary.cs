@@ -1,5 +1,7 @@
 ﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.Text;
+using AxlCompiler.Binding;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 
@@ -28,7 +30,19 @@ public enum KnownName
 /// </summary>
 public sealed record RangeTypeInfo(TypeSymbol Type, FunSymbol StartAndEndInit, FieldSymbol Start, FieldSymbol End);
 
-public sealed record StringTypeInfo(TypeSymbol Type, FieldSymbol Utf8Field);
+public sealed record StringTypeInfo(TypeSymbol Type, FieldSymbol Utf8Field)
+{
+    public ConstStructValue MakeConst(string text)
+    {
+        var utf8Bytes = Encoding.UTF8.GetBytes(text);
+        return new ConstStructValue(Type,
+            new Dictionary<FieldSymbol, ConstValue>
+                {
+                    [Utf8Field] = new ConstUnsafeMutBufferU8Value(utf8Bytes),
+                }
+                .ToFrozenDictionary());
+    }
+}
 
 public sealed class BaseLibrary(Compilation compilation)
 {
@@ -72,17 +86,23 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.U8.ToI32"] = Intrinsic.WidenU8ToI32,
         ["Base.U8.TruncateFromI32"] = Intrinsic.TruncateI32ToU8,
 
-        ["Base.I32.AddWrapped"] = Intrinsic.AddWrappedI32,
-        ["Base.I32.SubWrapped"] = Intrinsic.SubWrappedI32,
-        ["Base.I32.MulWrapped"] = Intrinsic.MulWrappedI32,
-        ["Base.I32._DivUnchecked"] = Intrinsic.DivUncheckedI32,
+        ["Base.I32.+"] = Intrinsic.AddI32Ovf,
+        ["Base.I32.-"] = Intrinsic.SubI32Ovf,
+        ["Base.I32.*"] = Intrinsic.MulI32Ovf,
+        ["Base.I32.AddWrapped"] = Intrinsic.AddI32Wrap,
+        ["Base.I32.SubWrapped"] = Intrinsic.SubI32Wrap,
+        ["Base.I32.MulWrapped"] = Intrinsic.MulI32Wrap,
+        ["Base.I32._DivUnchecked"] = Intrinsic.DivI32Uck,
         ["Base.I32.<"] = Intrinsic.LessThanI32,
         ["Base.I32.=="] = Intrinsic.EqualsI32,
 
-        ["Base.I64.AddWrapped"] = Intrinsic.AddWrappedI64,
-        ["Base.I64.SubWrapped"] = Intrinsic.SubWrappedI64,
-        ["Base.I64.MulWrapped"] = Intrinsic.MulWrappedI64,
-        ["Base.I64._DivUnchecked"] = Intrinsic.DivUncheckedI64,
+        ["Base.I64.+"] = Intrinsic.AddI64Ovf,
+        ["Base.I64.-"] = Intrinsic.SubI64Ovf,
+        ["Base.I64.*"] = Intrinsic.MulI64Ovf,
+        ["Base.I64.AddWrapped"] = Intrinsic.AddI64Wrap,
+        ["Base.I64.SubWrapped"] = Intrinsic.SubI64Wrap,
+        ["Base.I64.MulWrapped"] = Intrinsic.MulI64Wrap,
+        ["Base.I64._DivUnchecked"] = Intrinsic.DivI64Uck,
         ["Base.I64.<"] = Intrinsic.LessThanI64,
         ["Base.I64.=="] = Intrinsic.EqualsI64,
 

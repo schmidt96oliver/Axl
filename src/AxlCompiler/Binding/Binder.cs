@@ -1,9 +1,7 @@
-﻿using System.Collections.Frozen;
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
-using System.Text;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Diagnostics;
@@ -1269,16 +1267,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (Scope.Compilation.BaseLibrary.StringInfo is not { } stringInfo)
             return new BoundError(ErrorType, syntax);
 
-        var utf8Bytes = Encoding.UTF8.GetBytes(text);
-        var stringConst = new ConstStructValue(
-            stringInfo.Type,
-            new Dictionary<FieldSymbol, ConstValue>
-                {
-                    [stringInfo.Utf8Field] = new ConstUnsafeMutBufferU8Value(utf8Bytes),
-                }
-                .ToFrozenDictionary());
-
-        return new BoundConstLiteral(stringConst, stringInfo.Type, syntax);
+        return new BoundConstLiteral(stringInfo.MakeConst(text), stringInfo.Type, syntax);
     }
 
     #endregion
