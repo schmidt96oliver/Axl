@@ -21,7 +21,7 @@ class MutList[T]
     fun _EnsureCapacity(capacity: I32)
     {
         let currentCapacity = _Vm.BufferLength(_buffer);
-        if (currentCapacity <= capacity) return;
+        if (currentCapacity >= capacity) return;
         
         var newCapacity = currentCapacity * 2;
         while (newCapacity < capacity)
