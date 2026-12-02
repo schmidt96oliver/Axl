@@ -3,9 +3,8 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundArgument(NameRefSyntax? nameSyntax, BoundValue value, ParameterSymbol? parameter, bool isMut, ArgSyntax? syntax)
+public sealed class BoundArgument(BoundValue value, ParameterSymbol? parameter, bool isMut, ArgSyntax? syntax)
 {
-    public NameRefSyntax? NameSyntax => nameSyntax;
     public BoundValue Value { get; } = value;
     public bool IsMut { get; } = isMut;
     
@@ -19,5 +18,5 @@ public sealed class BoundArgument(NameRefSyntax? nameSyntax, BoundValue value, P
     public ArgSyntax? Syntax { get; } = syntax;
 
     public BoundArgument Substitute(TypeMap map) 
-        => new(NameSyntax, Value, Parameter?.Substitute(map), IsMut, Syntax);
+        => new(Value, Parameter?.Substitute(map), IsMut, Syntax);
 }

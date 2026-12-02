@@ -53,9 +53,6 @@ public partial class SemanticModelTests
             var compilation = Compilation.From(TestFile.From(SourceText.LoadFile(path))).WithBaseLibrary();
             var nameRefs = compilation.SyntaxTrees
                 .SelectMany(tree => tree.FileSyntax.Traverse().OfType<NameRefSyntax>())
-                
-                // Exclude argument names for now
-                .Where(nameRef => nameRef.Parent is not ArgSyntax argSyntax || nameRef != argSyntax.Name)
                 .ToList();
 
             var wrongSymbols = nameRefs
@@ -126,6 +123,63 @@ public partial class SemanticModelTests
                                                """);
         }
 
+        // --- Named arguments
+
+        [Fact]
+        public void NamedArgument_Fun()
+            => InlineSnapshot.Validate(Info("""
+                                       fun Test(a: I32, b: I32, c: I32) { }
+                                       Test(|a = 2, |c = 1, |b = 2);
+                                       """), """
+                'a' Resolved: parameter a: Base.I32
+                'c' Resolved: parameter c: Base.I32
+                'b' Resolved: parameter b: Base.I32
+                """);
+        [Fact]
+        public void NamedArgument_ErrorFun()
+            => InlineSnapshot.Validate(Info("""
+                                       fun Test(a: I32, b: I32, c: I32) { }
+                                       Test(|a = 2, no|pe = 1, |b = 2);
+                                       Test(|a = 2, |a = 2, |c = 3);
+                                       """), """
+                'a' Resolved: parameter a: Base.I32
+                'nope' Unresolved:
+
+                'b' Resolved: parameter b: Base.I32
+                'a' Unresolved:
+
+                'a' Unresolved:
+
+                'c' Resolved: parameter c: Base.I32
+                """);
+        [Fact]
+        public void NamedArgument_ExplicitInit()
+            => InlineSnapshot.Validate(Info("""
+                                       struct Test { 
+                                            Field1: I32; Field2: I32; Field3: I32;
+                                            init(field1: I32, field2: I32, field3: I32) { }
+                                       }
+                                       let t = Test(f|ield1 = 2, |field2 = 1, fiel|d3 = 2);
+                                       """), """
+                'field1' Resolved: parameter field1: Base.I32
+                'field2' Resolved: parameter field2: Base.I32
+                'field3' Resolved: parameter field3: Base.I32
+                """);
+        [Fact]
+        public void NamedArgument_SyntheticInit()
+            // Should map to the _fields_ here
+            => InlineSnapshot.Validate(Info("""
+                                       struct Test { 
+                                            Field1: I32; Field2: I32; Field3: I32;
+                                            init;
+                                       }
+                                       let t = Test(F|ield1 = 2, |Field2 = 1, Fiel|d3 = 2);
+                                       """), """
+                'Field1' Resolved: field Test.Field1: Base.I32
+                'Field2' Resolved: field Test.Field2: Base.I32
+                'Field3' Resolved: field Test.Field3: Base.I32
+                """);
+        
         // --- Types and namespaces
 
         [Fact]

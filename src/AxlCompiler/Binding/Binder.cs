@@ -1427,8 +1427,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundError(ErrorType, syntax);
 
         return new BoundTypeInit(range.Type, range.StartAndEndInit, [
-            new BoundArgument(null, left, range.StartAndEndInit.Parameters[0], false, null),
-            new BoundArgument(null, right, range.StartAndEndInit.Parameters[1], false, null),
+            new BoundArgument(left, range.StartAndEndInit.Parameters[0], false, null),
+            new BoundArgument(right, range.StartAndEndInit.Parameters[1], false, null),
         ], syntax);
     }
 
@@ -2000,10 +2000,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (syntax.MutKw is not null)
         {
             var value = BindValue(syntax.Expr, ValueUsage.PassAsMut);
-            return new BoundArgument(syntax.Name, value, parameter, true, syntax);
+            return new BoundArgument(value, parameter, true, syntax);
         }
 
-        return new BoundArgument(syntax.Name, BindValue(syntax.Expr, ValueUsage.Read), parameter, false, syntax);
+        return new BoundArgument(BindValue(syntax.Expr, ValueUsage.Read), parameter, false, syntax);
     }
 
     private bool CheckArguments(ImmutableArray<BoundArgument> arguments)
@@ -2040,7 +2040,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundCallError([fun], BindArguments(null, syntax.ArgList), ErrorType, syntax);
 
         var receiverArgument = receiver is not null
-            ? new BoundArgument(null, receiver, fun.SelfParameter!, fun.SelfParameter!.IsMut, null)
+            ? new BoundArgument(receiver, fun.SelfParameter!, fun.SelfParameter!.IsMut, null)
             : null;
 
         var arguments = BindArguments(fun, syntax.ArgList);
@@ -2213,8 +2213,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return null;
 
         return new BoundCall(fun,
-            new BoundArgument(null, receiver, fun.SelfParameter, false, null),
-            [.. arguments.Select((v, i) => new BoundArgument(null, v, fun.Parameters[i], false, null))],
+            new BoundArgument(receiver, fun.SelfParameter, false, null),
+            [.. arguments.Select((v, i) => new BoundArgument(v, fun.Parameters[i], false, null))],
             syntax);
     }
 

@@ -170,8 +170,27 @@ public sealed class SemanticModel(Compilation compilation)
         var callSyntax = (CallExprSyntax)syntax.Parent.Parent;
         Debug.Assert(callSyntax.ArgList == syntax.Parent);
 
-        //TODO: Implement named argument referenced symbols
-        return null;
+        var arguments = BoundNodeFor(callSyntax) switch
+        {
+            BoundCall call => call.Arguments,
+            BoundTypeInit typeInit => typeInit.Arguments,
+            BoundCallError error => error.Arguments,
+            _ => []
+        };
+
+        var parameter = arguments.FirstOrDefault(a => a.Syntax == syntax)?.Parameter;
+        if (parameter is null)
+            return new SymbolReference.Unresolved([], syntax.Location);
+        
+        // Generated init funs should give the field, not the parameter
+        if (parameter.Owner is { Definition: SyntheticInitFunDefinition, Owner: TypeSymbol type })
+        {
+            var field = type.DeclaredMembers.FirstOrDefault(m => m.Name == parameter.Name);
+            if (field is null) return null;     // Not finding anything is an error.
+            return new SymbolReference.Resolved(field, syntax.Location);
+        }
+
+        return new SymbolReference.Resolved(parameter, syntax.Location);
     }
 
     internal Symbol? TryDeclaredSymbolFor(Token token)
