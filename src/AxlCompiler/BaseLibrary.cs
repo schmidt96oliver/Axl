@@ -64,7 +64,10 @@ public sealed class BaseLibrary(Compilation compilation)
     public static readonly FrozenDictionary<string, Intrinsic> KnownIntrinsics = new Dictionary<string, Intrinsic>
     {
         // --- Vm calls
-        ["Base._Vm.Panic"] = Intrinsic.Panic,
+        ["Base.Panic"] = Intrinsic.Panic,
+        ["Base.Assert"] = Intrinsic.Assert,
+        ["Base.Require"] = Intrinsic.Require,
+        
         ["Base._Vm.BufferNew[T]"] = Intrinsic.BufferNew,
         ["Base._Vm.BufferAt[T]"] = Intrinsic.BufferAt,
         ["Base._Vm.BufferLength[T]"] = Intrinsic.BufferLength,

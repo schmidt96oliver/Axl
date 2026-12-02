@@ -111,7 +111,6 @@ public sealed partial class SemanticModelTests
                 Panic (fun Base.Panic(message: Base.String))
                 Panic (fun Base.Panic())
                 Require (fun Base.Require(condition: Base.Bool))
-                Assert (fun Base.Assert(condition: Base.Bool, message: Base.String))
                 Assert (fun Base.Assert(condition: Base.Bool))
                 Unreachable (fun Base.Unreachable())
                 Never (struct Base.Never)

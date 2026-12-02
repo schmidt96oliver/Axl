@@ -1,0 +1,7 @@
+//@build
+
+// These threw during lowering, because it asserted that the argument
+// has the correct type :D.
+
+Assert(nope);       //~error UndefinedName
+Require(nope);      //~error UndefinedName

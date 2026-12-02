@@ -9,8 +9,6 @@ public enum VmCallKind
     F32ToUtf8,
     F64ToUtf8,
 
-    Panic,
-
     BufferNew,
     BufferAt,
     BufferLength,
@@ -31,8 +29,6 @@ public static class VmCallExtensions
             Intrinsic.F32ToUtf8 => VmCallKind.F32ToUtf8,
             Intrinsic.F64ToUtf8 => VmCallKind.F64ToUtf8,
 
-            Intrinsic.Panic => VmCallKind.Panic,
-            
             Intrinsic.BufferNew => VmCallKind.BufferNew,
             Intrinsic.BufferAt => VmCallKind.BufferAt,
             Intrinsic.BufferLength => VmCallKind.BufferLength,

@@ -4,7 +4,9 @@ public enum Intrinsic
 {
     //!! When adding intrinsics, also adjust OperatorKind and VmCallKind in Lowering !!
     Panic,
-
+    Assert,
+    Require,
+    
     BufferNew,
     BufferAt,
     BufferLength,

@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Text;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Interpreter;
 
@@ -254,7 +253,7 @@ public sealed class Evaluator
             return;
         }
 
-        if (gotPanic && !stderr.Contains(panicAnnotation!.Text.Text, StringComparison.InvariantCultureIgnoreCase))
+        if (gotPanic && !stderr.Contains(Normalize(panicAnnotation!.Text.Text.ToString()), StringComparison.InvariantCultureIgnoreCase))
         {
             Debug.Assert(expectPanic);
 

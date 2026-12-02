@@ -4,48 +4,10 @@
 
 # Now
 
-**Int with overflow intrinsics**
-  * Lower `Panic` to `panic_if true "..."`
-  * Lowers `Assert/Require` to `panic_if _cond "Assertion failed: PURE EXPR TEXT"`
-
 * Fix: If BaseLib has errors, tests fail with a mapping error
     * Have _one_ BaseLib test (no errors), have all others skip if so
 
 * Reorganize test corpus with AI
-
------ After
-Fib:     194814 (35%) instructions, 35422 (23%) calls, 0 allocations,    35421 (11%) used fuel
-For:     900010       instructions, 2 calls,           0 allocations,    600001 (100%) used fuel
-IntLoop: 600003 (28%) instructions, 1 (0%) calls,      0 allocations,    200000 (14%) used fuel
-MutList: 279177 (95%) instructions, 84014 (94%) calls, 11 allocations,   106033 (90%) used fuel
-String:  125003 (61%) instructions, 20001 (40%) calls, 5000 allocations, 25000 (29%) used fuel
-Structs: 180024 (36%) instructions, 20005 (14%) calls, 0 allocations,    60004 (20%) used fuel
-
-| Method | Program | Mean     | Error    | StdDev   | Gen0      | Gen1     | Allocated |
-|------- |-------- |---------:|---------:|---------:|----------:|---------:|----------:|
-| Run    | Fib     | 17.34 ms | 0.334 ms | 0.747 ms | 7187.5000 | 281.2500 |  57.56 MB |
-| Run    | ForLoop | 31.53 ms | 0.495 ms | 0.463 ms | 9437.5000 |        - |  75.53 MB |
-| Run    | IntLoop | 16.95 ms | 0.170 ms | 0.159 ms | 4781.2500 |        - |  38.15 MB |
-| Run    | MutList | 27.12 ms | 0.511 ms | 0.547 ms | 9843.7500 |  62.5000 |  78.71 MB |
-| Run    | Strings | 15.84 ms | 0.243 ms | 0.227 ms | 5656.2500 |  62.5000 |  45.17 MB |
-| Run    | Structs | 19.28 ms | 0.168 ms | 0.157 ms | 5406.2500 |        - |  43.34 MB |
-
------ Before
-Fib:     564139 instructions,  152627 calls, 0 allocations,    312016 used fuel
-For:     900010 instructions,  2 calls,      0 allocations,    600001 used fuel
-IntLoop: 2200003 instructions, 600001 calls, 0 allocations,    1400000 used fuel
-MutList: 294330 instructions,  89050 calls,  11 allocations,   117114 used fuel
-String:  205003 instructions,  50001 calls,  5000 allocations, 85000 used fuel
-Structs: 500024 instructions,  140005 calls, 0 allocations,    300004 used fuel
-
-| Method | Program | Mean      | Error    | StdDev   | Gen0       | Gen1     | Allocated |
-|------- |-------- |----------:|---------:|---------:|-----------:|---------:|----------:|
-| Run    | Fib     |  64.04 ms | 1.264 ms | 2.076 ms | 24222.2222 | 666.6667 | 193.62 MB |
-| Run    | ForLoop |  40.31 ms | 0.463 ms | 0.433 ms | 12846.1538 |        - |    103 MB |
-| Run    | IntLoop | 226.22 ms | 3.149 ms | 2.630 ms | 86333.3333 | 333.3333 |  689.7 MB |
-| Run    | MutList |  32.08 ms | 0.629 ms | 0.646 ms | 11187.5000 |  93.7500 |  89.34 MB |
-| Run    | Strings |  27.08 ms | 0.360 ms | 0.301 ms |  9781.2500 |  93.7500 |  78.09 MB |
-| Run    | Structs |  65.31 ms | 1.193 ms | 1.116 ms | 21625.0000 |        - | 172.59 MB |
 
 # Questions / Little ones
 

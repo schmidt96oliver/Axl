@@ -1,0 +1,10 @@
+//@run
+//@panic a > 1
+
+Test(2);    // fine
+Test(1);    // panics
+
+fun Test(a: I32)
+{
+    Require(a > 1);
+}

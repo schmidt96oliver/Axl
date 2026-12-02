@@ -12,9 +12,6 @@ fun WriteFile(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32)
 fun ReadFile(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
 
 @_Intrinsic
-fun Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
-
-@_Intrinsic
 fun I32ToUtf8(arg: I32): UnsafeMutBuffer[U8];
 
 @_Intrinsic

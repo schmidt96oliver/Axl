@@ -4,6 +4,7 @@ using AxlCompiler.Binding;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
+using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Mir;
 
@@ -441,34 +442,77 @@ public class Lowerer
     private void LowerCallTo(FunSymbol fun, Place target, ImmutableArray<Operand> arguments, SyntaxNode? syntax)
     {
         if (fun.Definition.Body is Intrinsic intrinsic)
-        {
-            if (OperatorKind.TryFrom(intrinsic) is { } opKind)
-                Emit(new Instruction.Operator(opKind, target, arguments, syntax));
-            else if (VmCallKind.TryFrom(intrinsic) is { } vmCallKind)
-                Emit(new Instruction.VmCall(vmCallKind, target, arguments, syntax));
-            else if (OperatorWithOverflowKind.TryFrom(intrinsic) is { } opKindWithOverflowKind)
-            {
-                Debug.Assert(arguments.Length == 2);
-                
-                var ovfTarget = MakeTempPlace(Bool);
-                Emit(new Instruction.OperatorWithOverflow(opKindWithOverflowKind,
-                    ResultTarget: target,
-                    OverflowTarget: ovfTarget,
-                    Left: arguments[0], 
-                    Right: arguments[1], syntax));
-                Emit(new Instruction.PanicIf(
-                    Condition: new Operand.Copy(ovfTarget),
-                    Message: new Operand.Const(_baseLibrary.StringInfo!.MakeConst("Integer overflow."), _baseLibrary.String),
-                    syntax));
-            }
-            else
-                throw new UnreachableException($"Unknown intrinsic {intrinsic}");
-        }
+            LowerIntrinsicCall(intrinsic, target, arguments, syntax);
         else
             Emit(new Instruction.Call(fun, target, arguments, syntax));
 
         if (fun.ReturnType == Never)
             Terminate(new Terminator.Unreachable());
+    }
+
+    private void LowerIntrinsicCall(Intrinsic intrinsic, Place target, ImmutableArray<Operand> arguments,
+        SyntaxNode? syntax)
+    {
+        if (intrinsic is Intrinsic.Panic)
+        {
+            Debug.Assert(arguments.Length == 1);
+            Emit(new Instruction.PanicIf(
+                Condition: new Operand.Const(true, Bool), 
+                Message: arguments[0],
+                syntax));
+        }
+        else if (intrinsic is Intrinsic.Assert or Intrinsic.Require)
+        {
+            Debug.Assert(arguments.Length == 1);
+            var plainArgText = (syntax as CallExprSyntax)?.ArgList.Arguments.FirstOrDefault()?.Expr.Text.ToString();
+            var message = (argumentSyntax: plainArgText, intrinsic) switch
+            {
+                (null, Intrinsic.Assert) => "Assertion failed.",
+                (null, Intrinsic.Require) => "Requirement not met.",
+                (var exprText, Intrinsic.Assert) => $"Assertion '{exprText}' failed.",
+                (var exprText, Intrinsic.Require) => $"Requirement '{exprText}' not met.",
+
+                _ => throw new UnreachableException(),
+            };
+
+            Operand condition;
+            if (arguments[0].Type is ErrorTypeSymbol)
+                condition = arguments[0];
+            else
+            {
+                Debug.Assert(arguments[0].Type == Bool);
+                var notCondition = MakeTempPlace(Bool);
+                Emit(new Instruction.Operator(OperatorKind.NotBool, notCondition, [arguments[0]]));
+                condition = new Operand.Copy(notCondition);
+            }
+            
+            Emit(new Instruction.PanicIf(
+                Condition: condition,
+                Message: new Operand.Const(_baseLibrary.StringInfo!.MakeConst(message), _baseLibrary.String),
+                syntax));
+        }
+        else if (OperatorKind.TryFrom(intrinsic) is { } opKind)
+            Emit(new Instruction.Operator(opKind, target, arguments, syntax));
+        else if (VmCallKind.TryFrom(intrinsic) is { } vmCallKind)
+            Emit(new Instruction.VmCall(vmCallKind, target, arguments, syntax));
+        else if (OperatorWithOverflowKind.TryFrom(intrinsic) is { } opKindWithOverflowKind)
+        {
+            Debug.Assert(arguments.Length == 2);
+
+            var ovfTarget = MakeTempPlace(Bool);
+            Emit(new Instruction.OperatorWithOverflow(opKindWithOverflowKind,
+                ResultTarget: target,
+                OverflowTarget: ovfTarget,
+                Left: arguments[0],
+                Right: arguments[1], syntax));
+            Emit(new Instruction.PanicIf(
+                Condition: new Operand.Copy(ovfTarget),
+                Message: new Operand.Const(_baseLibrary.StringInfo!.MakeConst("Integer overflow."),
+                    _baseLibrary.String),
+                syntax));
+        }
+        else
+            throw new UnreachableException($"Unknown intrinsic {intrinsic}");
     }
 
     private ImmutableArray<Operand> LowerArguments(ImmutableArray<BoundArgument> boundArguments,

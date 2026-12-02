@@ -596,17 +596,6 @@ public sealed class Miri
                 }
             }
             
-            case VmCallKind.Panic:
-            {
-                // fun _Panic(utf8: UnsafeMutBuffer[U8], start: I32, length: I32) : Never;
-                var axlBuffer = ((BufferValue)args[0]).ReadOnly;
-                var start = (int)args[1];
-                var length = (int)args[2];
-
-                var utf8Bytes = CastToByteArray(axlBuffer[start..(start + length)]);
-                throw new PanicException(Encoding.UTF8.GetString(utf8Bytes));
-            }
-
             case VmCallKind.I32ToUtf8:
             case VmCallKind.I64ToUtf8:
             {

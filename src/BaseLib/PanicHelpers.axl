@@ -1,32 +1,20 @@
 ﻿namespace Base;
 
-fun Panic(message: String): Never
-    = _Vm.Panic(message._utf8, 0, _Vm.BufferLength(message._utf8));
+@_Intrinsic
+fun Panic(message: String): Never;
 
 fun Panic(): Never
     = Panic("");
 
 /// Ensures that an argument has the correct shape.
 /// Panics otherwise.
-fun Require(condition: Bool)
-{
-    if (!condition)
-        Panic("Required condition not met.");
-}
+@_Intrinsic
+fun Require(condition: Bool);
 
 /// Ensure that a condition holds true. Used for 
 /// testing only.
-fun Assert(condition: Bool, message: String)
-{
-    if (!condition) Panic("Assertion failed. {message}");
-}
-    
-/// Ensure that a condition holds true. Used for 
-/// testing only.
-fun Assert(condition: Bool)
-{
-    if (!condition) Panic("Assertion failed.");
-}
+@_Intrinsic
+fun Assert(condition: Bool);
     
 /// Ensures that a call to this function is never reached.
 /// Panics otherwise.
