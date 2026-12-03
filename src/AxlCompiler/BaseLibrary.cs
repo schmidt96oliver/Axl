@@ -296,6 +296,14 @@ public sealed class BaseLibrary(Compilation compilation)
     public TypeSymbol DefaultIntType => I32;
     public TypeSymbol DefaultFloatType => F64;
 
+
+    public bool IsIntegerType(TypeSymbol type)
+        => type == U8 || type == I32 || type == I64;
+
+    public bool IsFloatType(TypeSymbol type)
+        => type == F32 || type == F64;
+    
+    
     private TypeSymbol Get(KnownName kind)
     {
         if (_baseTypes.TryGetValue(kind, out var symbol))

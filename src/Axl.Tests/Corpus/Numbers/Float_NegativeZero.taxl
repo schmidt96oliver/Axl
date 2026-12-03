@@ -1,0 +1,20 @@
+//@run
+//= -0 -0 -0 -0
+//= 0 0 0 0
+
+// All these literal forms, including the ones that come from integers must
+// give -0.0, since -0 and 0 are different floats.
+
+let n1: F32 = -0;
+let n2: F64 = -0;
+let n3: F32 = -0.0;
+let n4: F64 = -0.0;
+
+PrintLine("{n1} {n2} {n3} {n4}");
+
+let p1: F32 = 0;
+let p2: F64 = 0;
+let p3: F32 = 0.0;
+let p4: F64 = 0.0;
+
+PrintLine("{p1} {p2} {p3} {p4}");

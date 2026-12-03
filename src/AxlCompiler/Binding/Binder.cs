@@ -1121,46 +1121,75 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private union ParsedNumberLiteral(BigInteger, string);
 
-    private BoundValue CompleteNumberLiteral(ParsedNumberLiteral literal, TypeSymbol target, SyntaxNode syntax,
-        bool isNegated = false)
+    private BoundValue CompleteNumberLiteral(ParsedNumberLiteral literal, bool negate, TypeSymbol target, SyntaxNode syntax)
     {
-        if (target == Base.U8)
+        if (Base.IsIntegerType(target))
         {
-            if (literal is not BigInteger bigInt || bigInt < byte.MinValue || bigInt > byte.MaxValue)
+            if (literal is not BigInteger bigInt)
                 return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
-            return new BoundConstLiteral((byte)bigInt, target, syntax);
-        }
 
-        if (target == Base.I32)
-        {
-            if (literal is not BigInteger bigInt || bigInt < int.MinValue || bigInt > int.MaxValue)
-                return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
-            return new BoundConstLiteral((int)bigInt, target, syntax);
-        }
+            if (negate) bigInt = -bigInt;
 
-        if (target == Base.I64)
-        {
-            if (literal is not BigInteger bigInt || bigInt < long.MinValue || bigInt > long.MaxValue)
-                return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
-            return new BoundConstLiteral((long)bigInt, target, syntax);
+            if (target == Base.U8)
+            {
+                if (bigInt < byte.MinValue || bigInt > byte.MaxValue)
+                    return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
+
+                return new BoundConstLiteral((byte)bigInt, target, syntax);
+            }
+            if (target == Base.I32)
+            {
+                if (bigInt < int.MinValue || bigInt > int.MaxValue)
+                    return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
+                return new BoundConstLiteral((int)bigInt, target, syntax);
+            }
+            if (target == Base.I64)
+            {
+                if (bigInt < long.MinValue || bigInt > long.MaxValue)
+                    return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
+                return new BoundConstLiteral((long)bigInt, target, syntax);
+            }
         }
 
         if (target == Base.F32)
         {
-            return new BoundConstLiteral(literal switch
+            if (literal is BigInteger bigInt)
             {
-                BigInteger bigInt => bigInt == 0 && isNegated ? -.0f : (float)bigInt,
-                string text => float.Parse(text, CultureInfo.InvariantCulture),
-            }, target, syntax);
+                if (negate) bigInt = -bigInt;
+                var f = negate && bigInt == 0
+                    ? -0.0f
+                    : (float)bigInt;
+                var fits = float.IsFinite(f) && bigInt == new BigInteger(f);
+                if (!fits)
+                    return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
+                return new BoundConstLiteral(f, target, syntax);
+            }
+
+            if (literal is not string text)
+                throw new UnreachableException();
+            return new BoundConstLiteral(float.Parse(negate
+                ? "-" + text
+                : text, CultureInfo.InvariantCulture), target, syntax);
         }
 
         if (target == Base.F64)
         {
-            return new BoundConstLiteral(literal switch
+            if (literal is BigInteger bigInt)
             {
-                BigInteger bigInt => bigInt == 0 && isNegated ? -.0d : (double)bigInt,
-                string text => double.Parse(text, CultureInfo.InvariantCulture),
-            }, target, syntax);
+                if (negate) bigInt = -bigInt;
+                var d = negate && bigInt == 0
+                    ? -0.0d
+                    : (double)bigInt;
+                var fits = double.IsFinite(d) && bigInt == new BigInteger(d);
+                if (!fits) return BindError(syntax, new Diagnostic.InvalidNumber(target, syntax));
+                return new BoundConstLiteral(d, target, syntax);
+            }
+
+            if (literal is not string text)
+                throw new UnreachableException();
+            return new BoundConstLiteral(double.Parse(negate
+                ? "-" + text
+                : text, CultureInfo.InvariantCulture), target, syntax);
         }
 
         throw new UnreachableException($"Unknown number type {target.FullName}");
@@ -1196,18 +1225,21 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             NumberLiteralSuffix.U8 => Base.U8,
 
             NumberLiteralSuffix.None => syntax.Token.HasDecimalPoint
-                ? expectedType == Base.F32 || expectedType == Base.F64 ? expectedType : Base.DefaultFloatType
-                : expectedType == Base.I32 || expectedType == Base.I64 || expectedType == Base.U8
+                ? expectedType is not null && Base.IsFloatType(expectedType) 
+                    ? expectedType 
+                    : Base.DefaultFloatType
+                : expectedType is not null && (Base.IsIntegerType(expectedType) || Base.IsFloatType(expectedType))
                     ? expectedType
                     : Base.DefaultIntType,
         };
     }
 
 
-    private BoundValue BindNumberLiteral(NumberLiteralSyntax syntax, TypeSymbol? expectedType)
-    {
-        return CompleteNumberLiteral(ParseNumberLiteral(syntax), GetNumberLiteralTargetType(syntax, expectedType), syntax);
-    }
+    private BoundValue BindNumberLiteral(NumberLiteralSyntax syntax, TypeSymbol? expectedType) 
+        => CompleteNumberLiteral(ParseNumberLiteral(syntax), 
+            negate: false,
+            GetNumberLiteralTargetType(syntax, expectedType), 
+            syntax);
 
 
     private BoundValue BindString(StringExprSyntax syntax)
@@ -1289,15 +1321,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             syntax.Operand is NumberLiteralSyntax numberOperand &&
             SourceRange.Between(syntax.Operator.Location.Range, syntax.Operand.Location.Range).IsEmpty)
         {
-            var parsed = ParseNumberLiteral(numberOperand);
-            ParsedNumberLiteral negated = parsed switch
-            {
-                BigInteger bigInt => -bigInt,
-                string text => "-" + text,
-                null => throw new UnreachableException()
-            };
-
-            var boundLiteral = CompleteNumberLiteral(negated, GetNumberLiteralTargetType(numberOperand, expectedType), syntax, true);
+            var boundLiteral = CompleteNumberLiteral(ParseNumberLiteral(numberOperand),
+                negate: true,
+                GetNumberLiteralTargetType(numberOperand, expectedType), 
+                syntax);
             SideEffects.ResolveBoundNode(boundLiteral, numberOperand);
             return boundLiteral;
         }

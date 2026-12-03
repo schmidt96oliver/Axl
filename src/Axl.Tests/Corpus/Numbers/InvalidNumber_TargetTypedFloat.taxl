@@ -1,0 +1,17 @@
+//@check
+
+// An integer literal must be exactly representable in the float type.
+
+let a: F32 = 16777216;      // 2^24
+let a = 16777216f32;        
+let a: F32 = 16777217;      //~error InvalidNumber
+let a: F32 = 16777218;      // even, fits: the rule isn't just "≤ 2^24"
+let a: F32 = -16777217;     //~error InvalidNumber
+let a = 16777217f32;        //~error InvalidNumber
+
+let b: F64 = 9007199254740992;    // 2^53
+let b: F64 = 9007199254740993;    //~error InvalidNumber
+
+let c: F32 = 340282346638528859811704183484516925440;   // largest finite F32
+let c: F32 = 340282366920938463463374607431768211456;   //~error InvalidNumber
+    // 2^128 would be inf
