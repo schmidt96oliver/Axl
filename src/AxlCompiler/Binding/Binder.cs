@@ -2067,34 +2067,42 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             ? new BoundArgument(receiver, fun.SelfParameter!, fun.SelfParameter!.IsMut, null)
             : null;
 
+        // Specialize if type arguments are given, before arguments are bound, so they get the
+        // correct expected types. Inference needs to run after arguments, because it depends
+        // on them.
+
+        var needsTypeArgumentInference = false;
+        if (callee.TypeArguments.Length > 0)
+        {
+            if (fun.TypeParameters.Length == 0)
+            {
+                SideEffects.ReportError(new Diagnostic.NotGeneric(fun, syntax));
+                return new BoundCallError([fun], BindArguments(null, syntax.ArgList), ErrorType, syntax);
+            }
+            if (fun.TypeParameters.Length != callee.TypeArguments.Length)
+            {
+                SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
+                    fun, callee.TypeArguments.Length, syntax));
+                return new BoundCallError([fun], BindArguments(null, syntax.ArgList), ErrorType, syntax);
+            }
+
+            fun = fun.Specialize([.. callee.TypeArguments.Select(a => a.Type)]);
+            var typeMap = TypeMap.For(fun);
+            receiverArgument = receiverArgument?.Substitute(typeMap);
+        }
+        else
+            needsTypeArgumentInference = fun.TypeParameters.Length > 0;
+        
+        // --- Arguments
         var arguments = BindArguments(fun, syntax.ArgList);
         
         // --- Specialize and infer type arguments if necessary
-        if (!callee.HasTypeArguments && fun.TypeParameters.Length > 0)
+        if (needsTypeArgumentInference)
         {
             if (InferTypeArguments(fun, arguments, syntax) is not FunSymbol specializedFun)
                 return new BoundCallError([fun], arguments, ErrorType, syntax);
             
             fun = specializedFun;
-            var typeMap = TypeMap.For(fun);
-            arguments = [.. arguments.Select(a => a.Substitute(typeMap))];
-            receiverArgument = receiverArgument?.Substitute(typeMap);
-        }
-        else if (callee.TypeArguments.Length != fun.TypeParameters.Length)
-        {
-            if (fun.TypeParameters.Length == 0)
-            {
-                SideEffects.ReportError(new Diagnostic.NotGeneric(fun, syntax));
-                return new BoundCallError([fun], arguments, ErrorType, syntax);
-            }
-
-            SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
-                fun, callee.TypeArguments.Length, syntax));
-            return new BoundCallError([fun], arguments, ErrorType, syntax);
-        }
-        else
-        {
-            fun = fun.Specialize([.. callee.TypeArguments.Select(a => a.Type)]);
             var typeMap = TypeMap.For(fun);
             arguments = [.. arguments.Select(a => a.Substitute(typeMap))];
             receiverArgument = receiverArgument?.Substitute(typeMap);
