@@ -1,0 +1,4 @@
+//@run
+//@panic division by zero
+
+let a = 1i64 / 0i64;

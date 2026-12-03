@@ -107,6 +107,12 @@ struct I32
     @_Intrinsic
     fun *(right: I32): I32;
 
+    fun /(right: I32): F64 
+    {
+        if (right == 0) Panic("Division by zero.");
+        return ToF64() / right.ToF64();
+    }
+
     @_Intrinsic
     fun _DivFloorUck(right: I32): I32;
 
@@ -196,6 +202,12 @@ struct I64
 
     @_Intrinsic
     fun *(right: I64): I64;
+
+    fun /(right: I64): F64 
+    {
+        if (right == 0i64) Panic("Division by zero.");
+        return RoundToF64() / right.RoundToF64();
+    }
 
     @_Intrinsic
     fun _DivFloorUck(right: I64): I64;

@@ -1,0 +1,4 @@
+//@run
+//@panic division by zero
+
+let a = 1 / 0;
