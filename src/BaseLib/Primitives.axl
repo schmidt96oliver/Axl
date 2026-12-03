@@ -34,8 +34,8 @@ struct U8
 {
     //! Memory layout is handled by the compiler
 
-    const Min: U8 = 0_u8;
-    const Max: U8 = 255_u8;
+    const Min: U8 = 0;
+    const Max: U8 = 255;
 
     @_Intrinsic
     fun ToI32(): I32;
@@ -160,8 +160,8 @@ struct I64
 {
     //! Memory layout is handled by the compiler
 
-    const Min: I64 = -9223372036854775808_i64;
-    const Max: I64 = 9223372036854775807_i64;
+    const Min: I64 = -9223372036854775808;
+    const Max: I64 = 9223372036854775807;
 
     @_Intrinsic
     fun RoundToF32(): F32;
@@ -194,7 +194,7 @@ struct I64
     {
         if (self == Min)
             Panic("Integer overflow.");
-        return 0_i64.SubWrapped(self);
+        return 0i64.SubWrapped(self);
     }
 
     @_Intrinsic
@@ -205,7 +205,7 @@ struct I64
 
     fun /(right: I64): F64 
     {
-        if (right == 0i64) Panic("Division by zero.");
+        if (right == 0) Panic("Division by zero.");
         return RoundToF64() / right.RoundToF64();
     }
 
@@ -217,16 +217,16 @@ struct I64
 
     fun div(right: I64): I64
     {
-        if (right == 0i64)
+        if (right == 0)
             Panic("Division by zero.");
-        if (self == Min && right == -1i64)
+        if (self == Min && right == -1)
             Panic("Integer overflow.");
         return _DivFloorUck(right);
     }
 
     fun mod(right: I64): I64
     {
-        Require(right > 0i64);
+        Require(right > 0);
         return _ModFloorUck(right);
     }
     

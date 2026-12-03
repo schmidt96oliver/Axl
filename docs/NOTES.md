@@ -4,9 +4,6 @@
 
 # Now
 
-* ?? Expected type and binary
-* ?? Expected type and compound assign
-
 * Fix: If BaseLib has errors, tests fail with a mapping error
     * Have _one_ BaseLib test (no errors), have all others skip if so
 
@@ -33,12 +30,14 @@
 
 # Milestones
 
+**Block with values**
+  * Should resolve IfStmt vs IfExpr
+
+**Enums**
+
 # Loose Ends
 
 * Mut exclusivity check
-
-* SemanticModel and Scopes:
-    * Record (Scope, LookupOptions) from Binder and removed Completion Probe
 
 # Later
 
@@ -51,7 +50,6 @@
 
 * Default arguments
     * Declaration error for `fun A()` and `fun A(a: I32 = 1)`, because they could match the same arity
-* Blocks that yield values
 * Tuples 
 * Getters: `get Length: I32 = ...`
 

@@ -8,7 +8,6 @@ using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
-using AxlCompiler.Text;
 
 namespace AxlCompiler.Binding;
 
@@ -161,7 +160,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             StringExprSyntax stringExprSyntax => BindString(stringExprSyntax),
 
             // Operators
-            BinaryExprSyntax binaryExprSyntax => BindBinary(binaryExprSyntax, expectedType),
+            BinaryExprSyntax binaryExprSyntax => BindBinary(binaryExprSyntax),
             UnaryExprSyntax unaryExprSyntax => BindUnary(unaryExprSyntax, expectedType),
 
             // Blocks and Control Flow
@@ -325,56 +324,25 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
     }
 
-    #region Subscripts
 
-    private BoundNode BindSubscript(SubscriptExprSyntax syntax, LookupOptions lookupOptions)
+    private FunSymbol? FindMethod(BoundValue receiver, string methodName, int arity)
     {
-        var left = BindExpr(syntax.Left, lookupOptions);
-        var typeArgs = syntax.ArgList.Arguments
-            .Select(arg => BindType(arg, TypeUsage.Local))
-            .ToImmutableArray();
+        if (receiver.Type is ErrorTypeSymbol)
+            return null;
 
-        if (left is BoundError)
-            return new BoundError(ErrorType, syntax);
+        var lookup = LookupMembers(receiver.Type, methodName, LookupOptions.Any);
+        if (lookup.Viability is not LookupViability.Viable)
+            return null;
 
-        switch (left)
-        {
-            case BoundFunGroup { HasTypeArguments: false } funGroup:
-                return funGroup.WithTypeArguments(typeArgs, syntax);
-
-            case BoundUnspecializedTypeRef unspecializedTypeRef:
-            {
-                if (typeArgs.Any(a => a.Type is ErrorTypeSymbol))
-                {
-                    return new BoundLookupError([unspecializedTypeRef.Type],
-                        ErrorType, syntax);
-                }
-
-                if (unspecializedTypeRef.Type.TypeParameters.Length != typeArgs.Length)
-                {
-                    SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
-                        unspecializedTypeRef.Type, typeArgs.Length, syntax));
-                    return new BoundLookupError([unspecializedTypeRef.Type],
-                        ErrorType, syntax);
-                }
-
-                var specializedType = unspecializedTypeRef.Type.Specialize([.. typeArgs.Select(a => a.Type)]);
-                return new BoundTypeRef(specializedType, typeArgs, syntax);
-            }
-
-            case BoundTypeRef { Type.TypeParameters.Length: 0 } nonGenericTypeRef:
-                return BindError(syntax, new Diagnostic.NotGeneric(nonGenericTypeRef.Type, syntax));
-
-            default:
-                return BindError(syntax, new Diagnostic.SubscriptNotAllowed(syntax));
-        }
+        var candidates = lookup.Symbols.OfType<FunSymbol>().Where(f => f.Arity == arity).ToImmutableArray();
+        return candidates is [{ TypeParameters.Length: 0, SelfParameter.IsMut: false } fun] &&
+               IsAssignableTo(receiver.Type, fun.SelfParameter.Type) &&
+               fun.Parameters.All(p => !p.IsMut)
+            ? fun
+            : null;
     }
 
-    #endregion
-
     
-
-
     #region Lookup
 
     private LookupViability GetViability(Symbol symbol, LookupOptions options)
@@ -1257,18 +1225,20 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (parts.OfType<BoundError>().Any())
             return new BoundError(ErrorType, syntax);
 
-        var concatCall = TryBindMethodCall(parts[0], Names.StringConcatMethod, [parts[1]], syntax);
-        if (concatCall is null)
+        var concat = FindMethod(parts[0], Names.StringConcatMethod, arity: 1);
+        if (concat is null || concat.SelfParameter?.Type != String || concat.Parameters[0].Type != String)
             return BindError(syntax, new Diagnostic.CannotConcatString(syntax, String));
 
-        for (var i = 2; i < parts.Length; i++)
+        var currentBound = parts[0];
+        for (var i = 1; i < parts.Length; i++)
         {
-            concatCall = TryBindMethodCall(concatCall, Names.StringConcatMethod, [parts[i]], syntax);
-            if (concatCall is null)
-                return BindError(syntax, new Diagnostic.CannotConcatString(syntax, String));
+            currentBound = new BoundCall(concat,
+                receiver: new BoundArgument(currentBound, concat.SelfParameter, isMut: false, null),
+                arguments: [new BoundArgument(parts[i], concat.Parameters[0], isMut: false, null)],
+                syntax);
         }
 
-        return concatCall;
+        return currentBound;
     }
 
     private BoundValue BindStringPart(StringPartSyntax syntax)
@@ -1294,11 +1264,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (IsAssignableTo(boundExpr.Type, String))
             return boundExpr;
 
-        if (TryBindMethodCall(boundExpr, Names.ToStringMethod, [], syntax) is not BoundCall boundCall
-            || boundCall.Type != String)
+        var toString = FindMethod(boundExpr, Names.ToStringMethod, arity: 0);
+        if (toString is null || toString.ReturnType != String)
             return BindError(syntax, new Diagnostic.CannotConvertToString(boundExpr));
 
-        return boundCall;
+        return new BoundCall(toString,
+            receiver: new BoundArgument(boundExpr, toString.SelfParameter, isMut: false, null),
+            [], syntax);
     }
 
     private BoundValue BindStringConst(string text, SyntaxNode syntax)
@@ -1328,10 +1300,25 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return boundLiteral;
         }
 
-        return BindSynthesizedOperatorCall(BindValue(syntax.Operand, expectedType: null, ValueUsage.Read), syntax.Operator, [], syntax);
+        var left = BindValue(syntax.Operand, expectedType: null, ValueUsage.Read);
+
+        var opName = syntax.Operator.Text.ToString();
+        if (FindMethod(left, opName, arity: 0) is not { } op)
+        {
+            if (left.Type is ErrorTypeSymbol)
+                return new BoundError(ErrorType, syntax);
+
+            return BindError(syntax, new Diagnostic.UndefinedOperator(syntax.Operator, opName, [left.Type]));
+        }
+
+        Debug.Assert(op.Arity == 0);
+        return new BoundCall(op,
+            receiver: new BoundArgument(left, op.SelfParameter, isMut: false, syntax: null),
+            arguments: [],
+            syntax);
     }
 
-    private BoundValue BindBinary(BinaryExprSyntax syntax, TypeSymbol? expectedType)
+    private BoundValue BindBinary(BinaryExprSyntax syntax)
     {
         return syntax.Operator.Kind switch
         {
@@ -1340,32 +1327,46 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             TokenKind.Equal
                 => BindAssign(syntax),
             TokenKind.PlusEqual or TokenKind.MinusEqual or TokenKind.StarEqual or TokenKind.SlashEqual
-                => BindCompoundAssign(syntax, expectedType),
+                => BindCompoundAssign(syntax),
             TokenKind.DoubleDot
                 => BindRange(syntax),
 
-            _ => BindSynthesizedOperatorCall(BindValue(syntax.Left, expectedType: null, ValueUsage.Read),
-                syntax.Operator,
-                [BindValue(syntax.Right, expectedType: null, ValueUsage.Read)],
-                syntax),
+            _ => BindBinaryDeclaredOperator(syntax),
         };
     }
 
-    private BoundValue BindSynthesizedOperatorCall(BoundValue receiver, Token @operator,
-        ImmutableArray<BoundValue> arguments, SyntaxNode syntax)
+    private BoundValue BindBinaryDeclaredOperator(BinaryExprSyntax syntax)
     {
-        if (TryBindMethodCall(receiver, @operator.Text.ToString(), arguments, syntax) is not BoundCall boundCall)
+        // The right side must be bound with correct expected type.
+        
+        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Read);
+
+        var opName = syntax.Operator.Text.ToString();
+        if (FindMethod(left, opName, arity: 1) is not { } op)
         {
-            // If any operand had an error, stay silent.
-            if (receiver.Type is ErrorTypeSymbol || arguments.Any(arg => arg.Type is ErrorTypeSymbol))
+            // Bind the right value for good error messages
+            return Error(BindValue(syntax.Right, expectedType: null, ValueUsage.Read));
+        }
+        
+        Debug.Assert(op.Arity == 1);
+        var right = BindValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Read);
+
+        if (!IsAssignableTo(right.Type, op.Parameters[0].Type))
+            return Error(right);
+
+        return new BoundCall(op,
+            receiver: new BoundArgument(left, op.SelfParameter, isMut: false, syntax: null),
+            arguments: [new BoundArgument(right, op.Parameters[0], isMut: false, syntax: null)],
+            syntax);
+        
+        BoundValue Error(BoundValue boundRight)
+        {
+            if (left.Type is ErrorTypeSymbol || boundRight.Type is ErrorTypeSymbol)
                 return new BoundError(ErrorType, syntax);
 
-            return BindError(syntax, new Diagnostic.UndefinedOperator(
-                @operator, @operator.Text.ToString(),
-                [receiver.Type, .. arguments.Select(arg => arg.Type)]));
+            return BindError(syntax,
+                new Diagnostic.UndefinedOperator(syntax.Operator, opName, [left.Type, boundRight.Type]));
         }
-
-        return boundCall;
     }
 
     private BoundValue BindLogicOperator(BinaryExprSyntax syntax)
@@ -1410,33 +1411,37 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundAssign(target, value, type, syntax);
     }
 
-    private BoundValue BindCompoundAssign(BinaryExprSyntax syntax, TypeSymbol? expectedType)
+    private BoundValue BindCompoundAssign(BinaryExprSyntax syntax)
     {
         var target = BindValue(syntax.Left, expectedType: null, ValueUsage.Assign | ValueUsage.Read);
-        var right = BindValue(syntax.Right, expectedType: null, ValueUsage.Read);
-
-        if (target.Type is ErrorTypeSymbol || right.Type is ErrorTypeSymbol)
-            return new BoundError(ErrorType, syntax);
 
         Debug.Assert(syntax.Operator.Text.Length >= 2 && syntax.Operator.Text[^1] is '=');
-        var operatorText = syntax.Operator.Text[..^1].ToString();
-
-        // Lowering will write target into a temp, so it isn't evaluated
-        // twice. So we throw away the bound call and keep only the fun.
-        var boundOperator = TryBindMethodCall(target, operatorText, [right], syntax);
-        if (boundOperator is not BoundCall opCall)
+        var opName = syntax.Operator.Text[..^1].ToString();
+        if (FindMethod(target, opName, arity: 1) is not { } op)
         {
-            return BindError(syntax, new Diagnostic.UndefinedOperator(
-                syntax.Operator, operatorText, [target.Type, right.Type]));
+            // Bind the right value for good error messages
+            return Error(BindValue(syntax.Right, expectedType: null, ValueUsage.Read));
         }
 
-        if (!IsAssignableTo(opCall.Type, target.Type))
-        {
-            return BindError(syntax, new Diagnostic.CompoundAssignTypeMismatch(target.Type,
-                opCall.Fun, syntax.Operator));
-        }
+        Debug.Assert(op.Arity == 1);
+        var right = BindValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Read);
+        
+        if (!IsAssignableTo(right.Type, op.Parameters[0].Type))
+            return Error(right);
+        
+        if (!IsAssignableTo(op.ReturnType, target.Type))
+            return BindError(syntax, new Diagnostic.CompoundAssignTypeMismatch(target.Type, op, syntax.Operator));
 
-        return new BoundCompoundAssign(target, right, opCall.Fun, Unit, syntax);
+        return new BoundCompoundAssign(target, right, op, Unit, syntax);
+
+        BoundValue Error(BoundValue boundRight)
+        {
+            if (target.Type is ErrorTypeSymbol || boundRight.Type is ErrorTypeSymbol)
+                return new BoundError(ErrorType, syntax);
+
+            return BindError(syntax,
+                new Diagnostic.UndefinedOperator(syntax.Operator, opName, [target.Type, boundRight.Type]));
+        }
     }
 
     private BoundValue BindRange(BinaryExprSyntax syntax)
@@ -1618,7 +1623,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     #endregion
 
-    #region Names and Member access
+    #region Names, Member access and Subscript
 
     private void ResolveProbe(IEnumerable<Symbol> visible, BoundNode? left, LookupOptions lookupOptions,
         ExprSyntax probeSyntax)
@@ -1894,6 +1899,50 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         return new BoundConstAccess(constSymbol, syntax);
+    }
+
+
+    private BoundNode BindSubscript(SubscriptExprSyntax syntax, LookupOptions lookupOptions)
+    {
+        var left = BindExpr(syntax.Left, lookupOptions);
+        var typeArgs = syntax.ArgList.Arguments
+            .Select(arg => BindType(arg, TypeUsage.Local))
+            .ToImmutableArray();
+
+        if (left is BoundError)
+            return new BoundError(ErrorType, syntax);
+
+        switch (left)
+        {
+            case BoundFunGroup { HasTypeArguments: false } funGroup:
+                return funGroup.WithTypeArguments(typeArgs, syntax);
+
+            case BoundUnspecializedTypeRef unspecializedTypeRef:
+            {
+                if (typeArgs.Any(a => a.Type is ErrorTypeSymbol))
+                {
+                    return new BoundLookupError([unspecializedTypeRef.Type],
+                        ErrorType, syntax);
+                }
+
+                if (unspecializedTypeRef.Type.TypeParameters.Length != typeArgs.Length)
+                {
+                    SideEffects.ReportError(new Diagnostic.WrongTypeArgumentCount(
+                        unspecializedTypeRef.Type, typeArgs.Length, syntax));
+                    return new BoundLookupError([unspecializedTypeRef.Type],
+                        ErrorType, syntax);
+                }
+
+                var specializedType = unspecializedTypeRef.Type.Specialize([.. typeArgs.Select(a => a.Type)]);
+                return new BoundTypeRef(specializedType, typeArgs, syntax);
+            }
+
+            case BoundTypeRef { Type.TypeParameters.Length: 0 } nonGenericTypeRef:
+                return BindError(syntax, new Diagnostic.NotGeneric(nonGenericTypeRef.Type, syntax));
+
+            default:
+                return BindError(syntax, new Diagnostic.SubscriptNotAllowed(syntax));
+        }
     }
 
     #endregion
@@ -2215,40 +2264,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         
         return new BoundTypeInit(type, init, arguments, syntax);
     }
-
     
-    /// <summary>
-    ///     Looks up <paramref name="methodName" /> on <paramref name="receiver" /> and tries
-    ///     to bind a synthesized call to it (operators, string concat, ToString).
-    ///     Returns <c>null</c> if it cannot, and does _not_ report any errors.
-    /// </summary>
-    private BoundCall? TryBindMethodCall(BoundValue receiver, string methodName,
-        ImmutableArray<BoundValue> arguments,
-        SyntaxNode syntax)
-    {
-        if (receiver.Type is ErrorTypeSymbol)
-            return null;
-
-        var lookup = LookupMembers(receiver.Type, methodName, LookupOptions.Any);
-        if (lookup.Viability is not LookupViability.Viable)
-            return null;
-
-        if (lookup.Symbols.OfType<FunSymbol>().Where(f => f.Arity == arguments.Length).ToImmutableArray()
-            is not [var fun])
-            return null;
-
-        if (fun.TypeParameters.Length > 0 ||
-            fun.SelfParameter is null || fun.SelfParameter.IsMut ||
-            !IsAssignableTo(receiver.Type, fun.SelfParameter.Type) ||
-            fun.Parameters.Zip(arguments, (p, a) => p.IsMut || !IsAssignableTo(a.Type, p.Type)).Any(x => x))
-            return null;
-
-        return new BoundCall(fun,
-            new BoundArgument(receiver, fun.SelfParameter, false, null),
-            [.. arguments.Select((v, i) => new BoundArgument(v, fun.Parameters[i], false, null))],
-            syntax);
-    }
-
     private GenericSymbol? InferTypeArguments(
         GenericSymbol unspecialized,
         ImmutableArray<BoundArgument> arguments,
