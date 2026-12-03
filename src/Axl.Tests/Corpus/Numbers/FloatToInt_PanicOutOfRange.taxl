@@ -1,0 +1,6 @@
+//@run
+//=
+//@panic require
+
+// 2^31 truncates to 2^31, which does not fit.
+let x = 2147483648.0.TruncToI32();

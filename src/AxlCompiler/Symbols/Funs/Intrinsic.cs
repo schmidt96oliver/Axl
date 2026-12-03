@@ -17,8 +17,7 @@ public enum Intrinsic
     
     // --- Operators
     
-    WidenU8ToI32,
-    TruncateI32ToU8,
+    U8ToI32,
     
     I32ToUtf8,
     I64ToUtf8,
@@ -35,6 +34,9 @@ public enum Intrinsic
     MulI32Ovf,
     EqualsI32,
     LessThanI32,
+    WrapI32ToU8,
+    I32ToF64, 
+    I32ToI64, 
     
     AddI64Wrap,
     AddI64Ovf,
@@ -46,6 +48,9 @@ public enum Intrinsic
     MulI64Ovf,
     EqualsI64,
     LessThanI64,
+    RoundI64ToF64, 
+    RoundI64ToF32, 
+    WrapI64ToI32,
     
     NegF32,
     AddF32,
@@ -62,6 +67,11 @@ public enum Intrinsic
     MulF64,
     EqualsF64,
     LessThanF64,
+    FloorF64,
+    CeilF64,
+    TruncF64,
+    RoundTiesEvenF64,
+    TruncF64ToI64Uck,
     
     NotBool,
     EqualsBool,

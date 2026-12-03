@@ -1,0 +1,20 @@
+//@run
+//=
+
+// Widening.
+Assert(255_u8.ToI32() == 255);
+Assert(255_u8.ToI64() == 255_i64);
+Assert(I32.Min.ToI64() == -2147483648_i64);
+
+// Checked narrowing at the bounds.
+Assert(0.ToU8() == 0_u8);
+Assert(255.ToU8() == 255_u8);
+Assert(I32.Min.ToI64().ToI32() == I32.Min);
+Assert(I32.Max.ToI64().ToI32() == I32.Max);
+
+// Wrapping narrowing keeps the low bits.
+Assert(256.WrapToU8() == 0_u8);
+Assert((-1).WrapToU8() == 255_u8);
+Assert(2147483648_i64.WrapToI32() == I32.Min);
+Assert(4294967296_i64.WrapToI32() == 0);
+Assert(5000000000_i64.WrapToI32() == 705032704);

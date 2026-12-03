@@ -86,8 +86,7 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.Bool.!"] = Intrinsic.NotBool,
         ["Base.Bool.=="] = Intrinsic.EqualsBool,
 
-        ["Base.U8.ToI32"] = Intrinsic.WidenU8ToI32,
-        ["Base.U8.TruncateFromI32"] = Intrinsic.TruncateI32ToU8,
+        ["Base.U8.ToI32"] = Intrinsic.U8ToI32,
 
         ["Base.I32.+"] = Intrinsic.AddI32Ovf,
         ["Base.I32.-"] = Intrinsic.SubI32Ovf,
@@ -99,7 +98,10 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.I32._ModFloorUck"] = Intrinsic.ModFloorI32Uck,
         ["Base.I32.<"] = Intrinsic.LessThanI32,
         ["Base.I32.=="] = Intrinsic.EqualsI32,
-
+        ["Base.I32.WrapToU8"] = Intrinsic.WrapI32ToU8,
+        ["Base.I32.ToF64"] = Intrinsic.I32ToF64,
+        ["Base.I32.ToI64"] = Intrinsic.I32ToI64,
+        
         ["Base.I64.+"] = Intrinsic.AddI64Ovf,
         ["Base.I64.-"] = Intrinsic.SubI64Ovf,
         ["Base.I64.*"] = Intrinsic.MulI64Ovf,
@@ -110,6 +112,9 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.I64._ModFloorUck"] = Intrinsic.ModFloorI64Uck,
         ["Base.I64.<"] = Intrinsic.LessThanI64,
         ["Base.I64.=="] = Intrinsic.EqualsI64,
+        ["Base.I64.RoundToF64"] = Intrinsic.RoundI64ToF64,
+        ["Base.I64.RoundToF32"] = Intrinsic.RoundI64ToF32,
+        ["Base.I64.WrapToI32"] = Intrinsic.WrapI64ToI32,
 
         ["Base.F32.Negate"] = Intrinsic.NegF32,
         ["Base.F32.+"] = Intrinsic.AddF32,
@@ -125,7 +130,12 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.F64.*"] = Intrinsic.MulF64,
         ["Base.F64./"] = Intrinsic.DivF64,
         ["Base.F64.<"] = Intrinsic.LessThanF64,
-        ["Base.F64.=="] = Intrinsic.EqualsF64
+        ["Base.F64.=="] = Intrinsic.EqualsF64,
+        ["Base.F64.Floor"] = Intrinsic.FloorF64,
+        ["Base.F64.Ceil"] = Intrinsic.CeilF64,
+        ["Base.F64.Trunc"] = Intrinsic.TruncF64,
+        ["Base.F64.RoundTiesEven"] = Intrinsic.RoundTiesEvenF64,
+        ["Base.F64._TruncToI64Uck"] = Intrinsic.TruncF64ToI64Uck,
     }.ToFrozenDictionary();
 
 

@@ -4,8 +4,8 @@ namespace AxlCompiler.Mir;
 
 public enum OperatorKind
 {
-    WidenU8ToI32,
-    TruncateI32ToU8,
+    U8ToI32,
+    WrapI32ToU8,
     
     AddI32Wrap,
     SubI32Wrap,
@@ -14,6 +14,8 @@ public enum OperatorKind
     MulI32Wrap,
     EqualsI32,
     LessThanI32,
+    I32ToF64,
+    I32ToI64,
 
     AddI64Wrap,
     SubI64Wrap,
@@ -22,7 +24,10 @@ public enum OperatorKind
     MulI64Wrap,
     EqualsI64,
     LessThanI64,
-
+    RoundI64ToF64,
+    RoundI64ToF32,
+    WrapI64ToI32,
+    
     NegF32,
     AddF32,
     SubF32,
@@ -38,6 +43,11 @@ public enum OperatorKind
     MulF64,
     EqualsF64,
     LessThanF64,
+    FloorF64,
+    CeilF64,
+    TruncF64,
+    RoundTiesEvenF64,
+    TruncF64ToI64Uck,
 
     NotBool,
     EqualsBool,
@@ -59,8 +69,7 @@ public static class OperatorKindExtensions
     {
         public static OperatorKind? TryFrom(Intrinsic intrinsic) => intrinsic switch
         {
-            Intrinsic.WidenU8ToI32 => OperatorKind.WidenU8ToI32,
-            Intrinsic.TruncateI32ToU8 => OperatorKind.TruncateI32ToU8,
+            Intrinsic.U8ToI32 => OperatorKind.U8ToI32,
             
             // Operators with overflow must be special cased by lowering.
             
@@ -71,7 +80,10 @@ public static class OperatorKindExtensions
             Intrinsic.MulI32Wrap => OperatorKind.MulI32Wrap,
             Intrinsic.EqualsI32 => OperatorKind.EqualsI32,
             Intrinsic.LessThanI32 => OperatorKind.LessThanI32,
-
+            Intrinsic.I32ToF64 => OperatorKind.I32ToF64,
+            Intrinsic.I32ToI64 => OperatorKind.I32ToI64,
+            Intrinsic.WrapI32ToU8 => OperatorKind.WrapI32ToU8,
+            
             Intrinsic.AddI64Wrap => OperatorKind.AddI64Wrap,
             Intrinsic.SubI64Wrap => OperatorKind.SubI64Wrap,
             Intrinsic.DivFloorI64Uck => OperatorKind.DivFloorI64Uck,
@@ -79,7 +91,10 @@ public static class OperatorKindExtensions
             Intrinsic.MulI64Wrap => OperatorKind.MulI64Wrap,
             Intrinsic.EqualsI64 => OperatorKind.EqualsI64,
             Intrinsic.LessThanI64 => OperatorKind.LessThanI64,
-
+            Intrinsic.RoundI64ToF64 => OperatorKind.RoundI64ToF64, 
+            Intrinsic.RoundI64ToF32 => OperatorKind.RoundI64ToF32, 
+            Intrinsic.WrapI64ToI32 => OperatorKind.WrapI64ToI32,
+            
             Intrinsic.NegF32 => OperatorKind.NegF32,
             Intrinsic.AddF32 => OperatorKind.AddF32,
             Intrinsic.SubF32 => OperatorKind.SubF32,
@@ -95,7 +110,12 @@ public static class OperatorKindExtensions
             Intrinsic.MulF64 => OperatorKind.MulF64,
             Intrinsic.EqualsF64 => OperatorKind.EqualsF64,
             Intrinsic.LessThanF64 => OperatorKind.LessThanF64,
-
+            Intrinsic.FloorF64 => OperatorKind.FloorF64,
+            Intrinsic.CeilF64 => OperatorKind.CeilF64,
+            Intrinsic.TruncF64 => OperatorKind.TruncF64,
+            Intrinsic.RoundTiesEvenF64 => OperatorKind.RoundTiesEvenF64,
+            Intrinsic.TruncF64ToI64Uck => OperatorKind.TruncF64ToI64Uck,
+            
             Intrinsic.NotBool => OperatorKind.NotBool,
             Intrinsic.EqualsBool => OperatorKind.EqualsBool,
             

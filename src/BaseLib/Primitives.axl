@@ -38,17 +38,13 @@ struct U8
     const Max: U8 = 255_u8;
 
     @_Intrinsic
-    static fun TruncateFromI32(i: I32): U8;
-
-    static fun FromI32(i: I32): U8
-    {
-        if (i < Min.ToI32() || i > Max.ToI32())
-            Panic("Integer overflow.");
-        return TruncateFromI32(i);
-    }
-
-    @_Intrinsic
     fun ToI32(): I32;
+
+    fun ToI64(): I64
+        = ToI32().ToI64();
+
+    fun ToF32(): F32
+        = ToI32().RoundToF32();
 
     fun ==(right: U8): Bool
         = self.ToI32() == right.ToI32();
@@ -66,6 +62,25 @@ struct I32
 
     const Min: I32 = -2147483648;
     const Max: I32 = 2147483647;
+
+    @_Intrinsic
+    fun WrapToU8(): U8;
+
+    fun ToU8(): U8
+    {
+        Require(self >= U8.Min.ToI32() && self <= U8.Max.ToI32());
+        return WrapToU8();
+    }
+
+    @_Intrinsic
+    fun ToI64(): I64;
+
+    fun RoundToF32(): F32
+        = ToI64().RoundToF32();
+
+    @_Intrinsic
+    fun ToF64(): F64;
+
 
     @_Intrinsic
     fun AddWrapped(right: I32): I32;
@@ -141,6 +156,21 @@ struct I64
 
     const Min: I64 = -9223372036854775808_i64;
     const Max: I64 = 9223372036854775807_i64;
+
+    @_Intrinsic
+    fun RoundToF32(): F32;
+
+    @_Intrinsic
+    fun RoundToF64(): F64;
+
+    @_Intrinsic
+    fun WrapToI32(): I32;
+
+    fun ToI32(): I32
+    {
+        Require(self >= I32.Min.ToI64() && self <= I32.Max.ToI64());
+        return WrapToI32();
+    }
 
     @_Intrinsic
     fun AddWrapped(right: I64): I64;
@@ -259,6 +289,37 @@ struct F64
 {
     //! Memory layout is handled by the compiler
     
+    @_Intrinsic
+    fun Floor(): F64;
+
+    @_Intrinsic
+    fun Ceil(): F64;
+
+    @_Intrinsic
+    fun Trunc(): F64;
+
+    @_Intrinsic
+    fun RoundTiesEven(): F64;
+
+    @_Intrinsic
+    fun _TruncToI64Uck(): I64;
+
+    fun TruncToI32(): I32
+    {
+        // (-2^31 - 1) and 2^31 are both exactly representable
+        // NaN fails both comparisons.
+        Require(self > -2147483649.0 && self < 2147483648.0);
+        return _TruncToI64Uck().WrapToI32();
+    }
+
+    fun TruncToI64(): I64
+    {
+        // -2^63 and 2^63 are both exactly representable
+        // NaN fails both comparisons.
+        Require(self >= -9223372036854775808.0 && self < 9223372036854775808.0);
+        return _TruncToI64Uck();
+    }
+
     @_Intrinsic
     fun +(right: F64): F64;
     @_Intrinsic

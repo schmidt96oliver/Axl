@@ -426,8 +426,12 @@ public sealed class Miri
     
     private static object EvaluateOperator(OperatorKind opKind, object arg0, object? arg1) => opKind switch
     {
-        OperatorKind.WidenU8ToI32 => (int)(byte)arg0,
-        OperatorKind.TruncateI32ToU8 => (byte)((int)arg0 & 0xFF),
+        // Switch expressions have a tendency to find the natural common type first
+        // and then cast to object. E.g. a switch with arms int and long would implicitly
+        // cast the int to long and then to object. Everything comes out as a boxed long.
+        // This is a sharp C# (hah!) edge. Keep the (object) cast here, so the switch
+        // always boxes the types directly.
+        OperatorKind.U8ToI32 => (object)(int)(byte)arg0,
         
         OperatorKind.AddI32Wrap => unchecked((int)arg0 + (int)arg1!),
         OperatorKind.SubI32Wrap => unchecked((int)arg0 - (int)arg1!),
@@ -436,6 +440,9 @@ public sealed class Miri
         OperatorKind.MulI32Wrap => unchecked((int)arg0 * (int)arg1!),
         OperatorKind.EqualsI32 => (int)arg0 == (int)arg1!,
         OperatorKind.LessThanI32 => (int)arg0 < (int)arg1!,
+        OperatorKind.WrapI32ToU8 => (byte)((int)arg0 & 0xFF),
+        OperatorKind.I32ToF64 => (double)(int)arg0,
+        OperatorKind.I32ToI64 => (long)(int)arg0,
 
         OperatorKind.AddI64Wrap => unchecked((long)arg0 + (long)arg1!),
         OperatorKind.SubI64Wrap => unchecked((long)arg0 - (long)arg1!),
@@ -444,7 +451,10 @@ public sealed class Miri
         OperatorKind.MulI64Wrap => unchecked((long)arg0 * (long)arg1!),
         OperatorKind.EqualsI64 => (long)arg0 == (long)arg1!,
         OperatorKind.LessThanI64 => (long)arg0 < (long)arg1!,
-
+        OperatorKind.RoundI64ToF64 => (double)(long)arg0,
+        OperatorKind.RoundI64ToF32 => (float)(long)arg0, 
+        OperatorKind.WrapI64ToI32 => (int)((long)arg0 & 0xFFFFFFFF), 
+        
         OperatorKind.NegF32 => -(float)arg0,
         OperatorKind.AddF32 => (float)arg0 + (float)arg1!,
         OperatorKind.SubF32 => (float)arg0 - (float)arg1!,
@@ -460,6 +470,11 @@ public sealed class Miri
         OperatorKind.MulF64 => (double)arg0 * (double)arg1!,
         OperatorKind.EqualsF64 => (double)arg0 == (double)arg1!,
         OperatorKind.LessThanF64 => (double)arg0 < (double)arg1!,
+        OperatorKind.FloorF64 => Math.Floor((double)arg0),
+        OperatorKind.CeilF64 => Math.Ceiling((double)arg0),
+        OperatorKind.TruncF64 => Math.Truncate((double)arg0),
+        OperatorKind.RoundTiesEvenF64 => Math.Round((double)arg0),
+        OperatorKind.TruncF64ToI64Uck => (long)(double)arg0,
 
         OperatorKind.NotBool => !(bool)arg0,
         OperatorKind.EqualsBool => (bool)arg0 == (bool)arg1!,

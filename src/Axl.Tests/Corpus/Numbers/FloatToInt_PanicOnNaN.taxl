@@ -1,0 +1,6 @@
+//@run
+//=
+//@panic require
+
+let nan = 0.0 / 0.0;
+let x = nan.TruncToI64();

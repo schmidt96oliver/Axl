@@ -1,0 +1,23 @@
+//@run
+//=
+
+Assert((-2.5).Floor() == -3.0);
+Assert((-2.5).Ceil() == -2.0);
+Assert((-2.5).Trunc() == -2.0);
+
+// Ties go to the even neighbour.
+Assert(2.5.RoundTiesEven() == 2.0);
+Assert(3.5.RoundTiesEven() == 4.0);
+Assert((-2.5).RoundTiesEven() == -2.0);
+Assert(0.49999999999999994.RoundTiesEven() == 0.0); // Floor(x + 0.5) would give 1
+
+// The sign of zero is kept: 1 / -0.0 is -inf.
+Assert(1.0 / (-0.5).Trunc() < 0.0);
+Assert(1.0 / (-0.5).Ceil() < 0.0);
+
+// Values above 2^52 are already integral.
+Assert(4503599627370497.0.Floor() == 4503599627370497.0);
+
+// NaN stays NaN.
+let nan = 0.0 / 0.0;
+Assert(nan.Floor() != nan.Floor());

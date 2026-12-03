@@ -1,0 +1,12 @@
+//@run
+//=
+
+Assert(2.9.TruncToI32() == 2);
+Assert((-2.9).TruncToI32() == -2);
+
+// Inputs outside the I32 range whose truncation still fits.
+Assert(2147483647.9.TruncToI32() == I32.Max);
+Assert((-2147483648.9).TruncToI32() == I32.Min);
+
+Assert((-9223372036854775808.0).TruncToI64() == I64.Min);
+Assert(9223372036854774784.0.TruncToI64() == 9223372036854774784_i64); // Largest F64 below 2^63

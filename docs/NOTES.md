@@ -4,8 +4,7 @@
 
 # Now
 
-* Int -> Float conversion; Int widening
-* `1 / 2` on I32/I64 returns F32/F64
+* I32 / I32 -> F64; I64 / I64 -> F64; both panic on div by 0
 
 * Fix: If BaseLib has errors, tests fail with a mapping error
     * Have _one_ BaseLib test (no errors), have all others skip if so

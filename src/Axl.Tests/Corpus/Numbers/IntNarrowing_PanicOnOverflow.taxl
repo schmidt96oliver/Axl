@@ -1,0 +1,8 @@
+//@run
+//=
+//@panic require
+
+Assert(2147483647_i64.ToI32() == I32.Max);
+
+let big = 2147483648_i64;
+let x = big.ToI32();

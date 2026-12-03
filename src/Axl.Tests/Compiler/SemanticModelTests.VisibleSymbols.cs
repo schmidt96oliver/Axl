@@ -96,6 +96,11 @@ public sealed partial class SemanticModelTests
                                                         let a = 10;
                                                         a.|
                                                         """, showBase: true), """
+                WrapToU8 (fun Base.I32.WrapToU8())
+                ToU8 (fun Base.I32.ToU8())
+                ToI64 (fun Base.I32.ToI64())
+                RoundToF32 (fun Base.I32.RoundToF32())
+                ToF64 (fun Base.I32.ToF64())
                 AddWrapped (fun Base.I32.AddWrapped(right: Base.I32))
                 SubWrapped (fun Base.I32.SubWrapped(right: Base.I32))
                 MulWrapped (fun Base.I32.MulWrapped(right: Base.I32))

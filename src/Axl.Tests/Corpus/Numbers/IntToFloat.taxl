@@ -1,0 +1,18 @@
+//@run
+//=
+
+// Exact conversions.
+Assert(200_u8.ToF32() == 200.0_f32);
+Assert(I32.Max.ToF64() == 2147483647.0);
+Assert(I32.Min.ToF64() == -2147483648.0);
+
+// I32 -> F32 is exact up to 2^24 and rounds ties to even above.
+Assert(16777216.RoundToF32() == 16777216.0_f32);
+Assert(16777217.RoundToF32() == 16777216.0_f32); // Tie, rounds down to even
+Assert(16777219.RoundToF32() == 16777220.0_f32); // Tie, rounds up to even
+
+// I64 -> F64 is exact up to 2^53 and rounds ties to even above.
+Assert(9007199254740992_i64.RoundToF64() == 9007199254740992.0);
+Assert(9007199254740993_i64.RoundToF64() == 9007199254740992.0); // Tie, rounds down to even
+Assert(I64.Min.RoundToF64() == -9223372036854775808.0);
+Assert(I64.Max.RoundToF64() == 9223372036854775808.0); // Rounds up to 2^63
