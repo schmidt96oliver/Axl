@@ -761,16 +761,6 @@ public partial record Diagnostic
         public override string Message => $"{Fun.ShortDisplayText} must declare a body.";
     }
 
-    public sealed record CannotConcatString(SyntaxNode Syntax, TypeSymbol String) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        /// <inheritdoc />
-        public override string Message =>
-            $"Cannot build interpolated string, because '{String.FullName}.{Names.StringConcatMethod}' does not exist.";
-    }
-
     public sealed record UnexpectedMutReturn(Token MutKw, FunSymbol Fun) : Error
     {
         /// <inheritdoc />

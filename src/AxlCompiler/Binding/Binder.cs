@@ -1222,19 +1222,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return parts[0];
         }
 
-        if (parts.OfType<BoundError>().Any())
+        if (parts.OfType<BoundError>().Any() || Base.StringInfo is null)
             return new BoundError(ErrorType, syntax);
-
-        var concat = FindMethod(parts[0], Names.StringConcatMethod, arity: 1);
-        if (concat is null || concat.SelfParameter?.Type != String || concat.Parameters[0].Type != String)
-            return BindError(syntax, new Diagnostic.CannotConcatString(syntax, String));
 
         var currentBound = parts[0];
         for (var i = 1; i < parts.Length; i++)
         {
-            currentBound = new BoundCall(concat,
-                receiver: new BoundArgument(currentBound, concat.SelfParameter, isMut: false, null),
-                arguments: [new BoundArgument(parts[i], concat.Parameters[0], isMut: false, null)],
+            currentBound = new BoundCall(Base.StringInfo.Concat,
+                receiver: new BoundArgument(currentBound, Base.StringInfo.Concat.SelfParameter, isMut: false, null),
+                arguments: [new BoundArgument(parts[i], Base.StringInfo.Concat.Parameters[0], isMut: false, null)],
                 syntax);
         }
 

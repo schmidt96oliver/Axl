@@ -31,7 +31,7 @@ public enum KnownName
 /// </summary>
 public sealed record RangeTypeInfo(TypeSymbol Type, FunSymbol StartAndEndInit, FieldSymbol Start, FieldSymbol End);
 
-public sealed record StringTypeInfo(TypeSymbol Type, FieldSymbol Utf8Field)
+public sealed record StringTypeInfo(TypeSymbol Type, FieldSymbol Utf8Field, FunSymbol Concat)
 {
     public ConstStructValue MakeConst(string text)
     {
@@ -288,7 +288,18 @@ public sealed class BaseLibrary(Compilation compilation)
                 return null;
             }
 
-            field = new StringTypeInfo(String, utf8Field);
+            if (String.DeclaredMembers.OfType<FunSymbol>().Where(f => f.Arity == 1 && f.Name == Names.StringConcatMethod).ToArray() is not 
+                    [{ SelfParameter.IsMut: false, Parameters.Length: 1 } concat] ||
+                concat.SelfParameter.Type != String ||
+                concat.Parameters[0].Type != String || concat.Parameters[0].IsMut ||
+                concat.ReturnType != String)
+            {
+                _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.String));
+                field = null;
+                return null;
+            }
+
+            field = new StringTypeInfo(String, utf8Field, concat);
             return field;
         }
     }
