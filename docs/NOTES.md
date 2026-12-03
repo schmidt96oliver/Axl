@@ -4,6 +4,15 @@
 
 # Now
 
+* Allow int literal -> float
+
+* ?? Expected type and Unary
+* ?? Expected type and binary
+* ?? Expected type and compound assign
+
+* test: expected type through
+  * assign, var init, if expr, number literal, return, expr body, calls, init
+
 * Fix: If BaseLib has errors, tests fail with a mapping error
     * Have _one_ BaseLib test (no errors), have all others skip if so
 

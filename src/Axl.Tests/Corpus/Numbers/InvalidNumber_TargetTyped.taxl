@@ -1,0 +1,10 @@
+//@check
+
+let b: U8 = -1;             //~error InvalidNumber
+let b: U8 = 255;         
+let b: U8 = 256;            //~error InvalidNumber
+
+let b: I32 = 2147483648;    //~error InvalidNumber
+let b: I64 = 2147483648;
+let b: I32 = -2147483649;   //~error InvalidNumber
+let b: I64 = -2147483649;

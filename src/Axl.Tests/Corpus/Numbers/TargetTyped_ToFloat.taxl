@@ -1,0 +1,9 @@
+//@run
+//= 1.1
+//= 1.1
+
+let f: F32 = 1.1;
+PrintLine("{f}");
+
+let f: F64 = 1.1;
+PrintLine("{f}");
