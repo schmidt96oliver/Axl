@@ -1,12 +1,23 @@
-﻿namespace AxlCompiler.Symbols;
+﻿using AxlCompiler.Symbols;
 
-public enum Intrinsic
+namespace AxlCompiler.Mir;
+
+public union Intrinsic(SpecialIntrinsic, OperatorKind, OperatorWithOverflowKind, VmCallKind);
+
+public enum SpecialIntrinsic
 {
-    //!! When adding intrinsics, also adjust OperatorKind and VmCallKind in Lowering !!
     Panic,
     Assert,
-    Require,
-    
+    Require
+}
+
+public enum VmCallKind
+{
+    I32ToUtf8,
+    I64ToUtf8,
+    F32ToUtf8,
+    F64ToUtf8,
+
     BufferNew,
     BufferAt,
     BufferLength,
@@ -14,42 +25,32 @@ public enum Intrinsic
     BufferFreeze,
     WriteFile,
     ReadFile,
-    
-    // --- Operators
-    
+}
+
+public enum OperatorKind
+{
     U8ToI32,
-    
-    I32ToUtf8,
-    I64ToUtf8,
-    F32ToUtf8,
-    F64ToUtf8,
+    WrapI32ToU8,
     
     AddI32Wrap,
-    AddI32Ovf,
     SubI32Wrap,
-    SubI32Ovf,
     DivFloorI32Uck,
     ModFloorI32Uck,
     MulI32Wrap,
-    MulI32Ovf,
     EqualsI32,
     LessThanI32,
-    WrapI32ToU8,
-    I32ToF64, 
-    I32ToI64, 
-    
+    I32ToF64,
+    I32ToI64,
+
     AddI64Wrap,
-    AddI64Ovf,
     SubI64Wrap,
-    SubI64Ovf,
     DivFloorI64Uck,
     ModFloorI64Uck,
     MulI64Wrap,
-    MulI64Ovf,
     EqualsI64,
     LessThanI64,
-    RoundI64ToF64, 
-    RoundI64ToF32, 
+    RoundI64ToF64,
+    RoundI64ToF32,
     WrapI64ToI32,
     
     NegF32,
@@ -59,7 +60,7 @@ public enum Intrinsic
     MulF32,
     EqualsF32,
     LessThanF32,
-    
+
     NegF64,
     AddF64,
     SubF64,
@@ -72,7 +73,17 @@ public enum Intrinsic
     TruncF64,
     RoundTiesEvenF64,
     TruncF64ToI64Uck,
-    
+
     NotBool,
     EqualsBool,
+}
+
+public enum OperatorWithOverflowKind
+{
+    AddI32Ovf,
+    SubI32Ovf,
+    MulI32Ovf,
+    AddI64Ovf,
+    SubI64Ovf,
+    MulI64Ovf,
 }
