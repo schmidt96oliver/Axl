@@ -39,6 +39,8 @@ public static class SyntaxFacts
         TokenKind.InKw => "in",
         TokenKind.InitKw => "init",
         TokenKind.UnderscoreInitKw => "_init",
+        TokenKind.DivKw => "div",
+        TokenKind.ModKw => "mod",
 
         // --- Literals
         TokenKind.StringStart => "\"",
@@ -121,6 +123,8 @@ public static class SyntaxFacts
             "in" => TokenKind.InKw,
             "init" => TokenKind.InitKw,
             "_init" => TokenKind.UnderscoreInitKw,
+            "div" => TokenKind.DivKw,
+            "mod" => TokenKind.ModKw,
 
             _ => null,
         };
@@ -166,7 +170,7 @@ public static class SyntaxFacts
     public static readonly TokenSet PrefixOperators = TokenSet.Of(TokenKind.Minus, TokenKind.Bang);
 
     public static readonly TokenSet InfixOperators = TokenSet.Of(
-        TokenKind.Star, TokenKind.Slash, TokenKind.Plus, TokenKind.Minus,
+        TokenKind.Star, TokenKind.Slash, TokenKind.Plus, TokenKind.Minus, TokenKind.DivKw, TokenKind.ModKw,
         TokenKind.LessThan, TokenKind.LessThanEqual, TokenKind.GreaterThan, TokenKind.GreaterThanEqual,
         TokenKind.DoubleEqual, TokenKind.BangEqual,
         TokenKind.DoubleAmpersand, TokenKind.DoubleVerticalBar,
@@ -181,6 +185,7 @@ public static class SyntaxFacts
     /// </summary>
     public static readonly TokenSet DeclarableOperators = TokenSet.Of(
         TokenKind.Plus, TokenKind.Minus, TokenKind.Star, TokenKind.Slash, TokenKind.Bang,
+        TokenKind.DivKw, TokenKind.ModKw, 
         TokenKind.LessThan, TokenKind.LessThanEqual, TokenKind.GreaterThan, TokenKind.GreaterThanEqual,
         TokenKind.DoubleEqual, TokenKind.BangEqual);
 
@@ -208,7 +213,7 @@ public static class SyntaxFacts
 
         return kind switch
         {
-            TokenKind.Star or TokenKind.Slash => Precedence.Factor,
+            TokenKind.Star or TokenKind.Slash or TokenKind.DivKw or TokenKind.ModKw => Precedence.Factor,
             TokenKind.Plus or TokenKind.Minus => Precedence.Sum,
 
             TokenKind.LessThan or TokenKind.LessThanEqual or TokenKind.GreaterThan or TokenKind.GreaterThanEqual

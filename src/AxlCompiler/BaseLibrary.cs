@@ -95,7 +95,8 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.I32.AddWrapped"] = Intrinsic.AddI32Wrap,
         ["Base.I32.SubWrapped"] = Intrinsic.SubI32Wrap,
         ["Base.I32.MulWrapped"] = Intrinsic.MulI32Wrap,
-        ["Base.I32._DivUnchecked"] = Intrinsic.DivI32Uck,
+        ["Base.I32._DivFloorUck"] = Intrinsic.DivFloorI32Uck,
+        ["Base.I32._ModFloorUck"] = Intrinsic.ModFloorI32Uck,
         ["Base.I32.<"] = Intrinsic.LessThanI32,
         ["Base.I32.=="] = Intrinsic.EqualsI32,
 
@@ -105,7 +106,8 @@ public sealed class BaseLibrary(Compilation compilation)
         ["Base.I64.AddWrapped"] = Intrinsic.AddI64Wrap,
         ["Base.I64.SubWrapped"] = Intrinsic.SubI64Wrap,
         ["Base.I64.MulWrapped"] = Intrinsic.MulI64Wrap,
-        ["Base.I64._DivUnchecked"] = Intrinsic.DivI64Uck,
+        ["Base.I64._DivFloorUck"] = Intrinsic.DivFloorI64Uck,
+        ["Base.I64._ModFloorUck"] = Intrinsic.ModFloorI64Uck,
         ["Base.I64.<"] = Intrinsic.LessThanI64,
         ["Base.I64.=="] = Intrinsic.EqualsI64,
 

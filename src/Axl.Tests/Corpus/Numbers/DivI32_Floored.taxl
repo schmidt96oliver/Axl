@@ -1,0 +1,15 @@
+//@run
+//=
+
+// The div operator is implemented as floored division.
+
+Assert(7 div 3 == 2);
+Assert(-7 div 3 == -3); // Truncated would be -2
+Assert(7 div -3 == -3); // Truncated would be -2
+Assert(-7 div -3 == 2);
+
+Assert(4 div -1 == -4);
+
+Assert(6 div -3 == -2);
+Assert(-6 div 3 == -2);
+Assert(-6 div -3 == 2);

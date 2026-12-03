@@ -7,7 +7,7 @@ Print("{-1i32} ");
 Print("{1i32 + 1i32} ");
 Print("{1i32 - 1i32} ");
 Print("{1i32 * 3i32} ");
-Print("{2i32 / 2i32} ");
+Print("{2i32 div 2i32} ");
 
 Print("{1i32 == 1i32} ");
 Print("{1i32 != 1i32} ");

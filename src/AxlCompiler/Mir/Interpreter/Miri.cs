@@ -424,21 +424,23 @@ public sealed class Miri
         Operand.Unreachable or Operand.Error => throw new UnreachableException()
     };
     
-    private static object EvaluateOperator(OperatorKind opKind, object arg0, object? arg1)=> opKind switch
+    private static object EvaluateOperator(OperatorKind opKind, object arg0, object? arg1) => opKind switch
     {
         OperatorKind.WidenU8ToI32 => (int)(byte)arg0,
         OperatorKind.TruncateI32ToU8 => (byte)((int)arg0 & 0xFF),
         
         OperatorKind.AddI32Wrap => unchecked((int)arg0 + (int)arg1!),
         OperatorKind.SubI32Wrap => unchecked((int)arg0 - (int)arg1!),
-        OperatorKind.DivI32Uck => (int)arg0 / (int)arg1!,
+        OperatorKind.DivFloorI32Uck => DivFloor((int)arg0, (int)arg1!),
+        OperatorKind.ModFloorI32Uck => ModFloor((int)arg0, (int)arg1!),
         OperatorKind.MulI32Wrap => unchecked((int)arg0 * (int)arg1!),
         OperatorKind.EqualsI32 => (int)arg0 == (int)arg1!,
         OperatorKind.LessThanI32 => (int)arg0 < (int)arg1!,
 
         OperatorKind.AddI64Wrap => unchecked((long)arg0 + (long)arg1!),
         OperatorKind.SubI64Wrap => unchecked((long)arg0 - (long)arg1!),
-        OperatorKind.DivI64Uck => (long)arg0 / (long)arg1!,
+        OperatorKind.DivFloorI64Uck => DivFloor((long)arg0, (long)arg1!),
+        OperatorKind.ModFloorI64Uck => ModFloor((long)arg0, (long)arg1!),
         OperatorKind.MulI64Wrap => unchecked((long)arg0 * (long)arg1!),
         OperatorKind.EqualsI64 => (long)arg0 == (long)arg1!,
         OperatorKind.LessThanI64 => (long)arg0 < (long)arg1!,
@@ -462,6 +464,23 @@ public sealed class Miri
         OperatorKind.NotBool => !(bool)arg0,
         OperatorKind.EqualsBool => (bool)arg0 == (bool)arg1!,
     };
+
+    private static T DivFloor<T>(T a, T b) where T: IBinaryInteger<T>, ISignedNumber<T>
+    {
+        var q = a / b;
+        var r = a - q * b; // same as a % b, but reuses q
+        if (r != T.Zero && (r < T.Zero) != (b < T.Zero))
+            q--;
+        return q;
+    }
+
+    private static T ModFloor<T>(T a, T b) where T : IBinaryInteger<T>, ISignedNumber<T>
+    {
+        var r = a % b;
+        if (r != T.Zero && (r < T.Zero) != (b < T.Zero))
+            r += b;
+        return r;
+    }
 
     private static (object WrappedResult, bool IsOverflow) EvaluateOperatorWithOverflow(OperatorWithOverflowKind opKind, 
         object arg0, object arg1)

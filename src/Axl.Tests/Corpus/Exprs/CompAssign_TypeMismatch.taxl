@@ -8,7 +8,7 @@ struct A
     fun +(right: A): I32 = Value + right.Value;
     fun -(right: A): I32 = Value - right.Value;
     fun *(right: A): I32 = Value * right.Value;
-    fun /(right: A): I32 = Value / right.Value;
+    fun /(right: A): I32 = Value div right.Value;
 }
 
 var a = A(1);

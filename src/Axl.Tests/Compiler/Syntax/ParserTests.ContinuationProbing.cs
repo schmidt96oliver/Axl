@@ -120,7 +120,7 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Fun1()
-            => InlineSnapshot.Validate(Continuations("fun |"), "Identifier ! + - * / == != < <= > >=");
+            => InlineSnapshot.Validate(Continuations("fun |"), "div mod Identifier ! + - * / == != < <= > >=");
 
         [Fact]
         public void Continuations_Fun2()
@@ -161,7 +161,7 @@ public partial class ParserTests
         [Fact]
         public void Continuations_If1()
             => InlineSnapshot.Validate(Continuations("fun main() { if (x) {} | }"), """
-                var let return if else while break continue self for true false Identifier NumberLiteral " . ; && || ! .. = += -= *= /= ( { } [ + - * / == != < <= > >=
+                var let return if else while break continue self for div mod true false Identifier NumberLiteral " . ; && || ! .. = += -= *= /= ( { } [ + - * / == != < <= > >=
                 """);
 
         [Fact]
@@ -173,7 +173,7 @@ public partial class ParserTests
         [Fact]
         public void Continuations_If3()
             => InlineSnapshot.Validate(Continuations("fun main() { if (x) {} el| }"), """
-                var let return if else while break continue self for true false Identifier NumberLiteral " . ; && || ! .. = += -= *= /= ( { } [ + - * / == != < <= > >=
+                var let return if else while break continue self for div mod true false Identifier NumberLiteral " . ; && || ! .. = += -= *= /= ( { } [ + - * / == != < <= > >=
                 """);
 
         [Fact]

@@ -7,6 +7,16 @@ public partial class ParserTests
     public sealed class Precedence
     {
         [Fact]
+        public void DivMod_1()
+            => InlineSnapshot.Validate(SExpr("a div b * b + a mod b == a;"), "((((a div b) * b) + (a mod b)) == a)");
+        [Fact]
+        public void DivMod_2()
+            => InlineSnapshot.Validate(SExpr("x div 2 * 2;"), "((x div 2) * 2)");
+        [Fact]
+        public void DivMod_3()
+            => InlineSnapshot.Validate(SExpr("i mod w * h;"), "((i mod w) * h)");
+        
+        [Fact]
         public void Range_1()
             => InlineSnapshot.Validate(SExpr("1..2;"), """
                 (1 .. 2)

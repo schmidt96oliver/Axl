@@ -14,7 +14,7 @@ let a = Cascade.C;
 
 struct Test 
 {
-    const A: I32 = 1 / 0;       //~error ConstEvaluationPanic
+    const A: I32 = 1 div 0;       //~error ConstEvaluationPanic
     const B: String = Panic();  //~error ConstEvaluationPanic
 }
 
@@ -22,5 +22,5 @@ struct Cascade
 {
     const A: I32 = B + 1;
     const B: I32 = C * 2;
-    const C: I32 = 1 / 0;   //~error ConstEvaluationPanic
+    const C: I32 = 1 div 0;   //~error ConstEvaluationPanic
 }

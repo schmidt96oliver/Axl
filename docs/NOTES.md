@@ -4,6 +4,9 @@
 
 # Now
 
+* Int -> Float conversion; Int widening
+* `1 / 2` on I32/I64 returns F32/F64
+
 * Fix: If BaseLib has errors, tests fail with a mapping error
     * Have _one_ BaseLib test (no errors), have all others skip if so
 
@@ -12,6 +15,8 @@
 # Questions / Little ones
 
 * How to test BaseLib. Test `MutList`, `String`
+  * Assert tests are nice
+  * would benefit from stacktraces :)
 
 * ?? What happens `const S: Struct = ...; S.Field = 1; S.MutMethod();`
 
@@ -28,11 +33,7 @@
 
 # Milestones
 
-**Integer small ones**
-    * `1 div 2` and `1 mod 2`. Euclidean, source-declarable. With unchecked intrinsics
-    * `div`, `mod` bind between + and *: `1 + 2*3 mod 4` <=> `1 + ((2*3) mod 4)`
-    * Int -> Float conversion; Int widening
-    * `1 / 2` on I32/I64 returns F32/F64
+
 
 **Target-typed literals**
     * Interaction with generics?

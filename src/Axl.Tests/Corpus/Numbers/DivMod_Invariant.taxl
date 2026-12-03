@@ -1,0 +1,7 @@
+//@run
+//@fuel 2000
+//=
+
+for (b in 1..10)
+for (a in -12..12)
+    Assert(a div b * b + a mod b == a);

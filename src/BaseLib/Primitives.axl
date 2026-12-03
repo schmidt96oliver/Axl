@@ -50,36 +50,11 @@ struct U8
     @_Intrinsic
     fun ToI32(): I32;
 
-
-    fun +(right: U8): U8
-        = FromI32(ToI32().AddWrapped(right.ToI32()));
-    
-    fun -(right: U8): U8
-        = FromI32(ToI32().SubWrapped(right.ToI32()));
-
-    fun *(right: U8): U8
-        = FromI32(ToI32().MulWrapped(right.ToI32()));
-
-    fun /(right: U8): U8
-        = TruncateFromI32(self.ToI32() / right.ToI32());
-
     fun ==(right: U8): Bool
         = self.ToI32() == right.ToI32();
 
     fun !=(right: U8): Bool
         = !(self == right);
-
-    fun <(right: U8): Bool
-        = self.ToI32() < right.ToI32();
-
-    fun <=(right: U8): Bool
-        = self.ToI32() <= right.ToI32();
-
-    fun >(right: U8): Bool
-        = self.ToI32() > right.ToI32();
-
-    fun >=(right: U8): Bool
-        = self.ToI32() >= right.ToI32();
 
     fun ToString(): String
         = ToI32().ToString();
@@ -118,19 +93,26 @@ struct I32
     fun *(right: I32): I32;
 
     @_Intrinsic
-    fun _DivUnchecked(right: I32): I32;
+    fun _DivFloorUck(right: I32): I32;
 
-    fun /(right: I32): I32
+    @_Intrinsic
+    fun _ModFloorUck(right: I32): I32;
+
+    fun div(right: I32): I32
     {
         if (right == 0)
             Panic("Division by zero.");
         if (self == Min && right == -1)
             Panic("Integer overflow.");
-        
-        return _DivUnchecked(right);
+        return _DivFloorUck(right);
     }
-    
-    
+
+    fun mod(right: I32): I32
+    {
+        Require(right > 0);
+        return _ModFloorUck(right);
+    }
+
     @_Intrinsic
     fun <(right: I32): Bool;
     
@@ -186,16 +168,24 @@ struct I64
     fun *(right: I64): I64;
 
     @_Intrinsic
-    fun _DivUnchecked(right: I64): I64;
+    fun _DivFloorUck(right: I64): I64;
 
-    fun /(right: I64): I64
+    @_Intrinsic
+    fun _ModFloorUck(right: I64): I64;
+
+    fun div(right: I64): I64
     {
-        if (right == 0_i64)
+        if (right == 0i64)
             Panic("Division by zero.");
-        if (self == Min && right == -1_i64)
+        if (self == Min && right == -1i64)
             Panic("Integer overflow.");
-        
-        return _DivUnchecked(right);
+        return _DivFloorUck(right);
+    }
+
+    fun mod(right: I64): I64
+    {
+        Require(right > 0i64);
+        return _ModFloorUck(right);
     }
     
 

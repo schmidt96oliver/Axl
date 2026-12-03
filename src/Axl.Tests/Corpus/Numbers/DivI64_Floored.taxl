@@ -1,0 +1,15 @@
+//@run
+//=
+
+// The div operator is implemented as floored division.
+
+Assert(7i64 div 3i64 == 2i64);
+Assert(-7i64 div 3i64 == -3i64); // Truncated would be -2
+Assert(7i64 div -3i64 == -3i64); // Truncated would be -2
+Assert(-7i64 div -3i64 == 2i64);
+
+Assert(4i64 div -1i64 == -4i64);
+
+Assert(6i64 div -3i64 == -2i64);
+Assert(-6i64 div 3i64 == -2i64);
+Assert(-6i64 div -3i64 == 2i64);

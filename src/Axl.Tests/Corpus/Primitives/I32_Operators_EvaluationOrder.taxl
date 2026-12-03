@@ -18,7 +18,7 @@ fun B(): I32 { PrintLine("B"); return 1; }
 let a = A() + B();
 let a = A() - B();
 let a = A() * B();
-let a = A() / B();
+let a = A() div B();
 let a = A() == B();
 let a = A() != B();
 let a = A() < B();

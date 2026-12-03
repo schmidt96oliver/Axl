@@ -253,11 +253,12 @@ public sealed class Evaluator
             return;
         }
 
-        if (gotPanic && !stderr.Contains(Normalize(panicAnnotation!.Text.Text.ToString()), StringComparison.InvariantCultureIgnoreCase))
+        var expectedErr = Normalize(panicAnnotation?.Text.Text.ToString() ?? "?????");
+        if (gotPanic && !stderr.Contains(expectedErr, StringComparison.InvariantCultureIgnoreCase))
         {
             Debug.Assert(expectPanic);
 
-            var message = $"Expected stderr to contain \'{panicAnnotation.Text.Text}\'. Got:\n{stderr}";
+            var message = $"Expected stderr to contain \'{expectedErr}\'. Got:\n{stderr}";
             _failedChecks.Add(new FailedCheck(0, message));
         }
     }
