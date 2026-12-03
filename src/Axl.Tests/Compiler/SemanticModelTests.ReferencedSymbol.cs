@@ -46,8 +46,7 @@ public partial class SemanticModelTests
             };
         }
 
-        [Theory]
-        [Corpus]
+        [Theory, Corpus, RequiresHealthyBaseLib]
         public void Corpus_AllNameRef_NonNullSymbol(string path)
         {
             var compilation = Compilation.From(TestFile.From(SourceText.LoadFile(path))).WithBaseLibrary();

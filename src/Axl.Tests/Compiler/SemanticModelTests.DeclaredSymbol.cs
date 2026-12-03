@@ -11,8 +11,7 @@ public partial class SemanticModelTests
 {
     public sealed class DeclaredSymbol
     {
-        [Theory]
-        [Corpus]
+        [Theory, Corpus, RequiresHealthyBaseLib]
         public void Corpus_AllIdTokens_NonNullSymbol(string path)
         {
             var compilation = Compilation.From(TestFile.From(SourceText.LoadFile(path))).WithBaseLibrary();

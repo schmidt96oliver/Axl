@@ -4,9 +4,6 @@
 
 # Now
 
-* Fix: If BaseLib has errors, tests fail with a mapping error
-    * Have _one_ BaseLib test (no errors), have all others skip if so
-
 * Reorganize test corpus with AI
 
 # Questions / Little ones

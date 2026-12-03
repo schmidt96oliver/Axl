@@ -18,11 +18,11 @@ public sealed class MonomorphizerTests
             $"{ f.DisplayName }({ string.Join(", ", f.Parameters.Select(p => $"{p.Id}: {p.Type.FullName}")) }): {f.Return.Type.FullName}"));
     }
 
-    [Fact]
+    [Fact, RequiresHealthyBaseLib]
     public void NeverInstantiated()
         => InlineSnapshot.Validate(Signatures("fun A[T](t: T): T = t;"), "<script>(): Base.Unit");
 
-    [Fact]
+    [Fact, RequiresHealthyBaseLib]
     public void MultipleCalls()
         => InlineSnapshot.Validate(Signatures("""
                                               A[I32]();
@@ -35,7 +35,7 @@ public sealed class MonomorphizerTests
             <script>(): Base.Unit
             A[Base.I32](): Base.Unit
             """);
-    [Fact]
+    [Fact, RequiresHealthyBaseLib]
     public void Cyclic()
         => InlineSnapshot.Validate(Signatures("""
                                               A[I32]();
@@ -47,7 +47,7 @@ public sealed class MonomorphizerTests
             A[Base.I32](): Base.Unit
             A[Base.String](): Base.Unit
             """);
-    [Fact]
+    [Fact, RequiresHealthyBaseLib]
     public void Mixed_1()
         => InlineSnapshot.Validate(Signatures("""
                                               A[I32]();
@@ -59,7 +59,7 @@ public sealed class MonomorphizerTests
             A[Base.I32](): Base.Unit
             A[Base.String](): Base.Unit
             """);
-    [Fact]
+    [Fact, RequiresHealthyBaseLib]
     public void Mixed_2()
         => InlineSnapshot.Validate(Signatures("""
                                               A[I32]();
@@ -73,7 +73,7 @@ public sealed class MonomorphizerTests
             A[Base.I32](): Base.Unit
             B[Base.String](): Base.Unit
             """);
-    [Fact]
+    [Fact, RequiresHealthyBaseLib]
     public void SwappedParams()
         => InlineSnapshot.Validate(Signatures("""
                                               A[I32, String]();

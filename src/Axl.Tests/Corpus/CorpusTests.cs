@@ -5,7 +5,7 @@ namespace Axl.Tests.Corpus;
 
 public sealed class CorpusTests
 {
-    [Theory, Corpus]
+    [Theory, Corpus, RequiresHealthyBaseLib]
     public void T(string path)
     {
         var sourceText = SourceText.LoadFile(path);

@@ -9,7 +9,7 @@ public sealed partial class SemanticModelTests
 {
     public sealed class BoundNodes
     {
-        [Theory, Corpus]
+        [Theory, Corpus, RequiresHealthyBaseLib]
         public void Corpus_AllExprSyntaxHaveBoundNodes(string path)
         {
             var tree = Parser.Parse(SourceText.LoadFile(path));
