@@ -13,8 +13,9 @@ struct Init { Field: I64; init; }
 let i = Init(1);
 
 fun Return(cond: Bool): I64
-    = if (cond) 1 else 2;
+    = if (cond) - 1 else 2;
 fun ExplicitReturn(): I64
 {
-    return 1;
+    return - // absurd, but with comment to test unary
+            1;
 }

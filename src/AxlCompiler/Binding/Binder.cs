@@ -1318,8 +1318,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // Special case "-10" to go into number literal binding directly,
         // because "2147483648" is too big, but "-2147483648" isn't.
         if (syntax.Operator.Kind is TokenKind.Minus &&
-            syntax.Operand is NumberLiteralSyntax numberOperand &&
-            SourceRange.Between(syntax.Operator.Location.Range, syntax.Operand.Location.Range).IsEmpty)
+            syntax.Operand is NumberLiteralSyntax numberOperand)
         {
             var boundLiteral = CompleteNumberLiteral(ParseNumberLiteral(numberOperand),
                 negate: true,

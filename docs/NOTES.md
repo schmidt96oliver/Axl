@@ -4,7 +4,6 @@
 
 # Now
 
-* ?? Expected type and Unary
 * ?? Expected type and binary
 * ?? Expected type and compound assign
 
