@@ -4,6 +4,10 @@
 // This is to allow calls with different return types and is sound,
 // because the value will be discarded.
 
+if (true) 1; 
+if (true) ""; 
+if (true) { } 
+
 if (true) 1
 else "Hello";
 
@@ -27,8 +31,13 @@ if (true)
 else if (true) 1.1 
 else 1_i64;
  
-// If inside blocks are in stmt position
 {
     if (true) 1
     else "Hello";
 }
+
+// In the following case, the user forgot to declare the return type.
+// This should raise an error instead of silently producing unit.
+
+fun Min(a: I32, b: I32)
+    = if (a < b) a else b;  //~error TypeMismatch

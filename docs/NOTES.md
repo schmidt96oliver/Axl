@@ -12,23 +12,15 @@
   * Assert tests are nice
   * would benefit from stacktraces :)
 
-* ?? What happens `const S: Struct = ...; S.Field = 1; S.MutMethod();`
-
 * Mir: Validator
     * Phase.Monomorphized: Check that everything is concrete. No TypeParams
     * Call with mut return: ref is directly used and never again
-
-* Separate IfStmt and IfExpr in syntax (-> SemanticModel.BoundNodeFor tests)
-  * Rule: Might be settled by ";" discard, no ";" => return. Similar to block return values.
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 
 * ?? Move infinite instantiation check to monomorphizer
 
 # Milestones
-
-**Block with values**
-  * Should resolve IfStmt vs IfExpr
 
 **Enums**
 

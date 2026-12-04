@@ -142,7 +142,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
 
-    private BoundNode BindExpr(ExprSyntax syntax, LookupOptions lookupOptions, TypeSymbol? expectedType = null)
+    private BoundNode BindExpr(ExprSyntax syntax, LookupOptions lookupOptions, TypeSymbol? expectedType = null, ValueUsage usage = ValueUsage.None)
     {
         var node = syntax switch
         {
@@ -165,7 +165,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
             // Blocks and Control Flow
             BlockExprSyntax blockExprSyntax => BindBlock(blockExprSyntax),
-            IfExprSyntax ifExprSyntax => BindIfExpr(ifExprSyntax, expectedType),
+            IfExprSyntax ifExprSyntax => BindIf(ifExprSyntax, expectedType, usage),
             GroupExprSyntax groupExprSyntax => BindGroup(groupExprSyntax, expectedType),
             BreakExprSyntax breakExprSyntax => BindBreakOrContinue(breakExprSyntax),
             ContinueExprSyntax or BreakExprSyntax => BindBreakOrContinue(syntax),
@@ -188,7 +188,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public BoundValue BindValue(ExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
-        var bound = BindExpr(syntax, LookupOptions.Any, expectedType);
+        var bound = BindExpr(syntax, LookupOptions.Any, expectedType, usage);
         bound = ReplaceBoundValueOrTypeRef(bound, null);
 
         if (bound is not BoundValue value)
@@ -985,7 +985,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var boundStmt = syntax switch
         {
             VarDeclSyntax varDeclSyntax => BindVarDecl(varDeclSyntax),
-            ExprStmtSyntax exprStmt => BindExprStmt(exprStmt.Expr),
+            ExprStmtSyntax exprStmt => BindValue(exprStmt.Expr, expectedType: Unit, ValueUsage.None),
             WhileStmtSyntax whileStmtSyntax => BindWhile(whileStmtSyntax),
             ForStmtSyntax forStmtSyntax => BindForStmt(forStmtSyntax),
         };
@@ -997,14 +997,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         return boundStmt;
-    }
-
-    private BoundStmt BindExprStmt(ExprSyntax exprSyntax)
-    {
-        if (exprSyntax is IfExprSyntax ifExprSyntax)
-            return BindIfStmt(ifExprSyntax);
-
-        return BindValue(exprSyntax, expectedType: null, ValueUsage.None);
     }
 
     private BoundStmt BindVarDecl(VarDeclSyntax syntax)
@@ -1515,12 +1507,30 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return condition;
     }
 
-    private BoundValue BindIfExpr(IfExprSyntax syntax, TypeSymbol? expectedType)
+    private BoundValue BindIf(IfExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
+        var branchUsage = usage is ValueUsage.None ? ValueUsage.None : ValueUsage.Read;
+        
         var condition = BindCondition(syntax.Condition);
-        var body = BindValue(syntax.Body, expectedType, ValueUsage.Read);
-        var @else = BindElseExpr(syntax, expectedType);
+        var body = BindValue(syntax.Body, expectedType, branchUsage);
+        var @else = syntax.ElseBody is not null
+            ? BindValue(syntax.ElseBody, expectedType, branchUsage)
+            : null;
 
+        if (usage is ValueUsage.None)
+        {
+            // The ifs value will be discarded. Branches are not type-checked
+            // against each other and it returns unit.
+            body = new BoundBlock([body], Unit);
+            @else = new BoundBlock(@else is not null ? [@else] : [], Unit);
+            return new BoundIf(condition, body, @else, Unit, syntax);
+        }
+
+        // Allow missing else, if the then branch has type Unit or Never.
+        @else ??= body.Type == Unit || body.Type == NeverType
+            ? new BoundBlock([], Unit) 
+            : BindError(syntax, new Diagnostic.MissingElse(syntax));
+        
         // In some cases (e.g. Never type), one branch is assignable to
         // the other but not vice versa. Pick the one that works.
         TypeSymbol type;
@@ -1534,28 +1544,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             type = ErrorType;
         }
 
-        return new BoundIfExpr(condition, body, @else, type, syntax);
-    }
-
-    private BoundValue BindElseExpr(IfExprSyntax ifSyntax, TypeSymbol? expectedType)
-    {
-        var elseSyntax = ifSyntax.ElseBody;
-        if (elseSyntax is null)
-            return BindError(ifSyntax, new Diagnostic.MissingElse(ifSyntax));
-
-        return BindValue(elseSyntax, expectedType, ValueUsage.Read);
-    }
-
-    private BoundStmt BindIfStmt(IfExprSyntax syntax)
-    {
-        // If in stmt position does not require matching arm types
-        // and always evaluates to unit.
-
-        var condition = BindCondition(syntax.Condition);
-        var body = BindExprStmt(syntax.Body);
-        var @else = syntax.ElseBody is not null ? BindExprStmt(syntax.ElseBody) : null;
-
-        return new BoundIfStmt(condition, body, @else, syntax);
+        return new BoundIf(condition, body, @else, type, syntax);
     }
 
     private BoundValue BindBreakOrContinue(ExprSyntax syntax)

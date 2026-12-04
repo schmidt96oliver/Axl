@@ -138,10 +138,6 @@ public class Lowerer
                 LowerInto(value, new Place.Discard(Error));
                 break;
 
-            case BoundIfStmt ifStmt:
-                LowerIfStmt(ifStmt);
-                break;
-
             case BoundVarDecl varDecl:
                 LowerVarDecl(varDecl);
                 break;
@@ -246,33 +242,6 @@ public class Lowerer
         Enter(joinBlock);
     }
 
-    private void LowerIfStmt(BoundIfStmt ifStmt)
-    {
-        var trueBlock = _mirFun.AddBasicBlock("if true");
-        var joinBlock = _mirFun.AddBasicBlock("if join");
-        var falseBlock = ifStmt.Else is not null ? _mirFun.AddBasicBlock("if false") : joinBlock;
-
-        Terminate(new Terminator.Branch(
-            LowerOperand(ifStmt.Condition),
-            trueBlock,
-            falseBlock,
-            ifStmt.Syntax));
-
-        Enter(trueBlock);
-        LowerStmt(ifStmt.Then);
-        Terminate(new Terminator.Goto(joinBlock));
-
-        Enter(falseBlock);
-
-        if (ifStmt.Else is not null)
-        {
-            LowerStmt(ifStmt.Else);
-            Terminate(new Terminator.Goto(joinBlock));
-
-            Enter(joinBlock);
-        }
-    }
-
 
     private Place LowerPlace(BoundValue value)
     {
@@ -319,7 +288,7 @@ public class Lowerer
         BoundConstAccess boundConstAccess => new Operand.ConstEval(boundConstAccess.ConstSymbol,
             boundConstAccess.Syntax),
 
-        BoundIfExpr boundIfExpr => LowerIfExpr(boundIfExpr, MakeTempPlace(boundIfExpr.Type)),
+        BoundIf boundIfExpr => LowerIf(boundIfExpr, MakeTempPlace(boundIfExpr.Type)),
 
         BoundLogicAnd boundLogicAnd => LowerLogicOperator(boundLogicAnd, MakeTempPlace(boundLogicAnd.Type)),
         BoundLogicOr boundLogicOr => LowerLogicOperator(boundLogicOr, MakeTempPlace(boundLogicOr.Type)),
@@ -342,8 +311,8 @@ public class Lowerer
     {
         switch (value)
         {
-            case BoundIfExpr ifExpr:
-                return LowerIfExpr(ifExpr, target);
+            case BoundIf ifExpr:
+                return LowerIf(ifExpr, target);
             case BoundLogicAnd logicAnd:
                 return LowerLogicOperator(logicAnd, target);
             case BoundLogicOr logicOr:
@@ -585,7 +554,7 @@ public class Lowerer
         BoundContinue => true,
         BoundReturn => true,
 
-        BoundIfExpr => true, // Lowers to temp anyway
+        BoundIf => true, // Lowers to temp anyway
         BoundTypeInit => true, // Lowers to temp anyway
 
         BoundConstLiteral => false,
@@ -624,7 +593,7 @@ public class Lowerer
         return new Operand.Copy(temp);
     }
     
-    private Operand LowerIfExpr(BoundIfExpr ifExpr, Place target)
+    private Operand LowerIf(BoundIf ifExpr, Place target)
     {
         var trueBlock = _mirFun.AddBasicBlock("if true");
         var falseBlock = _mirFun.AddBasicBlock("if false");

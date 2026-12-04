@@ -3,7 +3,7 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundIfExpr(BoundValue condition, BoundValue then, BoundValue @else, TypeSymbol type,
+public sealed class BoundIf(BoundValue condition, BoundValue then, BoundValue @else, TypeSymbol type,
     SyntaxNode? syntax = null)
     : BoundValue(syntax)
 {
