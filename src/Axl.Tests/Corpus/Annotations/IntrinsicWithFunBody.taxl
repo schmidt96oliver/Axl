@@ -1,0 +1,13 @@
+//@check
+//@internals-visible
+
+// Intrinsics are provided by the compiler, so they must not declare a body.
+// With one backend that I control, it also makes no sense to provide default
+// implementation.
+
+// Accept, that this also given UnknownIntrinsic, because correct intrinsics
+// only match on Base namespace.
+
+@_Intrinsic
+fun Test()      //~error UnknownIntrinsic
+{ }             //~error IntrinsicFunWithBody

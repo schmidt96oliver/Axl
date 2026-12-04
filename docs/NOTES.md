@@ -20,7 +20,7 @@
 ### 1. Diagnostics with no test anywhere
 * [x] `MissingInitializer` (`let a: I32;`)
 * [x] `InfiniteInstantiation` (e.g. `fun F[T]() = F[Box[T]]();`)
-* [ ] `InvalidAnnotation`, `UnknownIntrinsic`, `IntrinsicFunWithBody` (need `@_Intrinsic`; check whether `//@internals-visible` makes it usable in a test, else allowlist as "BaseLib only")
+* [x] `InvalidAnnotation`, `UnknownIntrinsic`, `IntrinsicFunWithBody`
 
 ### 2. Operators
 * [ ] `==` is opt-in: `P(1) == P(1)` on a struct/class without declared `==` gives `UndefinedOperator`

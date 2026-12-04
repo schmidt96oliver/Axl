@@ -1,0 +1,7 @@
+//@check
+//@internals-visible
+
+@_Intrinsic     //~error InvalidAnnotation
+struct Test1;
+@_Intrinsic     //~error InvalidAnnotation
+class Test2;
