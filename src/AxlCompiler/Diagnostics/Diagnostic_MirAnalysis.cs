@@ -123,7 +123,10 @@ public partial record Diagnostic
     {
         // It's a global diagnostic.
         /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [];
+        public override ImmutableArray<SourceLocation> Locations => 
+            Fun.Definition is SourceFunDefinition { DeclarationSyntax: var declSyntax }
+            ? [SourceLocation.FromTo(declSyntax.Name.Location, declSyntax.TypeParameterList!.Location)]
+            : [];
 
         /// <inheritdoc />
         public override string Message => $"Reached the recursion limit while instantiating ‘{Fun.FullNameWithoutOwnTypeArgs}{TypeArgText}‘.";

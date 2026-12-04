@@ -1,0 +1,8 @@
+//@build
+
+F[I32]();
+
+struct Box[T] { Field: T; }
+
+fun F[T]()              //~error InfiniteInstantiation
+    = F[Box[T]]();

@@ -1,0 +1,10 @@
+//@build
+
+A[I32]();
+
+struct Box[T] { Value: T; }
+
+fun A[T]()          //~error InfiniteInstantiation
+    = B[T]();
+fun B[T]()
+    = A[Box[T]]();
