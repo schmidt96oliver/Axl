@@ -5,9 +5,6 @@
 # Now
 
 * Rename `Corpus`? to `LanguageTests`
-* Add guard tests:
-    * CheckFiles_NamedAfterDiagnostic
-    * Diagnostics_AllExpectedInCorpus
 * Test holes named by Claudie
 
 * Move evaluator to tests
