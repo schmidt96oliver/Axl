@@ -41,6 +41,7 @@ public static class SyntaxFacts
         TokenKind.UnderscoreInitKw => "_init",
         TokenKind.DivKw => "div",
         TokenKind.ModKw => "mod",
+        TokenKind.EnumKw => "enum",
 
         // --- Literals
         TokenKind.StringStart => "\"",
@@ -86,7 +87,15 @@ public static class SyntaxFacts
         TokenKind.GreaterThan => ">",
         TokenKind.GreaterThanEqual => ">=",
 
-        _ => null,
+        TokenKind.Identifier or
+            TokenKind.Comment or
+            TokenKind.Whitespace or
+            TokenKind.UnknownCharacters or
+            TokenKind.Eof or
+            TokenKind.ContinuationProbe or
+            TokenKind.NumberLiteral or
+            TokenKind.StringText
+            => null,
     };
 
     public static TokenKind? GetKeywordKind(ReadOnlySpan<char> text)
@@ -125,7 +134,8 @@ public static class SyntaxFacts
             "_init" => TokenKind.UnderscoreInitKw,
             "div" => TokenKind.DivKw,
             "mod" => TokenKind.ModKw,
-
+            "enum" => TokenKind.EnumKw,
+            
             _ => null,
         };
     }

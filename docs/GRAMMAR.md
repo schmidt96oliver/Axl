@@ -10,7 +10,7 @@ UsingDirective     = "using" TypeName ";"
 NamespaceName      = Identifier ("." Identifier)*
 
 ## Member Declarations
-MemberDecl       = ConstDecl | FnDecl | StructOrClassDecl
+MemberDecl       = ConstDecl | FnDecl | StructOrClassDecl | EnumDecl
                 
 FunDecl          = Annotation* "static"? "mut"? "fun" FunName TypeParamList? ParamList ReturnTypeAnnotation? FunBody
 FunName          = Identifier | "+" | "-" | "*" | "/" | "<" | "<=" | ">" | ">=" |"==" | "!=" | "!"
@@ -24,6 +24,11 @@ TypeParam       = IdName
 ParamList       = "(" ")"
                 | "(" Param ("," Param)* ")"
 Param           = "mut"? IdName TypeAnnotation?
+
+EnumDecl        = Annotation* "enum" IdName TypeParamList? EnumBody
+EnumBody        = "{" (ConstDecl | FunDecl | VariantDecl)* "}"
+VariantDecl     = IdName (";" | PayloadDecl)
+PayloadDecl     = ":" ("struct" | "class") StructOrClassBody
 
 StructOrClass   = Annotation* ("struct" | "class") IdName TypeParamList? (StructOrClassBody | ";")
 StructOrClassBody = "{" (ConstDecl | FieldDecl | FunDecl | InitDecl)* "}"

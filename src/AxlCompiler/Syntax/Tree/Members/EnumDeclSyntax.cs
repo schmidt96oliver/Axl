@@ -1,0 +1,13 @@
+﻿using System.Collections.Immutable;
+
+namespace AxlCompiler.Syntax.Tree;
+
+public sealed class EnumDeclSyntax(ImmutableArray<SyntaxElement> children)
+    : SyntaxNode(SyntaxKind.EnumDecl, children)
+{
+    public IEnumerable<AnnotationSyntax> Annotations => Children.OfType<AnnotationSyntax>();
+    
+    public IdentifierToken Name => Children.FirstOfType<IdentifierToken>();
+
+    public EnumBodySyntax? Body => Children.FirstOfTypeOrNull<EnumBodySyntax>();
+}

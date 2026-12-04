@@ -4,6 +4,8 @@
 
 # Now
 
+===> Bind enum declarations
+
 # Questions / Little ones
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access

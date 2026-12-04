@@ -33,6 +33,10 @@ public enum SyntaxKind
     StructOrClassDecl,
     ConstDecl,
     InitDecl,
+    EnumDecl,
+    EnumBody,
+    VariantDecl,
+    VariantPayload,
 
     // Literals
     TrueLiteral,

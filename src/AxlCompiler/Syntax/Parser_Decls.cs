@@ -11,17 +11,18 @@ public partial class Parser
     private MarkClose EatMember(Anchor anchor, TokenSet allowedAfterHeader)
     {
         Debug.Assert(_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.FieldDecl |
-                                   FirstSet.ConstDecl));
+                                   FirstSet.ConstDecl | FirstSet.EnumDecl));
 
         var common = _scanner.Open();
 
         // Annotations
         foreach (var _ in _scanner.MustEatEachIteration())
+        {
             if (_scanner.IsAt(FirstSet.Annotation))
                 EatAnnotation();
             else
                 break;
-
+        }
 
         if (!_scanner.IsAt(allowedAfterHeader))
         {
@@ -37,6 +38,8 @@ public partial class Parser
             return ContinueEatFieldDecl(anchor, common);
         if (_scanner.IsAt(FirstSet.ConstDeclAfterHeader))
             return ContinueEatConstDecl(anchor, common);
+        if (_scanner.IsAt(FirstSet.EnumDeclAfterHeader))
+            return ContinueEatEnumDecl(anchor, common);
 
         _scanner.ReportMissingTokenHere(ExpectedSyntax.Member);
         return _scanner.Close(common, SyntaxKind.Garbage);
@@ -51,6 +54,93 @@ public partial class Parser
     }
 
 
+    private MarkClose ContinueEatEnumDecl(Anchor anchor, MarkOpen commonHeader)
+    {
+        _scanner.EatKnown(TokenKind.EnumKw);
+
+        EnsureToken(TokenKind.Identifier);
+
+        if (_scanner.IsAt(TokenKind.OpenBracket))
+            EatTypeParamList(anchor);
+
+        if (_scanner.IsAt(TokenKind.Semicolon))
+            _scanner.Eat();
+        else
+            EnsureEnumBody(anchor);
+
+        return _scanner.Close(commonHeader, SyntaxKind.EnumDecl);
+    }
+
+    private MarkClose EnsureEnumBody(Anchor anchor)
+    {
+        var body = _scanner.Open();
+        EnsureToken(TokenKind.OpenBrace);
+
+        var bodyAnchor = anchor | TokenKind.CloseBrace | TokenKind.Semicolon | FirstSet.FunDeclRecovery
+                         | FirstSet.ConstDecl;
+
+        foreach (var _ in _scanner.MustEatEachIteration())
+        {
+            if (_scanner.IsAt(FirstSet.FunDecl | FirstSet.ConstDecl))
+            {
+                EatMember(bodyAnchor, allowedAfterHeader: FirstSet.FunDeclAfterHeader |
+                                                          FirstSet.ConstDeclAfterHeader);
+            }
+
+            else if (_scanner.IsAt(TokenKind.Identifier))
+                EatVariantDecl(bodyAnchor);
+
+            // --- lone ";" special case
+            else if (_scanner.IsAt(TokenKind.Semicolon, isGrammarCheck: false))
+                _scanner.EatIntoGarbageAndReport(ExpectedSyntax.Stmt);
+
+            // --- Closing tokens
+            else if (_scanner.IsAt(TokenKind.CloseBrace))
+                break;
+            else if (_scanner.IsAt(anchor, isGrammarCheck: false))
+                break;
+
+            // --- Garbage
+            else
+            {
+                var recovered = RecoverToAndReport(bodyAnchor | TokenKind.Identifier, ExpectedSyntax.Member);
+
+                // If it's followed by a ';', eat it into an error silently.
+                if (recovered && _scanner.IsAt(TokenKind.Semicolon, isGrammarCheck: false))
+                    _scanner.EatInto(SyntaxKind.Garbage);
+            }
+        }
+
+        EnsureToken(TokenKind.CloseBrace);
+        return _scanner.Close(body, SyntaxKind.EnumBody);
+    }
+
+    private MarkClose EatVariantDecl(Anchor anchor)
+    {
+        var variant = _scanner.Open();
+        _scanner.EatKnown(TokenKind.Identifier);
+
+        if (_scanner.IsAt(TokenKind.Colon))
+            EatVariantPayload(anchor);
+        else
+            EnsureToken(TokenKind.Semicolon);
+
+        return _scanner.Close(variant, SyntaxKind.VariantDecl);
+    }
+
+    private MarkClose EatVariantPayload(Anchor anchor)
+    {
+        var payload = _scanner.Open();
+        
+        _scanner.EatKnown(TokenKind.Colon);
+        if (_scanner.IsAt(TokenKind.ClassKw)) _scanner.Eat();
+        else EnsureToken(TokenKind.StructKw);
+
+        EnsureStructOrClassBody(anchor);
+        
+        return _scanner.Close(payload, SyntaxKind.VariantPayload);
+    }
+    
     private MarkClose ContinueEatStructOrClassDecl(Anchor anchor, MarkOpen commonHeader)
     {
         Debug.Assert(_scanner.IsAt(TokenKind.ClassKw) || _scanner.IsAt(TokenKind.StructKw));
@@ -77,6 +167,7 @@ public partial class Parser
         var bodyAnchor = anchor | FirstSet.InitDecl | TokenKind.CloseBrace | TokenKind.Semicolon;
 
         foreach (var _ in _scanner.MustEatEachIteration())
+        {
             if (_scanner.IsAt(FirstSet.FunDecl | FirstSet.FieldDecl | FirstSet.ConstDecl))
             {
                 EatMember(bodyAnchor, allowedAfterHeader: FirstSet.FunDeclAfterHeader |
@@ -100,12 +191,13 @@ public partial class Parser
             // --- Garbage
             else
             {
-                var recovered = RecoverToAndReport(bodyAnchor | FirstSet.FieldDecl, ExpectedSyntax.Stmt);
+                var recovered = RecoverToAndReport(bodyAnchor | FirstSet.FieldDecl, ExpectedSyntax.Member);
 
                 // If it's followed by a ';', eat it into an error silently.
                 if (recovered && _scanner.IsAt(TokenKind.Semicolon, isGrammarCheck: false))
                     _scanner.EatInto(SyntaxKind.Garbage);
             }
+        }
 
         EnsureToken(TokenKind.CloseBrace);
         return _scanner.Close(body, SyntaxKind.StructOrClassBody);

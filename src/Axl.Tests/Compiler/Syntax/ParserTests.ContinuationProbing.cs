@@ -73,7 +73,7 @@ public partial class ParserTests
         [Fact]
         public void Continuations_Empty()
             => InlineSnapshot.Validate(Continuations("|"), """
-                fun var let namespace return if while break continue using struct static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
+                fun var let namespace return if while break continue using struct static self mut const class for enum true false Identifier NumberLiteral " ! @ ( { -
                 """);
 
         [Fact]
@@ -108,7 +108,7 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Members3()
-            => InlineSnapshot.Validate(Continuations("@foo |"), "fun struct static mut const class @");
+            => InlineSnapshot.Validate(Continuations("@foo |"), "fun struct static mut const class enum @");
 
         [Fact]
         public void Continuations_Members4()
@@ -179,17 +179,17 @@ public partial class ParserTests
         [Fact]
         public void Continuations_AfterError1()
             => InlineSnapshot.Validate(Continuations("## |"), """
-                fun var let return if while break continue struct static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for enum true false Identifier NumberLiteral " ! @ ( { -
                 """);
         [Fact]
         public void Continuations_AfterError2()
             => InlineSnapshot.Validate(Continuations("## pu|b"), """
-                fun var let return if while break continue struct static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for enum true false Identifier NumberLiteral " ! @ ( { -
                 """);
         [Fact]
         public void Continuations_AfterError3()
             => InlineSnapshot.Validate(Continuations("#|"), """
-                fun var let return if while break continue struct static self mut const class for true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for enum true false Identifier NumberLiteral " ! @ ( { -
                 """);
     }
 }

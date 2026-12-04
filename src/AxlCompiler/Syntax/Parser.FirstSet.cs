@@ -44,6 +44,9 @@ public partial class Parser
         public static readonly TokenSet StringContinuation = TokenSet.Of(
             TokenKind.StringText, TokenKind.StringEnd, TokenKind.OpenBrace);
 
+        public static readonly TokenSet EnumDeclAfterHeader = TokenSet.Of(TokenKind.EnumKw);
+        public static readonly TokenSet EnumDecl = Annotation | EnumDeclAfterHeader;
+        
         public static readonly TokenSet FieldDeclAfterHeader = TokenSet.Of(TokenKind.Identifier);
 
         public static readonly TokenSet FieldDecl = FieldDeclAfterHeader;

@@ -129,15 +129,17 @@ public partial class Parser
 
     private void EatNamespaceFile()
     {
-        var fileAnchor = Anchor.Forced | FirstSet.StructOrClassDecl | FirstSet.FunDeclRecovery | FirstSet.ConstDecl;
+        var fileAnchor = Anchor.Forced | FirstSet.StructOrClassDecl | 
+                         FirstSet.FunDeclRecovery | FirstSet.ConstDecl | FirstSet.EnumDecl;
 
         foreach (var _ in _scanner.MustEatEachIteration())
         {
-            if (_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.ConstDecl))
+            if (_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.ConstDecl | FirstSet.EnumDecl))
             {
                 EatMember(fileAnchor, allowedAfterHeader: FirstSet.StructOrClassDeclAfterHeader |
                                                           FirstSet.FunDeclAfterHeader |
-                                                          FirstSet.ConstDeclAfterHeader);
+                                                          FirstSet.ConstDeclAfterHeader |
+                                                          FirstSet.EnumDeclAfterHeader);
             }
             else
                 RecoverToAndReport(fileAnchor | FirstSet.FunDecl, ExpectedSyntax.Member);
@@ -148,16 +150,18 @@ public partial class Parser
     {
         var fileAnchor = Anchor.Forced | FirstSet.StructOrClassDecl | FirstSet.FunDeclRecovery | 
                          FirstSet.ConstDecl |
-                         FirstSet.NonExprStmt;
+                         FirstSet.NonExprStmt | FirstSet.EnumDecl;
 
         foreach (var _ in _scanner.MustEatEachIteration())
         {
             if (_scanner.IsAt(FirstSet.Stmt))
                 EatStmt(fileAnchor | TokenKind.Semicolon);
-            else if (_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.ConstDecl))
+            else if (_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.ConstDecl |
+                                   FirstSet.EnumDecl))
                 EatMember(fileAnchor, allowedAfterHeader: FirstSet.StructOrClassDeclAfterHeader | 
                                                           FirstSet.FunDeclAfterHeader |
-                                                          FirstSet.ConstDeclAfterHeader);
+                                                          FirstSet.ConstDeclAfterHeader |
+                                                          FirstSet.EnumDeclAfterHeader);
             else
             {
                 // Recover to the next Stmt start, which includes Expr.

@@ -37,7 +37,7 @@ public enum TokenKind
     UnderscoreInitKw,
     DivKw,
     ModKw,
-    
+    EnumKw,
 
     // --- Literals
     NumberLiteral,
