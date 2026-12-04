@@ -40,7 +40,7 @@ public partial class SemanticModelTests
             return symbolInfo switch
             {
                 null => "<NULL>",
-                SymbolReference.Resolved(var symbol, _) => $"Resolved: {symbol.FullDisplayText}",
+                SymbolReference.Resolved(var symbol, _, _) => $"Resolved: {symbol.FullDisplayText}",
                 SymbolReference.Unresolved(var candidates, _) => $"Unresolved:\n   {
                     string.Join("\n   ", candidates.Select(c => c.FullDisplayText))}"
             };
@@ -72,7 +72,7 @@ public partial class SemanticModelTests
 
             var symbols = info switch
             {
-                SymbolReference.Resolved(var s, _) => [s],
+                SymbolReference.Resolved(var s, _, _) => [s],
                 SymbolReference.Unresolved(var c, _) => c
             };
             var wrongName = symbols.Where(s => s.Name != nameRef.Text.ToString()).ToList();

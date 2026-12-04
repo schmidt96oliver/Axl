@@ -104,7 +104,6 @@ Smaller gaps
 
 * LSP: Rename (useful!)
 * LSP: Signature help
-* LSP: different semantic tokens for struct and class
 * LSP: folding ranges
 
 # Ideas

@@ -73,7 +73,7 @@ public sealed class SemanticModel(Compilation compilation)
         }
 
         return TryDeclaredSymbolFor(idToken) is { } symbol
-            ? new SymbolReference.Resolved(symbol, idToken.Location)
+            ? new SymbolReference.Resolved(symbol, IsDeclaration: true, idToken.Location)
             : new SymbolReference.Unresolved([], idToken.Location);
     }
 
@@ -111,7 +111,7 @@ public sealed class SemanticModel(Compilation compilation)
         {
             BoundUnspecializedTypeRef unspecializedTypeRef => ReferencedSymbolFor(unspecializedTypeRef, bindableSyntax,
                 syntax),
-            IBoundSymbolRef symbolRef => new SymbolReference.Resolved(symbolRef.Symbol, syntax.Location),
+            IBoundSymbolRef symbolRef => new SymbolReference.Resolved(symbolRef.Symbol, IsDeclaration: false, syntax.Location),
             BoundFunGroup funGroup => ReferencedSymbolFor(funGroup, bindableSyntax, syntax),
             BoundLookupError lookupError => new SymbolReference.Unresolved(lookupError.Candidates, syntax.Location),
             _ => null
@@ -127,7 +127,7 @@ public sealed class SemanticModel(Compilation compilation)
         {
             var boundCall = BoundNodeFor(callExprSyntax);
             if (boundCall is BoundTypeInit typeInit)
-                return new SymbolReference.Resolved(typeInit.Type, nameSyntax.Location);
+                return new SymbolReference.Resolved(typeInit.Type, IsDeclaration: false, nameSyntax.Location);
             if (boundCall is BoundCallError { Candidates.Length: > 0 } error && error.Candidates.All(c => c.Role is FunRole.Init))
             {
                 var types = error.Candidates.Select(f => (TypeSymbol)f.Owner!).Distinct();
@@ -151,7 +151,7 @@ public sealed class SemanticModel(Compilation compilation)
         return BoundNodeFor(callSyntax) switch
         {
             BoundCall boundCall
-                => new SymbolReference.Resolved(boundCall.Fun, nameSyntax.Location),
+                => new SymbolReference.Resolved(boundCall.Fun, IsDeclaration: false, nameSyntax.Location),
             BoundCallError error
                 => new SymbolReference.Unresolved(error.Candidates.CastArray<Symbol>(), nameSyntax.Location),
 
@@ -187,10 +187,10 @@ public sealed class SemanticModel(Compilation compilation)
         {
             var field = type.DeclaredMembers.OfType<FieldSymbol>().FirstOrDefault(m => m.Name == parameter.Name);
             if (field is null) return null;     // Not finding anything is an error.
-            return new SymbolReference.Resolved(field, syntax.Location);
+            return new SymbolReference.Resolved(field, IsDeclaration: false, syntax.Location);
         }
 
-        return new SymbolReference.Resolved(parameter, syntax.Location);
+        return new SymbolReference.Resolved(parameter, IsDeclaration: false, syntax.Location);
     }
 
     internal Symbol? TryDeclaredSymbolFor(Token token)

@@ -56,7 +56,18 @@
     },
     "grammars": [
       { "language": "mir", "scopeName": "source.mir", "path": "./mir.tmLanguage.json" }
-    ]
+    ],
+    "semanticTokenModifiers": [
+      { "id": "reference", "description": "Name of a value with reference semantics (class type)." }
+    ],
+    "configurationDefaults": {
+      "editor.semanticTokenColorCustomizations": {
+        "rules": {
+          "*.reference:axl": { "underline": true },
+          "*.reference:taxl": { "underline": true }
+        }
+      }
+    }
   },
   "dependencies": {
     "vscode-languageclient": "^11.0.0"
