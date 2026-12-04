@@ -65,6 +65,32 @@ Just like the Axolotl, Axl's animal.
     * Namespaces cannot be added to if in another Compilation
     * LSP automatically opens referenced Compilations
 
+# The Zen of Axl
+
+## The language
+
+* What you read is what runs.
+* Know what's going on, without ceremony.
+* Values by default; shared things look shared.
+* No null, no subtyping, no hidden conversions.
+* Explicit beats generated. Generation is something you ask for.
+* Magic is marked: a ; where a body would go means the compiler writes it.
+* Base is just Axl.
+* Fail at compile time if you can, loudly if you must. A panic ends everything.
+* The editor is part of the language.
+
+## The project
+
+* Fun before rigor.
+* Uncomplicated beats complete.
+* Removing things is progress.
+* Simple now, fast later. Now never promises what later can't remove.
+
+## The convention
+
+* A struct never writes through its own references.
+  Shared and mutable is a class; everything else is a struct. Immutability is shallow.
+
 # Unsorted design ideas and inspiration
 
 TODO: Add Zen of Axl!
@@ -83,14 +109,5 @@ https://core-lang.dev/design.html
 
 Possibly add or change:
 >     | | lambda
->     < > encloses types
 >      ?  maybe/option
 >      !  nope
-
-* Lambdas and non-local return.
-    * Return in a lambda should ideally return from the fun it's written in (not the lambda)
-      or be disallowed. Non-local return needs escape-analysis; does not allow lazy iterators
-      and is a little more complicated. A way needs to be found to return from the lambda. Research
-      Kotlins non-local returns.
-
-* Extension syntax: `fun Type.ExtensionMethod()` instead of `extend() { }` block.
