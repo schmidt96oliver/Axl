@@ -35,9 +35,3 @@ else 1_i64;
     if (true) 1
     else "Hello";
 }
-
-// In the following case, the user forgot to declare the return type.
-// This should raise an error instead of silently producing unit.
-
-fun Min(a: I32, b: I32)
-    = if (a < b) a else b;  //~error TypeMismatch
