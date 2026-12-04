@@ -1,4 +1,5 @@
-﻿using AxlLsp.Projects;
+﻿using AxlCompiler.Taxl;
+using AxlLsp.Projects;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Shouldly;
@@ -9,10 +10,10 @@ namespace Axl.Tests.Lsp;
 public sealed class ProjectMappingTests
 {
     [Theory, Corpus]
-    public void Corpus_Taxl_PositionsRoundTrip(string path)
+    public void Corpus_Taxl_PositionsRoundTrip(TaxlFile file)
     {
-        var project = TaxlProject.From(DocumentUri.FromFileSystemPath(path), File.ReadAllText(path));
-        var uri = DocumentUri.FromFileSystemPath(path);
+        var uri = DocumentUri.FromFileSystemPath(Corpus.PathOf(file));
+        var project = TaxlProject.From(uri, file.SourceText.Text);
 
         var text = project.TaxlFile.SourceText;
 
@@ -32,10 +33,10 @@ public sealed class ProjectMappingTests
     }
     
     [Theory, Corpus]
-    public void Corpus_Taxl_NodeLocationsRoundTrip(string path)
+    public void Corpus_Taxl_NodeLocationsRoundTrip(TaxlFile file)
     {
-        var project = TaxlProject.From(DocumentUri.FromFileSystemPath(path), File.ReadAllText(path));
-        var uri = DocumentUri.FromFileSystemPath(path);
+        var uri = DocumentUri.FromFileSystemPath(Corpus.PathOf(file));
+        var project = TaxlProject.From(uri, file.SourceText.Text);
 
         foreach (var tree in project.GetSyntaxTrees(uri))
         foreach (var node in tree.FileSyntax.Traverse())

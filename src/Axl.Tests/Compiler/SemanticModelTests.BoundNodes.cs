@@ -1,7 +1,7 @@
 ﻿using AxlCompiler;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
-using AxlCompiler.Text;
+using AxlCompiler.Taxl;
 
 namespace Axl.Tests.Compiler;
 
@@ -10,9 +10,9 @@ public sealed partial class SemanticModelTests
     public sealed class BoundNodes
     {
         [Theory, Corpus, RequiresHealthyBaseLib]
-        public void Corpus_AllExprSyntaxHaveBoundNodes(string path)
+        public void Corpus_AllExprSyntaxHaveBoundNodes(TaxlFile file)
         {
-            var tree = Parser.Parse(SourceText.LoadFile(path));
+            var tree = Parser.Parse(file.SourceText);
             var compilation = Compilation.From([tree]).WithBaseLibrary();
 
             var exprs = tree.FileSyntax.Traverse()

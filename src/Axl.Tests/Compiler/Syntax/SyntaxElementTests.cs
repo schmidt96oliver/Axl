@@ -1,4 +1,5 @@
 ﻿using AxlCompiler.Syntax;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 using Meziantou.Framework.InlineSnapshotTesting;
 using Shouldly;
@@ -9,9 +10,9 @@ public class SyntaxElementTests
 {
     [Theory]
     [Corpus]
-    public void CorpusTraverse_ChildIsSublist(string path)
+    public void CorpusTraverse_ChildIsSublist(TaxlFile file)
     {
-        var tree = Parser.Parse(SourceText.LoadFile(path));
+        var tree = Parser.Parse(file.SourceText);
         var elements = tree.FileSyntax.Traverse().ToList();
 
         for (var i = 0; i < elements.Count; i++)
@@ -29,9 +30,9 @@ public class SyntaxElementTests
     
     [Theory]
     [Corpus]
-    public void CorpusTraverse_InSourceOrder(string path)
+    public void CorpusTraverse_InSourceOrder(TaxlFile file)
     {
-        var tree = Parser.Parse(SourceText.LoadFile(path));
+        var tree = Parser.Parse(file.SourceText);
         var elements = tree.FileSyntax.Traverse().ToList();
 
         for (var i = 1; i < elements.Count; i++)

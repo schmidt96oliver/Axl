@@ -1,17 +1,17 @@
 ﻿using System.Collections.Immutable;
+using AxlCompiler;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Taxl;
-using AxlCompiler.Text;
+using Shouldly;
 
 namespace Axl.Tests;
 
 public sealed class CorpusTests
 {
     [Theory, Corpus, RequiresHealthyBaseLib]
-    public void T(string path)
+    public void Evaluate(TaxlFile file)
     {
-        var sourceText = SourceText.LoadFile(path);
-        var evaluation = TaxlEvaluator.Evaluate(TaxlFile.From(sourceText));
+        var evaluation = TaxlEvaluator.Evaluate(file);
 
         if (evaluation.HasUnsupportedFeatures)
         {
@@ -26,16 +26,24 @@ public sealed class CorpusTests
         }
     }
 
-    [Theory, Corpus(TestKind.Check, TestKind.Build)]
-    public void CheckFiles_NamedAfterDiagnostic(string path)
+    [Fact]
+    public void BaseLib_NoDiagnostics()
     {
-        var fileName = Path.GetFileName(path);
+        TestContext.Current.TestOutputHelper?.WriteLine(BaseLibHealth.Diagnostics.Value.Print(
+            workingDirectory: Compilation.BaseLibraryDirectory));
+        BaseLibHealth.Diagnostics.Value.ShouldBeEmpty();
+    }
+    
+    [Theory, Corpus(TestKind.Check, TestKind.Build)]
+    public void CheckFiles_NamedAfterDiagnostic(TaxlFile file)
+    {
+        var fileName = Path.GetFileName(Corpus.PathOf(file));
         
         // NoCascade tests explicitly do _not_ name their diagnostic.
         if (fileName.Contains("_NoCascade"))
             return;
         
-        var namedDiagnostics = TaxlFile.From(SourceText.LoadFile(path)).Annotations
+        var namedDiagnostics = file.Annotations
             .Where(a => a.Kind is AnnotationKind.ExpectError or AnnotationKind.ExpectLint)
             .Select(a => a.Text.Text.Trim().ToString())
             .Distinct()
@@ -72,8 +80,7 @@ public sealed class CorpusTests
             typeof(Diagnostic.MemberOfEnclosingType),
         ];
         
-        var namedDiagnostics = Corpus.AllTestFilePaths
-            .Select(path => TaxlFile.From(SourceText.LoadFile(path)))
+        var namedDiagnostics = Corpus.Files()
             .SelectMany(testFile => testFile.Annotations
                 .Where(a => a.Kind is AnnotationKind.ExpectError or AnnotationKind.ExpectLint)
                 .Select(a => a.Text.Text.Trim().ToString()))

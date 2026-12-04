@@ -3,7 +3,6 @@ using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 using AxlCompiler.Taxl;
-using AxlCompiler.Text;
 
 namespace Axl.Tests.Compiler;
 
@@ -12,9 +11,9 @@ public partial class SemanticModelTests
     public sealed class DeclaredSymbol
     {
         [Theory, Corpus, RequiresHealthyBaseLib]
-        public void Corpus_AllIdTokens_NonNullSymbol(string path)
+        public void Corpus_AllIdTokens_NonNullSymbol(TaxlFile file)
         {
-            var compilation = Compilation.From(TaxlFile.From(SourceText.LoadFile(path))).WithBaseLibrary();
+            var compilation = Compilation.From(file).WithBaseLibrary();
             var tokens = compilation.SyntaxTrees
                 .SelectMany(tree => tree.FileSyntax.Traverse().OfType<IdentifierToken>())
                 .Where(token => token.Parent is not NameRefSyntax)

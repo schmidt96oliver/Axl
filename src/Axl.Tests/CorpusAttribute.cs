@@ -6,15 +6,14 @@ using Xunit.v3;
 namespace Axl.Tests;
 
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class CorpusAttribute(params TestKind[] only) 
+public sealed class CorpusAttribute(params TestKind[] only)
     : DataAttribute, IBeforeAfterTestAttribute
 {
     public override ValueTask<IReadOnlyCollection<ITheoryDataRow>> GetData(MethodInfo testMethod, DisposalTracker disposalTracker)
     {
-        var filePaths = Corpus.TestFilePaths(only);
-        var rows = filePaths.Select(path => new TheoryDataRow<string>(path)
+        var rows = Corpus.Files(only).Select(file => new TheoryDataRow<TaxlFile>(file)
         {
-            TestDisplayName = GetDisplayName(path),
+            TestDisplayName = GetDisplayName(Corpus.PathOf(file)),
             Label = ""
         }).ToList();
         return new(rows);
@@ -32,15 +31,15 @@ public sealed class CorpusAttribute(params TestKind[] only)
     public override bool SupportsDiscoveryEnumeration()
         => true;
 
-    
+
     public void After(MethodInfo methodUnderTest, IXunitTest test)
     {
-        
+
     }
-    
+
     public void Before(MethodInfo methodUnderTest, IXunitTest test)
     {
-        TestContext.Current.TestOutputHelper?.WriteLine($"at {
-            test.TestMethodArguments[0]?.ToString() ?? ""}");
+        if (test.TestMethodArguments[0] is TaxlFile file)
+            TestContext.Current.TestOutputHelper?.WriteLine($"at {Corpus.PathOf(file)}");
     }
 }

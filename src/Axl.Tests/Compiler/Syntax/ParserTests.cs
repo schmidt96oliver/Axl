@@ -39,9 +39,9 @@ public partial class ParserTests
 
 
     [Theory, Corpus]
-    public void Corpus_ParsesWithoutDiagnostics(string path)
+    public void Corpus_ParsesWithoutDiagnostics(TaxlFile testFile)
     {
-        var testFile = TaxlFile.From(SourceText.LoadFile(path));
+        // Parse only the fragments, because of file-specific parse errors.
         var trees = testFile.Fragments.Select(f => Parser.Parse(f.SourceText)).ToImmutableArray();
 
         foreach (var diagnostic in trees.SelectMany(t => t.Diagnostics))
@@ -51,7 +51,7 @@ public partial class ParserTests
 
             var mapped = testFile.MapToTestFile(diagnostic.Locations[0]);
             TestContext.Current.TestOutputHelper?.WriteLine(
-                $"    at {path}:line {mapped.StartLine + 1}");
+                $"    at {Corpus.PathOf(testFile)}:line {mapped.StartLine + 1}");
         }
 
         trees.ShouldAllBe(t => !t.HasError);
@@ -59,18 +59,17 @@ public partial class ParserTests
     }
 
     [Theory, Corpus]
-    public void Corpus_ChildrenPartitionTheirParent(string path)
+    public void Corpus_ChildrenPartitionTheirParent(TaxlFile file)
     {
-        var sourceText = SourceText.LoadFile(path);
-        var tree = Parser.Parse(sourceText);
+        var tree = Parser.Parse(file.SourceText);
 
         tree.FileSyntax.Traverse().OfType<SyntaxNode>().ShouldAllBe(node => node.FullRange.IsPartitionedBy(node.Children.Select(child => child.FullRange)));
     }
 
     [Theory, Corpus]
-    public void Corpus_TokensPartitionSource(string path)
+    public void Corpus_TokensPartitionSource(TaxlFile file)
     {
-        var sourceText = SourceText.LoadFile(path);
+        var sourceText = file.SourceText;
         var tree = Parser.Parse(sourceText);
 
         sourceText.Range.IsPartitionedBy(tree.FileSyntax.TraverseTokens().Select(t => t.FullRange)).ShouldBeTrue();

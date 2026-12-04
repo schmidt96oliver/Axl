@@ -47,9 +47,9 @@ public partial class SemanticModelTests
         }
 
         [Theory, Corpus, RequiresHealthyBaseLib]
-        public void Corpus_AllNameRef_NonNullSymbol(string path)
+        public void Corpus_AllNameRef_NonNullSymbol(TaxlFile file)
         {
-            var compilation = Compilation.From(TaxlFile.From(SourceText.LoadFile(path))).WithBaseLibrary();
+            var compilation = Compilation.From(file).WithBaseLibrary();
             var nameRefs = compilation.SyntaxTrees
                 .SelectMany(tree => tree.FileSyntax.Traverse().OfType<NameRefSyntax>())
                 .ToList();
