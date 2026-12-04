@@ -1,15 +1,15 @@
-﻿using AxlCompiler.Testing;
+﻿using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 using Meziantou.Framework.InlineSnapshotTesting;
 
 namespace Axl.Tests.Compiler;
 
-public sealed class TestFileTests
+public sealed class TaxlFileTests
 {
     private static string Taxl(string input)
     {
         var sourceText = SourceText.From(input);
-        var testFile = TestFile.From(sourceText);
+        var testFile = TaxlFile.From(sourceText);
 
         return new Dump(sourceText).Add(testFile).ToString();
     }

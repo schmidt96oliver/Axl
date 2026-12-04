@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Syntax;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 using Shouldly;
 
@@ -41,7 +41,7 @@ public partial class ParserTests
     [Theory, Corpus]
     public void Corpus_ParsesWithoutDiagnostics(string path)
     {
-        var testFile = TestFile.From(SourceText.LoadFile(path));
+        var testFile = TaxlFile.From(SourceText.LoadFile(path));
         var trees = testFile.Fragments.Select(f => Parser.Parse(f.SourceText)).ToImmutableArray();
 
         foreach (var diagnostic in trees.SelectMany(t => t.Diagnostics))

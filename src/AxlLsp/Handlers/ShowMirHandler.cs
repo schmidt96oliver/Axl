@@ -57,7 +57,7 @@ public class ShowMirHandler : IShowMirHandler
             var result = location.Compilation.Build(script);
             if (!result.IsSuccessful || result.Program is null)
             {
-                var testFile = (location.Project as TaxlProject)?.TestFile;
+                var testFile = (location.Project as TaxlProject)?.TaxlFile;
                 var filePath = ProjectStore.TryMapToLsp(location.Location)?.Uri.GetFileSystemPath();
                 var workingDirectory = filePath is not null ? Path.GetDirectoryName(filePath) : null;
 

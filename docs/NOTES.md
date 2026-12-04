@@ -4,10 +4,8 @@
 
 # Now
 
-* Rename `Corpus`? to `LanguageTests`
 * Test holes named by Claudie
 
-* Move evaluator to tests
 * Filter Corpus attribute by kind
 
 * Zen of Axl: Claude + Own ideas to [IDEAS.md]

@@ -3,7 +3,7 @@ using AxlCompiler.Diagnostics;
 using AxlCompiler.Syntax;
 using AxlCompiler.Text;
 
-namespace AxlCompiler.Testing;
+namespace AxlCompiler.Taxl;
 
 public enum TestKind
 {
@@ -34,12 +34,9 @@ public enum TestKind
     Run
 }
 
-public sealed class TestFile
+public sealed class TaxlFile
 {
-    private Evaluation? _evaluation;
-
-
-    private TestFile(SourceText sourceText,
+    private TaxlFile(SourceText sourceText,
         TestKind kind,
         ImmutableArray<Fragment> fragments,
         ImmutableArray<Annotation> annotations)
@@ -58,17 +55,8 @@ public sealed class TestFile
 
     public ImmutableArray<Annotation> Annotations { get; }
 
-    public Evaluation Evaluation
-    {
-        get
-        {
-            _evaluation ??= Evaluator.Evaluate(this);
-            return _evaluation.Value;
-        }
-    }
 
-
-    public static TestFile From(SourceText sourceText)
+    public static TaxlFile From(SourceText sourceText)
     {
         var annotations = ParseAnnotations(sourceText);
         var fragments = ParseFragments(sourceText);
@@ -83,7 +71,7 @@ public sealed class TestFile
                 _ => TestKind.Error
             };
 
-        return new TestFile(sourceText, kind, fragments, annotations);
+        return new TaxlFile(sourceText, kind, fragments, annotations);
     }
 
 
@@ -97,7 +85,7 @@ public sealed class TestFile
         if (TryMapToTestFile(location) is not SourceLocation mappedLocation)
         {
             throw new ArgumentException(
-                $"The given {nameof(location)} does not reference this {nameof(TestFile)} or a fragment thereof.",
+                $"The given {nameof(location)} does not reference this {nameof(TaxlFile)} or a fragment thereof.",
                 nameof(location));
         }
 

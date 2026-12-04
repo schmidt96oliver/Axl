@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using AxlCompiler;
 using AxlCompiler.Syntax;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -13,7 +13,7 @@ public sealed class TaxlProject : IProject
 {
     public DocumentUri Uri { get; }
 
-    public TestFile TestFile { get; private set; }
+    public TaxlFile TaxlFile { get; private set; }
 
     /// <inheritdoc />
     public event Action<UpdatedEvent>? Updated;
@@ -22,10 +22,10 @@ public sealed class TaxlProject : IProject
     public Compilation Compilation { get; private set; }
 
 
-    private TaxlProject(DocumentUri uri, TestFile testFile, Compilation compilation)
+    private TaxlProject(DocumentUri uri, TaxlFile taxlFile, Compilation compilation)
     {
         Uri = uri;
-        TestFile = testFile;
+        TaxlFile = taxlFile;
         Compilation = compilation;
         ProjectStore.BaseLibraryProject.Updated += ReloadBaseLib;
     }
@@ -33,7 +33,7 @@ public sealed class TaxlProject : IProject
     public static TaxlProject From(DocumentUri uri, string text)
     {
         var sourceText = SourceText.From(text, uri.GetFileSystemPath());
-        var testFile = TestFile.From(sourceText);
+        var testFile = TaxlFile.From(sourceText);
         var compilation = Compilation
             .From(testFile)
             .With(ProjectStore.BaseLibraryProject.Compilation);
@@ -60,8 +60,8 @@ public sealed class TaxlProject : IProject
         if (uri != Uri) return;
 
         var oldCompilation = Compilation;
-        var testFile = TestFile.From(SourceText.From(text, uri.GetFileSystemPath()));
-        TestFile = testFile;
+        var testFile = TaxlFile.From(SourceText.From(text, uri.GetFileSystemPath()));
+        TaxlFile = testFile;
         Compilation = Compilation
             .From(testFile)
             .With(ProjectStore.BaseLibraryProject.Compilation);
@@ -85,13 +85,13 @@ public sealed class TaxlProject : IProject
     /// <inheritdoc />
     public Location? TryMapToLsp(SourceLocation location)
     {
-        var inTestFileOrFragment = location.SourceText == TestFile.SourceText ||
-                                   TestFile.Fragments.Any(fragment => fragment.SourceText == location.SourceText);
+        var inTestFileOrFragment = location.SourceText == TaxlFile.SourceText ||
+                                   TaxlFile.Fragments.Any(fragment => fragment.SourceText == location.SourceText);
         if (!inTestFileOrFragment)
             return null;
 
-        var locationInTestFile = TestFile.MapToTestFile(location);
-        Debug.Assert(locationInTestFile.SourceText == TestFile.SourceText);
+        var locationInTestFile = TaxlFile.MapToTestFile(location);
+        Debug.Assert(locationInTestFile.SourceText == TaxlFile.SourceText);
 
         return new Location
         {
@@ -106,10 +106,10 @@ public sealed class TaxlProject : IProject
         if (location.Uri != Uri) 
             return null;
 
-        if (location.Range.TryGetAxlRange(TestFile.SourceText) is not { } rangeInTestFile)
+        if (location.Range.TryGetAxlRange(TaxlFile.SourceText) is not { } rangeInTestFile)
             return null;
 
-        var locationInTestFile = new SourceLocation(TestFile.SourceText, rangeInTestFile);
-        return TestFile.TryMapToFragment(locationInTestFile);
+        var locationInTestFile = new SourceLocation(TaxlFile.SourceText, rangeInTestFile);
+        return TaxlFile.TryMapToFragment(locationInTestFile);
     }
 }

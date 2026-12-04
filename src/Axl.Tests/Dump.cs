@@ -2,7 +2,7 @@
 using System.Text;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Syntax;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 
 namespace Axl.Tests;
@@ -233,13 +233,13 @@ public class Dump(SourceText sourceText)
     }
 
 
-    public Dump Add(TestFile testFile)
+    public Dump Add(TaxlFile taxlFile)
     {
-        _builder.AppendLine($"Kind: {testFile.Kind}");
-        foreach (var annotation in testFile.Annotations)
+        _builder.AppendLine($"Kind: {taxlFile.Kind}");
+        foreach (var annotation in taxlFile.Annotations)
             _builder.AppendLine($"{annotation.Kind} \"{annotation.Prefix.Text}\": \"{annotation.Text.Text}\"");
 
-        foreach (var fragment in testFile.Fragments)
+        foreach (var fragment in taxlFile.Fragments)
         {
             _builder.AppendLine($"----- Fragment -----");
             _builder.Append(fragment.Location.Text);

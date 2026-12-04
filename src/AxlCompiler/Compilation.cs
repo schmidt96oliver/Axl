@@ -7,9 +7,9 @@ using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
-using AnnotationKind = AxlCompiler.Testing.AnnotationKind;
+using AnnotationKind = AxlCompiler.Taxl.AnnotationKind;
 using Binder = AxlCompiler.Binding.Binder;
 
 namespace AxlCompiler;
@@ -162,10 +162,10 @@ public class Compilation
         return From([text]);
     }
 
-    public static Compilation From(TestFile testFile)
+    public static Compilation From(TaxlFile taxlFile)
     {
-        var compilation = From(testFile.Fragments.Select(f => f.SourceText));
-        var canSeeInternals = testFile.Annotations.Any(a => a.Kind is AnnotationKind.InternalsVisibleDirective);
+        var compilation = From(taxlFile.Fragments.Select(f => f.SourceText));
+        var canSeeInternals = taxlFile.Annotations.Any(a => a.Kind is AnnotationKind.InternalsVisibleDirective);
         if (canSeeInternals)
             compilation = compilation.WithVisibleInternals();
         

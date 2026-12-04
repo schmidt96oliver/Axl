@@ -1,7 +1,7 @@
 using AxlCompiler;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax.Tree;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 using Meziantou.Framework.InlineSnapshotTesting;
 
@@ -49,7 +49,7 @@ public partial class SemanticModelTests
         [Theory, Corpus, RequiresHealthyBaseLib]
         public void Corpus_AllNameRef_NonNullSymbol(string path)
         {
-            var compilation = Compilation.From(TestFile.From(SourceText.LoadFile(path))).WithBaseLibrary();
+            var compilation = Compilation.From(TaxlFile.From(SourceText.LoadFile(path))).WithBaseLibrary();
             var nameRefs = compilation.SyntaxTrees
                 .SelectMany(tree => tree.FileSyntax.Traverse().OfType<NameRefSyntax>())
                 .ToList();

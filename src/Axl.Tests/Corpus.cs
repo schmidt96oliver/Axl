@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 
 namespace Axl.Tests;
@@ -26,6 +26,6 @@ public static class Corpus
 
     public static IEnumerable<string> TestFilePaths(params TestKind[] only)
         => only.Length > 0 
-            ? AllTestFilePaths.Where(path => only.Contains(TestFile.From(SourceText.LoadFile(path)).Kind))
+            ? AllTestFilePaths.Where(path => only.Contains(TaxlFile.From(SourceText.LoadFile(path)).Kind))
             : AllTestFilePaths;
 }

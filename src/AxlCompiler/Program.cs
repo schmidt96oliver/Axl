@@ -2,7 +2,7 @@ using System.Text;
 using AxlCompiler;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Interpreter;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 
 if (args is not ["run", var path])
@@ -19,7 +19,7 @@ if (!File.Exists(path) || extension is not (".taxl" or ".axl"))
 }
 
 var sourceText = SourceText.LoadFile(path);
-var testFile = extension is ".taxl" ? TestFile.From(sourceText) : null;
+var testFile = extension is ".taxl" ? TaxlFile.From(sourceText) : null;
 
 var compilation = (testFile is not null ? Compilation.From(testFile) : Compilation.From([sourceText]))
     .WithBaseLibrary();

@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Diagnostics;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 
 namespace Axl.Tests;
@@ -11,7 +11,7 @@ public sealed class CorpusTests
     public void T(string path)
     {
         var sourceText = SourceText.LoadFile(path);
-        var evaluation = TestFile.From(sourceText).Evaluation;
+        var evaluation = TaxlEvaluator.Evaluate(TaxlFile.From(sourceText));
 
         if (evaluation.HasUnsupportedFeatures)
         {
@@ -35,7 +35,7 @@ public sealed class CorpusTests
         if (fileName.Contains("_NoCascade"))
             return;
         
-        var namedDiagnostics = TestFile.From(SourceText.LoadFile(path)).Annotations
+        var namedDiagnostics = TaxlFile.From(SourceText.LoadFile(path)).Annotations
             .Where(a => a.Kind is AnnotationKind.ExpectError or AnnotationKind.ExpectLint)
             .Select(a => a.Text.Text.Trim().ToString())
             .Distinct()
@@ -73,7 +73,7 @@ public sealed class CorpusTests
         ];
         
         var namedDiagnostics = Corpus.AllTestFilePaths
-            .Select(path => TestFile.From(SourceText.LoadFile(path)))
+            .Select(path => TaxlFile.From(SourceText.LoadFile(path)))
             .SelectMany(testFile => testFile.Annotations
                 .Where(a => a.Kind is AnnotationKind.ExpectError or AnnotationKind.ExpectLint)
                 .Select(a => a.Text.Text.Trim().ToString()))

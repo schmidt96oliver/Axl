@@ -1,7 +1,7 @@
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
-using AxlCompiler.Testing;
+using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 using AxlLsp.Projects;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
@@ -85,7 +85,7 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
     private IEnumerable<(SourceLocation, SemanticTokenType)> Single(Token token, IProject project)
         => token.Kind switch
         {
-            TokenKind.Comment when project is TaxlProject { TestFile: var testFile }
+            TokenKind.Comment when project is TaxlProject { TaxlFile: var testFile }
                 => SingleTaxlComment(token, testFile),
             TokenKind.Comment => [(token.Location, SemanticTokenType.Comment)],
             TokenKind.Identifier => SingleIdentifier(token, project),
@@ -97,13 +97,13 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
             _ => []
         };
 
-    private static IEnumerable<(SourceLocation, SemanticTokenType)> SingleTaxlComment(Token token, TestFile testFile)
+    private static IEnumerable<(SourceLocation, SemanticTokenType)> SingleTaxlComment(Token token, TaxlFile taxlFile)
     {
         var text = token.Text.ToString();
-        var tokenLocationInTestFile = testFile.MapToTestFile(token.Location);
+        var tokenLocationInTestFile = taxlFile.MapToTestFile(token.Location);
 
         // Fragment headlines
-        if (testFile.Fragments.Any(f => f.Location.StartLine == tokenLocationInTestFile.StartLine) &&
+        if (taxlFile.Fragments.Any(f => f.Location.StartLine == tokenLocationInTestFile.StartLine) &&
             text.StartsWith("//---"))
         {
             yield return (tokenLocationInTestFile[.."//---".Length], SemanticTokenType.Decorator);
@@ -111,7 +111,7 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
         }
 
         // Annotation
-        var annotation = testFile.Annotations.FirstOrDefault(a => tokenLocationInTestFile.Contains(a.Prefix));
+        var annotation = taxlFile.Annotations.FirstOrDefault(a => tokenLocationInTestFile.Contains(a.Prefix));
         if (annotation is not null)
         {
             yield return (annotation.Prefix, SemanticTokenType.Decorator);

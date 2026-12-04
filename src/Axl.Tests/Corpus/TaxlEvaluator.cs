@@ -1,11 +1,24 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
+using AxlCompiler;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Interpreter;
+using AxlCompiler.Taxl;
 
-namespace AxlCompiler.Testing;
+namespace Axl.Tests;
 
-public sealed class Evaluator
+public readonly record struct Evaluation(bool HasFailed, bool HasUnsupportedFeatures, string Message)
+{
+    public static readonly Evaluation Succeeded = new(false, false, string.Empty);
+
+    public static Evaluation Failed(string message)
+        => new(true, false, message);
+
+    public static Evaluation Unsupported(string message)
+        => new(false, true, message);
+}
+
+public sealed class TaxlEvaluator
 {
     private readonly record struct FailedCheck(int LineNumber, string Message)
     {
@@ -25,21 +38,21 @@ public sealed class Evaluator
     
     
     private readonly List<FailedCheck> _failedChecks = [];
-    private readonly TestFile _testFile;
+    private readonly TaxlFile _taxlFile;
     private readonly bool _ignoreGlobalDiagnostics;
 
-    private Evaluator(TestFile testFile)
+    private TaxlEvaluator(TaxlFile taxlFile)
     {
-        _testFile = testFile;
+        _taxlFile = taxlFile;
 
         _ignoreGlobalDiagnostics =
-            _testFile.Annotations.Any(a => a.Kind is AnnotationKind.IgnoreGlobalDiagnosticsDirective);
+            _taxlFile.Annotations.Any(a => a.Kind is AnnotationKind.IgnoreGlobalDiagnosticsDirective);
     }
 
-    public static Evaluation Evaluate(TestFile testFile)
+    public static Evaluation Evaluate(TaxlFile taxlFile)
     {
         var compilation = Compilation
-            .From(testFile)
+            .From(taxlFile)
             .WithBaseLibrary();
         
         // The test file might still contain unsupported features.
@@ -55,43 +68,43 @@ public sealed class Evaluator
             return Evaluation.Unsupported(message);
         }
 
-        if (!testFile.Validate(out var errorMessage))
+        if (!taxlFile.Validate(out var errorMessage))
             return Evaluation.Failed($"Invalid taxl file: {errorMessage}");
 
-        return testFile.Kind switch
+        return taxlFile.Kind switch
         {
-            TestKind.Check => EvaluateCheck(testFile, compilation),
-            TestKind.Build => EvaluateCompile(testFile, compilation),
-            TestKind.Run => EvaluateRun(testFile, compilation),
+            TestKind.Check => EvaluateCheck(taxlFile, compilation),
+            TestKind.Build => EvaluateCompile(taxlFile, compilation),
+            TestKind.Run => EvaluateRun(taxlFile, compilation),
             
-            _ => throw new UnreachableException($"Unknown {nameof(TestKind)}.{testFile.Kind}.")
+            _ => throw new UnreachableException($"Unknown {nameof(TestKind)}.{taxlFile.Kind}.")
         };
     }
 
-    private static Evaluation EvaluateCheck(TestFile testFile, Compilation compilation)
+    private static Evaluation EvaluateCheck(TaxlFile taxlFile, Compilation compilation)
     {
-        var evaluator = new Evaluator(testFile);
+        var evaluator = new TaxlEvaluator(taxlFile);
         evaluator.CheckDiagnostics(compilation.Diagnostics);
         return evaluator.Finish();
     }
 
-    private static Evaluation EvaluateCompile(TestFile testFile, Compilation compilation)
+    private static Evaluation EvaluateCompile(TaxlFile taxlFile, Compilation compilation)
     {
         if (compilation.Scripts is not [var script])
             return Evaluation.Failed("//@build test must provide exactly one script.");
         
-        var evaluator = new Evaluator(testFile);
+        var evaluator = new TaxlEvaluator(taxlFile);
         var compilationResult = compilation.Build(script);
         evaluator.CheckDiagnostics(compilationResult.Diagnostics);
         return evaluator.Finish();
     }
 
-    private static Evaluation EvaluateRun(TestFile testFile, Compilation compilation)
+    private static Evaluation EvaluateRun(TaxlFile taxlFile, Compilation compilation)
     {
         if (compilation.Scripts is not [var script])
             return Evaluation.Failed("//@run test must provide exactly one script.");
 
-        var evaluator = new Evaluator(testFile);
+        var evaluator = new TaxlEvaluator(taxlFile);
         var compilationResult = compilation.Build(script);
         evaluator.CheckDiagnostics(compilationResult.Diagnostics);
         
@@ -101,7 +114,7 @@ public sealed class Evaluator
             return evaluator.Finish();
         }
 
-        if (!int.TryParse(testFile.Annotations
+        if (!int.TryParse(taxlFile.Annotations
                 .FirstOrDefault(a => a.Kind is AnnotationKind.SetFuel)?.Text.Text
                 .ToString(), out var fuel))
         {
@@ -173,7 +186,7 @@ public sealed class Evaluator
 
     private Dictionary<int, DiagnosticId> GetExpectedDiagnostics()
     {
-        var annotations = _testFile.Annotations
+        var annotations = _taxlFile.Annotations
             .Where(a => a.Kind is AnnotationKind.ExpectError or AnnotationKind.ExpectLint);
         
         var table = new Dictionary<int, DiagnosticId>();
@@ -200,7 +213,7 @@ public sealed class Evaluator
                 continue;
             }
             
-            foreach (var location in diagnostic.Locations.Select(_testFile.MapToTestFile))
+            foreach (var location in diagnostic.Locations.Select(_taxlFile.MapToTestFile))
             {
                 var line = location.StartLine;
                 if (line != location.EndLine)
@@ -223,7 +236,7 @@ public sealed class Evaluator
     
     private void CheckStdOut(string stdout)
     {
-        var expectedOutput = Normalize(_testFile.Annotations
+        var expectedOutput = Normalize(_taxlFile.Annotations
             .Where(a => a.Kind is AnnotationKind.ExpectOutput)
             .Select(a => a.Text.Text.ToString()));
         
@@ -237,7 +250,7 @@ public sealed class Evaluator
 
     private void CheckRunResult(MiriResult result, string stderr)
     {
-        var panicAnnotation = _testFile.Annotations.FirstOrDefault(a => a.Kind is AnnotationKind.ExpectPanic);
+        var panicAnnotation = _taxlFile.Annotations.FirstOrDefault(a => a.Kind is AnnotationKind.ExpectPanic);
         var expectPanic = panicAnnotation is not null;
         var gotPanic = result is MiriResult.Panicked;
 

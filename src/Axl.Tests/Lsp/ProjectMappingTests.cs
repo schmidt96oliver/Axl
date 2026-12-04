@@ -14,7 +14,7 @@ public sealed class ProjectMappingTests
         var project = TaxlProject.From(DocumentUri.FromFileSystemPath(path), File.ReadAllText(path));
         var uri = DocumentUri.FromFileSystemPath(path);
 
-        var text = project.TestFile.SourceText;
+        var text = project.TaxlFile.SourceText;
 
         for (var i = 0; i <= text.Length; i++)
         {

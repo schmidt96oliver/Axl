@@ -1,6 +1,6 @@
 ﻿using AxlCompiler.Text;
 
-namespace AxlCompiler.Testing;
+namespace AxlCompiler.Taxl;
 
 public sealed record Fragment(SourceLocation Location)
 {
