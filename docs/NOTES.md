@@ -18,8 +18,8 @@
 ## Corpus holes
 
 ### 1. Diagnostics with no test anywhere
-* [ ] `MissingInitializer` (`let a: I32;`)
-* [ ] `InfiniteInstantiation` (e.g. `fun F[T]() = F[Box[T]]();`)
+* [x] `MissingInitializer` (`let a: I32;`)
+* [x] `InfiniteInstantiation` (e.g. `fun F[T]() = F[Box[T]]();`)
 * [ ] `InvalidAnnotation`, `UnknownIntrinsic`, `IntrinsicFunWithBody` (need `@_Intrinsic`; check whether `//@internals-visible` makes it usable in a test, else allowlist as "BaseLib only")
 
 ### 2. Operators

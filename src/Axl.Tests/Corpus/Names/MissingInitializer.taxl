@@ -1,0 +1,4 @@
+//@check
+
+let a: I32; //~error MissingInitializer
+var b;      //~error MissingInitializer
