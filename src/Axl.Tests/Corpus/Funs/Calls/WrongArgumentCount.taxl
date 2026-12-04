@@ -1,0 +1,22 @@
+//@check
+
+Test({ }, 1);     //~error WrongArgumentCount
+Test();        //~error WrongArgumentCount
+
+fun Test(arg: String) { }
+
+// With overloads, no overload has a matching arity.
+
+struct S
+{
+    init;
+    fun A() { }
+    fun A(i: I32)
+    {
+        A();        // Here it's valid
+        A(1, 1);    //~error WrongArgumentCount
+    }
+}
+
+let s = S();
+s.A();

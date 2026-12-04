@@ -1,0 +1,24 @@
+//@check
+
+// Types
+
+let a: Test[I32] = 1;           //~error NotGeneric
+let a: Test[I32, String] = 2;   //~error NotGeneric
+
+fun A(p: Test[I32]) { }  //~error NotGeneric
+fun A(): Test[I32] { }   //~error NotGeneric
+
+let a: Generic[Test[I32]] = 1;      //~error NotGeneric
+
+struct Test;
+struct Generic[T];
+
+// Funs, also with overloads
+
+let a = F[I32]();   //~error NotGeneric
+let a = G[I32]();   //~error NotGeneric
+
+fun F() { }
+
+fun G() { }
+fun G(i: I32) { }

@@ -1,9 +1,9 @@
 //@run
-//= 2
 
 let t = Ref(1);
 t.Self().Int = 2;
 PrintLine("{ t.Int }");
+//= 2
 
 class Ref 
 { 

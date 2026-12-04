@@ -1,5 +1,4 @@
 //@run
-//= 1 2
 
 struct Test 
 {
@@ -19,3 +18,4 @@ b.X = 2;
 
 Print("{t.X} ");
 Print("{b.X} ");
+//= 1 2

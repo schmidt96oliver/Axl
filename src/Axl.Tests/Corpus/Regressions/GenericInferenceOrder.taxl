@@ -1,9 +1,0 @@
-//@run
-//= x 
-
-// Here, generic inference ran positionally and not against named arguments.
-// So, I32 was inferred for T, which is wrong.
-
-fun First[T](a: T, b: I32): T = a;
-let s: String = First(b = 1, a = "x");
-Print(s);

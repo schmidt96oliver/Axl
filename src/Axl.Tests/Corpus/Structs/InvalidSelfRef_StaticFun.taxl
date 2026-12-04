@@ -1,7 +1,6 @@
 //@check
 
-// 'self' is not available on static funs. Local funs of static funs
-// are static as well.
+// 'self' is not available on static funs.
 
 struct Test 
 {

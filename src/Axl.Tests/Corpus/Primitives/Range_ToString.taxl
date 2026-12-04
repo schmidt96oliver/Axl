@@ -1,0 +1,11 @@
+//@run
+
+let r = 1..2;
+PrintLine("{r}");
+//= 1..2
+
+let r = Get()..Get();
+PrintLine("{r}");
+//= 10..10
+
+fun Get(): I32 = 10;

@@ -1,0 +1,15 @@
+//@run
+
+// This might be rejected with a mut exclusivity check. Revisit when that comes in.
+
+class Counter { N: I32; init; }
+
+fun Reset(mut n: I32, mut c: Counter) 
+{ c = Counter(0); n = 5; }
+
+var c = Counter(1);
+let old = c;
+Reset(mut c.N, mut c);
+
+PrintLine("{old.N} {c.N}");
+//= 5 0

@@ -1,0 +1,24 @@
+//@run
+
+PrintLine("{Test.A}");
+//= 1
+PrintLine("{Test.B}");
+//= 2
+
+fun Outer(): I32
+{
+    PrintLine("Not visible! Not even in compiler output :D.");
+    return 1;
+}
+
+struct Test 
+{
+    const A: I32 = Outer();
+    const B: I32 = Inner();
+
+    static fun Inner(): I32
+    {
+        PrintLine("Not visible! Not even in compiler output :D.");
+        return 2;
+    }
+}

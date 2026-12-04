@@ -1,7 +1,5 @@
-﻿//@run
+//@run
 //@fuel 5000
-//= 1 1 2 3 5 8 13 21 34 
-//= 1 1 2 3 5 8 13 21 34 
 
 // Fibonacci as a loop and as a recursive fun.
 
@@ -9,6 +7,7 @@ let max = 50;
 
 Loop(max);
 Print("\n");
+//= 1 1 2 3 5 8 13 21 34
 
 var n = 1;
 while (true)
@@ -18,6 +17,7 @@ while (true)
     if (fib >= max) return;
     Print("{fib} ");
 }
+//= 1 1 2 3 5 8 13 21 34
 
 fun Loop(n: I32)
 {

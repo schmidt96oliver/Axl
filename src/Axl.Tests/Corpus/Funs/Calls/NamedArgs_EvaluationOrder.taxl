@@ -1,0 +1,24 @@
+//@run
+
+// Arguments must be evaluate in the order they are written, even
+// if named args assign to a parameter that would be out of order.
+
+fun Repeat(i: I32): I32
+{
+    Print("{i}");
+    return i;
+}
+
+fun Test(a: I32, b: I32, c: I32) { }
+
+Test(b = Repeat(1), c = Repeat(2), a = Repeat(3));
+PrintLine();
+//= 123
+
+Test(c = Repeat(1), a = Repeat(2), b = Repeat(3));
+PrintLine();
+//= 123
+
+Test(Repeat(1), c = Repeat(2), b = Repeat(3));
+PrintLine();
+//= 123

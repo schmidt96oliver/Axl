@@ -1,0 +1,13 @@
+//@run
+//@internals-visible
+
+let buffer = _Vm.BufferNew[I32](10);
+
+// Fill
+for (i in 0.._Vm.BufferLength(buffer))
+    _Vm.BufferAt(buffer, i) = i;
+
+// Print
+for (i in 0.._Vm.BufferLength(buffer))
+    Print("{_Vm.BufferAt(buffer, i)}");
+//= 0123456789

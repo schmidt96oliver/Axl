@@ -1,0 +1,24 @@
+//@run
+//@internals-visible
+
+let buffer = _Vm.BufferNew[Item](10);
+_Vm.BufferAt(buffer, 3) = Item(1, 1);
+Inc(mut _Vm.BufferAt(buffer, 3).A);
+
+Print("{_Vm.BufferAt(buffer, 3)}");
+//= 2 1
+
+fun Inc(mut a: I32)
+{
+    a += 1;
+}
+
+struct Item
+{
+    A: I32;
+    B: I32;
+    init;
+
+    fun ToString(): String
+        = "{A} {B}";
+}

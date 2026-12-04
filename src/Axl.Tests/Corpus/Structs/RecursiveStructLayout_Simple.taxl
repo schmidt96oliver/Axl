@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 // Recursive struct layouts would lead to infinite size, so they must be rejected.
 

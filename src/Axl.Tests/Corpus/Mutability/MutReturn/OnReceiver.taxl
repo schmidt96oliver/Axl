@@ -1,0 +1,60 @@
+//@run
+
+// mut funs can return their receiver or parts of it as mut.
+
+// Assign to a returned field
+var c = Counter(0);
+c.Value() = 10;
+PrintLine("{c}");
+//= 10
+
+// Assign to the returned receiver
+var c = Counter(0);
+c.This() = Counter(7);
+PrintLine("{c}");
+//= 7
+
+// Assign to a field of the returned receiver
+var c = Counter(0);
+c.This().X = 3;
+PrintLine("{c}");
+//= 3
+
+// Call funs on the returned receiver
+var c = Counter(0);
+c.This().Value() = 8;
+PrintLine("{c}");
+//= 8
+c.This().Inc();
+c.This().Inc();
+PrintLine("{c}");
+//= 10
+
+// Reading a mut return copies the value
+var c = Counter(3);
+let v = c.Value();
+c.Value() = 9;
+PrintLine("{v}");
+//= 3
+PrintLine("{c}");
+//= 9
+
+struct Counter
+{
+    X: I32;
+    init;
+
+    mut fun This(): mut Counter
+        = mut self;
+
+    mut fun Value(): mut I32
+        = mut X;
+
+    mut fun Inc()
+    {
+        X = X + 1;
+    }
+
+    fun ToString(): String
+        = "{X}";
+}

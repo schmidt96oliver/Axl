@@ -1,0 +1,24 @@
+//@run
+
+// Arguments are evaluated in the order they are written.
+
+Test(A(), B(), C(), D());
+PrintLine();
+//= ABCD
+
+fun Test(a: Bool, b: Bool, c: Bool, d: Bool) { }
+
+fun A(): Bool { Print("A"); return true; }
+fun B(): Bool { Print("B"); return true; }
+fun C(): Bool { Print("C"); return true; }
+fun D(): Bool { Print("D"); return true; }
+
+// An argument is read when it is evaluated, later arguments
+// cannot change it anymore.
+
+var a = 1;
+ReadFirst(a, (a = 2));
+//= 1
+
+fun ReadFirst(a: I32, b: Unit)
+    = Print("{a}");

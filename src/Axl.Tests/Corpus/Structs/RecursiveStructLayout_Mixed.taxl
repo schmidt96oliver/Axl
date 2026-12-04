@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 
 struct A { c: C; }          //~error RecursiveStructLayout

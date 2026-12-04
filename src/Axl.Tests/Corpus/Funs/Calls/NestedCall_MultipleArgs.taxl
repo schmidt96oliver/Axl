@@ -1,0 +1,13 @@
+//@run
+
+// Fixed: Argument list with multiple arguments would break
+//        if inside another call, because ',' was in the anchor set.
+//        This was a parser error.
+
+A(In(1, 2));
+//= 3
+  
+fun A(i: I32)
+    = Print("{i}");
+fun In(i: I32, i2: I32): I32 
+    = i + i2;

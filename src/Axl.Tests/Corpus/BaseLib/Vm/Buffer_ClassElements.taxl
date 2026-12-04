@@ -1,0 +1,17 @@
+//@run
+//@internals-visible
+
+let buffer = _Vm.BufferNew[Item](10);
+let item = Item(1);
+_Vm.BufferAt(buffer, 1) = item;
+
+item.Field = 2;
+PrintLine("{_Vm.BufferAt(buffer, 1).Field}");
+//= 2
+
+_Vm.BufferAt(buffer, 1).Field = 3;
+PrintLine("{item.Field}");
+//= 3
+
+
+class Item { Field: I32; init; }

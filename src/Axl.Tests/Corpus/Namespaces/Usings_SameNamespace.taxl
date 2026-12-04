@@ -1,5 +1,4 @@
 //@run
-//= yy
 
 // Using scopes must handle usings of the same namespace.
 // This enforces the binder doing lazy using scope binding.
@@ -7,6 +6,7 @@
 using A;
 InA();
 InA2();
+//= yy
 
 //---
 namespace A;

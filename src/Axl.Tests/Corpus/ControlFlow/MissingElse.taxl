@@ -1,0 +1,18 @@
+//@check
+
+// If in expression position must have an else branch, if the 
+// true branch does _not_ have type unit or never. Otherwise,
+// it's not required. This is to allow ergonomic use of those constructs
+// without having to write `else {}`.
+
+var a = if (true) 1;          //~error MissingElse
+var a = if (true) Returns();  //~error MissingElse
+
+var a = if (true) { };
+let a = if (true) Print("A");
+let a = if (false) return;
+
+fun Test(condition: Bool)
+    = if (condition) Print("Hello World!");
+
+fun Returns(): I32 = 1;

@@ -1,8 +1,0 @@
-﻿//@run
-//= A A
-
-// Functions are callable from in- and outside before they are declared.
-  
-Test();
-fun Test() { Print("A "); }
-Test();

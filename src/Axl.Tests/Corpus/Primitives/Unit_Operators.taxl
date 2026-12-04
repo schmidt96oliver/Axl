@@ -1,5 +1,0 @@
-﻿//@run
-//= true false
-  
-Print("{ {} == {} } ");
-Print("{ {} != {} } ");

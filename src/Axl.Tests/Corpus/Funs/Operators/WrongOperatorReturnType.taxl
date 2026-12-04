@@ -1,0 +1,58 @@
+//@check
+
+// All comparison operators must return Bool, everything else would be very unexpected.
+// No error should be reported, if there already is one.
+
+struct NoReturnTypes
+{
+    fun <(left: I32)            //~error WrongOperatorReturnType
+        = { };
+    fun <=(left: I32)           //~error WrongOperatorReturnType
+        = { };
+    fun >(left: I32)            //~error WrongOperatorReturnType
+        = { };
+    fun >=(left: I32)           //~error WrongOperatorReturnType
+        = { };
+    fun ==(left: I32)           //~error WrongOperatorReturnType
+        = { };
+    fun !=(left: I32)           //~error WrongOperatorReturnType
+        = { };
+}
+
+struct UnitReturn
+{
+    fun <(left: I32): Unit            //~error WrongOperatorReturnType
+        = { };
+    fun <=(left: I32): Unit           //~error WrongOperatorReturnType
+        = { };
+    fun >(left: I32): Unit            //~error WrongOperatorReturnType
+        = { };
+    fun >=(left: I32): Unit           //~error WrongOperatorReturnType
+        = { };
+    fun ==(left: I32): Unit           //~error WrongOperatorReturnType
+        = { };
+    fun !=(left: I32): Unit           //~error WrongOperatorReturnType
+        = { };
+}
+
+struct StringReturn
+{
+    fun <(left: I32): String            //~error WrongOperatorReturnType
+        = "";
+    fun <=(left: I32): String           //~error WrongOperatorReturnType
+        = "";
+    fun >(left: I32): String            //~error WrongOperatorReturnType
+        = "";
+    fun >=(left: I32): String           //~error WrongOperatorReturnType
+        = "";
+    fun ==(left: I32): String           //~error WrongOperatorReturnType
+        = "";
+    fun !=(left: I32): String           //~error WrongOperatorReturnType
+        = "";
+}
+
+struct ErrorReturn
+{
+    fun <(left: I32): Bla               //~error UndefinedName
+        = "";
+}

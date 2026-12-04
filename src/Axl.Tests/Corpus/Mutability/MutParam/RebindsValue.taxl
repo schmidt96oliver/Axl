@@ -1,0 +1,11 @@
+//@run
+
+var a = 3;
+Double(mut a);
+PrintLine("{a}");
+//= 6
+
+fun Double(mut a: I32)
+{
+    a = a + a;
+} 

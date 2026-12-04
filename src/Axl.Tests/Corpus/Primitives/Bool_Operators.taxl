@@ -1,11 +1,9 @@
-﻿//@run
-//= false true false false true
+//@run
  
-// Implicitly tests .ToString as well 
-  
 Print("{true == false} ");
 Print("{true != false} ");
 Print("{!true} ");
 
 Print("{true && false} ");
 Print("{true || false} ");
+//= false true false false true

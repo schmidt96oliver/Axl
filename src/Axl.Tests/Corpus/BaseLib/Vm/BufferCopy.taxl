@@ -1,0 +1,17 @@
+//@run
+//@internals-visible
+
+// Fill buffer
+let buffer = _Vm.BufferNew[I32](3);
+for (i in 0.._Vm.BufferLength(buffer))
+    _Vm.BufferAt(buffer, i) = i;
+
+// Double the buffer
+let doubled = _Vm.BufferNew[I32](_Vm.BufferLength(buffer) * 2);
+_Vm.BufferCopy(buffer, 0, doubled, 0, _Vm.BufferLength(buffer));
+_Vm.BufferCopy(buffer, 0, doubled, _Vm.BufferLength(buffer), _Vm.BufferLength(buffer));
+
+// Print the doubled buffer
+for (i in 0.._Vm.BufferLength(doubled))
+    Print("{_Vm.BufferAt(doubled, i)} ");
+//= 0 1 2 0 1 2

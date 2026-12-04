@@ -1,0 +1,24 @@
+//@check
+
+// Let bindings cannot be reassigned.
+let a = 1;
+a = 2;      //~error CannotAssign
+a = {};     //~error CannotAssign
+
+a += 2;     //~error CannotAssign
+a -= 2;     //~error CannotAssign
+a *= 2;     //~error CannotAssign
+a /= 2;     //~error CannotAssign
+
+// Not even if they have reference types.
+let r = Ref();
+r = Ref();      //~error CannotAssign
+r = {};         //~error CannotAssign
+
+class Ref {init;}
+
+// Fields can only be mutated directly through var bindings.
+struct Test { X: I32; init; }
+
+let t = Test(0);
+t.X = 10;       //~error CannotAssign

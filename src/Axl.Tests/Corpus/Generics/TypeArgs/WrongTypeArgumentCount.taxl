@@ -1,0 +1,28 @@
+//@check
+
+// Types
+
+let a: Test[I32, String] = 1;              //~error WrongTypeArgumentCount
+let a: Test[I32, String, I32] = 1;         //~error WrongTypeArgumentCount
+let a = Test[I32, String].A();             //~error WrongTypeArgumentCount
+let a = Test[I32, String, I32].A();        //~error WrongTypeArgumentCount
+
+fun A0(p: Test[I32, String]) { }            //~error WrongTypeArgumentCount
+fun A4(p: Test[I32, String, I32]) { }       //~error WrongTypeArgumentCount
+fun A1(): Test[I32, String] { }            //~error WrongTypeArgumentCount
+fun A2(): Test[I32, String, I32] { }       //~error WrongTypeArgumentCount
+
+struct Test[T]
+{
+    static fun A() { }
+}
+
+// Funs, also with overloads
+
+let a = F[I32, String]();   //~error WrongTypeArgumentCount
+let a = G[I32, String]();   //~error WrongTypeArgumentCount
+
+fun F[T]() { }
+
+fun G[T]() { }
+fun G[T1, T2, T3](i: I32) { }

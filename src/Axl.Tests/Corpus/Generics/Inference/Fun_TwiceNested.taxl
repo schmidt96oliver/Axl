@@ -1,0 +1,32 @@
+//@run
+
+// Explicit type arguments on the struct
+
+let p = Pair[I32, Pair[String, Bool]](1, Pair[String, Bool]("X", true));
+
+PrintLine("{First(p)}");
+//= 1
+PrintLine(Scnd(p));
+//= X
+PrintLine("{Third(p)}");
+//= true
+
+// Inferred type arguments on the struct
+
+let p = Pair(First = 1, Scnd = Pair(First= "X", Scnd=true));
+
+PrintLine("{First(p)}");
+//= 1
+PrintLine(Scnd(p));
+//= X
+PrintLine("{Third(p)}");
+//= true
+
+fun First[A, B, C](a: Pair[A,Pair[B,C]]): A
+    = a.First;
+fun Scnd[A, B, C](a: Pair[A,Pair[B,C]]): B
+    = a.Scnd.First;
+fun Third[A, B, C](a: Pair[A,Pair[B,C]]): C
+    = a.Scnd.Scnd;
+
+struct Pair[A, B] { First: A; Scnd: B; init; }

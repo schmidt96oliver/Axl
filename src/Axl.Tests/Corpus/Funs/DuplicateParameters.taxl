@@ -1,0 +1,5 @@
+//@check
+
+fun Test(a: String,   //~error DuplicateParameters
+         a: Bool)     //~error DuplicateParameters
+{ }

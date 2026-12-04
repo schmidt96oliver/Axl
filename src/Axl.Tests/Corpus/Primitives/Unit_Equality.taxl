@@ -1,0 +1,29 @@
+//@run
+
+// Unit can be instantiated implicitly (blocks, funs) or
+// explicitly through struct initializer. They are all
+// equal.
+
+PrintLine("{ Unit() == { } }");
+//= true
+PrintLine("{ Impl() == { } }");
+//= true
+PrintLine("{Annotated() == Unit()}");
+//= true
+PrintLine("{Impl() == ExplA()}");
+//= true
+PrintLine("{ExplA() == Unit()}");
+//= true
+PrintLine("{ExplA() == ExplB()}");
+//= true
+PrintLine("{ExplB() == Annotated()}");
+//= true
+
+fun Impl() { }
+fun Annotated(): Unit { }
+fun ExplA(): Unit = Unit();
+fun ExplB(): Unit = { };
+
+Print("{ {} == {} } ");
+Print("{ {} != {} } ");
+//= true false

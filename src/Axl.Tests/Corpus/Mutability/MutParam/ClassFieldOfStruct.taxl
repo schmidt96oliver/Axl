@@ -1,0 +1,11 @@
+//@run
+
+class Counter { N: I32; init; }
+struct Box { C: Counter; init; }
+
+fun Reset(mut c: Counter) { c = Counter(0); }
+
+var b = Box(Counter(1));
+Reset(mut b.C);
+PrintLine("{b.C.N}");
+//= 0

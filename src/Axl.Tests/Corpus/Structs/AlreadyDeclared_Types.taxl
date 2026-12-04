@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 // Structs may not be declared multiple times, independent of
 // their content or type parameters.

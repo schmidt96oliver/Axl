@@ -1,11 +1,11 @@
 //@run
-//= y y
 
 using Test1;
 using Test2;
 
 Test1();
 Test2();
+//= y y
 
 //---
 namespace Test1;

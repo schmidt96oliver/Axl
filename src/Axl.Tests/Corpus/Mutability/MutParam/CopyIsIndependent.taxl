@@ -1,0 +1,14 @@
+//@run
+
+var a = 0;
+let copy = a;
+Inc(mut a);
+PrintLine("{copy}");
+//= 0
+PrintLine("{a}");
+//= 1
+
+fun Inc(mut a: I32)
+{
+    a = a + 1;
+}

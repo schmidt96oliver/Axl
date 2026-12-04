@@ -1,0 +1,5 @@
+//@run
+  
+Print("{"A" == "A"} ");
+Print("{"A" != "A"} ");
+//= true false

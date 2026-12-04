@@ -1,0 +1,13 @@
+//@run
+
+Print("{ Test(1) } ");
+Print("{ Test(1, 2) } ");
+Print("{ Test() } ");
+//= 1 0.1 str
+     
+fun Test(a: I32): I32
+    = 1;
+fun Test(a: I32, b: I32): F64
+    = 0.1;
+fun Test(): String
+    = "str";

@@ -1,0 +1,25 @@
+//@run
+
+let t = Test(Color(0));
+t.PrintAll();
+//= 100
+//= 0
+
+struct Color
+{
+    const Red: Color = Color(Value = 100);
+    Value: I32;
+    init;
+}
+
+struct Test 
+{
+    Color: Color;
+    init;
+
+    fun PrintAll()
+    {
+        PrintLine("{Color.Red.Value}");
+        PrintLine("{Color.Value}");
+    }
+}

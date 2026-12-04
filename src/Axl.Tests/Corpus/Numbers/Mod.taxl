@@ -1,9 +1,0 @@
-//@run
-//=
-
-// Div/mod are implemented as floored division.
-
-Assert(7 mod 3 == 1);
-Assert(-7 mod 3 == 2);      // Truncated would be -1
-Assert(6 mod 2 == 0);
-Assert(7 mod 2 == 1);   

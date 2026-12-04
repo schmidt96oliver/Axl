@@ -1,0 +1,13 @@
+//@run
+
+// Fixed: The binder put any unary operator "-" and following number
+//        literal together, causing a crash because it number binding
+//        read the text directly.
+// Note:  Has since been reworked and goes through the unary "-" special
+//        case again.
+
+PrintLine("{- 1.5}");
+//= -1.5
+PrintLine("{- // bla
+          2.5}");
+//= -2.5

@@ -1,0 +1,30 @@
+//@check
+
+// Operator cannot be declared on scripts or namespaces.
+
+fun +() { }     //~error OperatorOutsideType
+fun -() { }     //~error OperatorOutsideType
+fun !() { }     //~error OperatorOutsideType
+fun *() { }     //~error OperatorOutsideType
+fun /() { }     //~error OperatorOutsideType
+fun ==() { }    //~error OperatorOutsideType
+fun !=() { }    //~error OperatorOutsideType
+fun <() { }     //~error OperatorOutsideType
+fun <=() { }    //~error OperatorOutsideType
+fun >() { }     //~error OperatorOutsideType
+fun >=() { }    //~error OperatorOutsideType
+
+//---
+namespace Test;
+
+fun +() { }     //~error OperatorOutsideType
+fun -() { }     //~error OperatorOutsideType
+fun !() { }     //~error OperatorOutsideType
+fun *() { }     //~error OperatorOutsideType
+fun /() { }     //~error OperatorOutsideType
+fun ==() { }    //~error OperatorOutsideType
+fun !=() { }    //~error OperatorOutsideType
+fun <() { }     //~error OperatorOutsideType
+fun <=() { }    //~error OperatorOutsideType
+fun >() { }     //~error OperatorOutsideType
+fun >=() { }    //~error OperatorOutsideType

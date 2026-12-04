@@ -1,0 +1,24 @@
+//@check
+
+// Funs with the same name must have different arity.
+// The parameter name, type and return type are not relevant.
+
+fun A(a: I32) { }           //~error DuplicateFunDeclarations
+fun A(b: I32): String = ""; //~error DuplicateFunDeclarations
+
+fun B(): Unit { }           //~error DuplicateFunDeclarations
+fun B(): I32 = 1;           //~error DuplicateFunDeclarations
+
+fun C(a: String, b: F32, c: Bool) { }           //~error DuplicateFunDeclarations
+fun C(d: String, e: F32, f: Bool): F64 = 1.1;   //~error DuplicateFunDeclarations
+
+fun C() { }
+fun C(a: I32) { };      //~error DuplicateFunDeclarations
+fun C(a: I64) { };      //~error DuplicateFunDeclarations
+fun C(a: I32, b: String) { }
+     
+fun D(a: I32) { }       //~error DuplicateFunDeclarations
+fun D(a: Range) { }     //~error DuplicateFunDeclarations
+
+fun E(a: I32, b: String) { }    //~error DuplicateFunDeclarations
+fun E[T](a: T, e: T) { }        //~error DuplicateFunDeclarations

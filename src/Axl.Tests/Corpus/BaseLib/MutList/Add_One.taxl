@@ -1,0 +1,7 @@
+//@run
+
+let list = MutList[I32]();
+list.Add(1);
+
+Print("{list.At(0)}");
+//= 1

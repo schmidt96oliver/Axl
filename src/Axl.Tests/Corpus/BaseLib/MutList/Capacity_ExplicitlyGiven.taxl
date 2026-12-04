@@ -1,0 +1,17 @@
+//@run
+//@internals-visible
+//=
+
+for (capacity in 1..12)
+{
+    let list = MutList[I32](capacity);
+    Assert(Capacity(list) == capacity && list.Length() == 0);
+
+    for (i in 0..capacity)
+        list.Add(i);
+    Assert(Capacity(list) == capacity && list.Length() == capacity);
+}
+
+
+fun Capacity(list: MutList[I32]): I32
+    = _Vm.BufferLength(list._buffer);

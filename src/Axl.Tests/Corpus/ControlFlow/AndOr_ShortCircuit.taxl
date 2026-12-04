@@ -1,0 +1,21 @@
+//@run
+
+// && only evaluates the right operand, if the left one is true.
+
+if (A() && B()) { }
+PrintLine();
+//= AB
+if (!A() && B()) { }
+PrintLine();
+//= A
+
+// || only evaluates the right operand, if the left one is false.
+
+if (A() || B()) { }
+PrintLine();
+//= A
+if (!A() || B()) { }
+//= AB
+
+fun A(): Bool { Print("A"); return true; }
+fun B(): Bool { Print("B"); return true; }

@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 struct Node[T] { next: Node[I32]; }     //~error RecursiveStructLayout
 

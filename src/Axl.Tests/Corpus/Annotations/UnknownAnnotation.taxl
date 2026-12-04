@@ -1,0 +1,20 @@
+//@check
+
+@Bla            //~error UnknownAnnotation
+@Blupp          //~error UnknownAnnotation
+fun A() { }
+
+//---
+namespace Test;
+
+@Bla            //~error UnknownAnnotation
+@Blupp          //~error UnknownAnnotation
+fun A() { }
+
+@Bla            //~error UnknownAnnotation
+@Blupp          //~error UnknownAnnotation
+struct B;
+
+@Bla            //~error UnknownAnnotation
+@Blupp          //~error UnknownAnnotation
+class C;

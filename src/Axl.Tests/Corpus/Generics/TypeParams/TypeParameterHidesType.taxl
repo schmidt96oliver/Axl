@@ -1,0 +1,23 @@
+//@check
+
+using TestNamespace;
+
+fun Test10[I32](){};     //~lint TypeParameterHidesType
+fun Test11[String](){};  //~lint TypeParameterHidesType
+fun Test12[Bool](){};    //~lint TypeParameterHidesType
+
+struct S10[I32];     //~lint TypeParameterHidesType
+struct S11[String];  //~lint TypeParameterHidesType
+struct S12[Bool];    //~lint TypeParameterHidesType
+
+struct Dupe;
+fun Test2[Dupe](){};     //~lint TypeParameterHidesType
+struct S2[Dupe];         //~lint TypeParameterHidesType
+
+fun Test3[TestType](){}; //~lint TypeParameterHidesType
+struct S3[TestType];     //~lint TypeParameterHidesType
+
+//---
+namespace TestNamespace;
+
+struct TestType;

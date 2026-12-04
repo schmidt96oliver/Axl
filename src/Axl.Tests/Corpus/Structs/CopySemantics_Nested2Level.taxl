@@ -1,6 +1,4 @@
 //@run
-//= 1 2
-//= 2 3
 
 // Nested structs are deep-copied and mutate in place.
 
@@ -14,9 +12,11 @@ var b = a;
 b.Inner.Value = 2;
 
 PrintLine("{a.Inner.Value} {b.Inner.Value}");
+//= 1 2
 
 // Assigning just the inner part
 a.Inner = b.Inner;
 b.Inner.Value = 3;
 
 PrintLine("{a.Inner.Value} {b.Inner.Value}");
+//= 2 3

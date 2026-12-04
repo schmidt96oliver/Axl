@@ -1,0 +1,37 @@
+//@run
+//@internals-visible
+//=
+
+let list = MutList[I32]();
+
+Assert(Capacity(list) == 2 && list.Length() == 0);
+
+list.Add(1);
+Assert(Capacity(list) == 2 && list.Length() == 1);
+
+list.Add(2);
+Assert(Capacity(list) == 2 && list.Length() == 2);
+
+list.Add(3);
+Assert(Capacity(list) == 4 && list.Length() == 3);
+
+list.Add(4);
+Assert(Capacity(list) == 4 && list.Length() == 4);
+
+list.Add(5);
+Assert(Capacity(list) == 8 && list.Length() == 5);
+
+list.Add(6);
+Assert(Capacity(list) == 8 && list.Length() == 6);
+
+list.Add(7);
+Assert(Capacity(list) == 8 && list.Length() == 7);
+
+list.Add(8);
+Assert(Capacity(list) == 8 && list.Length() == 8);
+
+list.Add(9);
+Assert(Capacity(list) == 16 && list.Length() == 9);
+
+fun Capacity(list: MutList[I32]): I32
+    = _Vm.BufferLength(list._buffer);

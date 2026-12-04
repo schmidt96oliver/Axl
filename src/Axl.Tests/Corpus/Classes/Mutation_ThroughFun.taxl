@@ -1,13 +1,13 @@
 //@run
-//= 2
-//= 3
 
 let t = Ref(1);
 Modify(t);
 PrintLine("{ t.Int }");
+//= 2
 
 t.ModifyMethod();
 PrintLine("{ t.Int }");
+//= 3
 
 class Ref 
 { 

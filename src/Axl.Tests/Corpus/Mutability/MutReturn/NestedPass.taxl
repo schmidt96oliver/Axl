@@ -1,0 +1,14 @@
+//@run
+
+var t = Test(1);
+PassInt(mut PassTest(mut t).Field) = 2;
+Print("{t.Field}");
+//= 2
+
+fun PassTest(mut x: Test): mut Test
+    = mut x;
+    
+fun PassInt(mut x: I32): mut I32
+    = mut x;
+    
+struct Test { Field: I32; init; }

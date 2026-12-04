@@ -1,0 +1,23 @@
+//@check
+
+// Non-mut funs cannot assign to fields or self.
+
+struct A
+{
+    X: I32;
+
+    fun NonMut()
+    {
+        X = 10;                 //~error CannotAssign
+        self.X = 10;            //~error CannotAssign
+    }
+}
+
+struct B
+{
+    init;
+    fun TryReassign()
+    {
+        self = B();      //~error CannotAssign
+    }
+}

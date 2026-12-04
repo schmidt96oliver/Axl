@@ -1,0 +1,15 @@
+//@run
+
+class Counter { N: I32; init; }
+
+var c = Counter(0);
+Bump(c);
+PrintLine("{ c.N }");
+//= 1
+
+Replace(mut c);
+PrintLine("{ c.N }");
+//= 9
+
+fun Bump(c: Counter) { c.N = c.N + 1; }
+fun Replace(mut c: Counter) { c = Counter(9); }

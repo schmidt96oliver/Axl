@@ -1,0 +1,18 @@
+//@run
+
+let nested: Box[Box[I32]] = Box[Box[I32]](Box[I32](1));
+PrintLine("{nested.Value.Value}");
+//= 1
+
+let nested: Box[Box[I32]] = Box[I32](1).Nest();
+PrintLine("{nested.Value.Value}");
+//= 1
+
+struct Box[T]
+{
+    Value: T;
+    init; 
+    
+    fun Nest(): Box[Box[T]]
+        = Box[Box[T]](self);
+}

@@ -1,0 +1,21 @@
+//@run
+
+var p = Pair(0, 0);
+Set(mut p.A, 5);
+PrintLine("{p}");
+//= 5 0
+
+fun Set(mut target: I32, value: I32)
+{
+    target = value;
+}
+
+struct Pair
+{
+    A: I32;
+    B: I32;
+    init;
+
+    fun ToString(): String
+        = "{A} {B}";
+}

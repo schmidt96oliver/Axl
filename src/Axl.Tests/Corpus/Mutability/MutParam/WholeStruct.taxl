@@ -1,0 +1,28 @@
+//@run
+
+var c = Counter(1);
+Bump(mut c);
+PrintLine("{c}");
+//= 11
+Reset(mut c);
+PrintLine("{c}");
+//= 0
+
+fun Bump(mut c: Counter)
+{
+    c.X = c.X + 10;
+}
+
+fun Reset(mut c: Counter)
+{
+    c = Counter(0);
+}
+
+struct Counter
+{
+    X: I32;
+    init; 
+
+    fun ToString(): String
+        = "{X}";
+}

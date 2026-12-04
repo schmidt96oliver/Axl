@@ -1,0 +1,20 @@
+//@run
+
+struct Single
+{
+    init;
+    fun ToString(): String = "A";
+}
+struct Overloaded
+{
+    init;
+    static fun ToString(a: I32): String = "XX";
+
+    fun ToString(): String = "B";
+}
+
+let t = Single();
+Print("{t} ");
+let t = Overloaded();
+Print("{t} ");
+//= A B

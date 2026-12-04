@@ -1,0 +1,33 @@
+//@check
+
+// Operator cannot be declared mut, because mutation of the underlying
+// struct would (a) be unexpected and (b) not visible under copying.
+
+struct Test
+{
+    mut fun -(right: I32) { }        //~error OperatorCannotBeMut
+    mut fun !() { }                  //~error OperatorCannotBeMut
+    mut fun +(right: I32) { }        //~error OperatorCannotBeMut
+    mut fun *(right: I32) { }        //~error OperatorCannotBeMut
+    mut fun /(right: I32) { }        //~error OperatorCannotBeMut
+    mut fun <(right: I32): Bool      //~error OperatorCannotBeMut
+        = false;
+    mut fun <=(right: I32): Bool     //~error OperatorCannotBeMut
+        = false;
+    mut fun >(right: I32): Bool      //~error OperatorCannotBeMut
+        = false;
+    mut fun >=(right: I32): Bool     //~error OperatorCannotBeMut
+        = false;
+    mut fun ==(right: I32): Bool     //~error OperatorCannotBeMut
+        = false;
+    mut fun !=(right: I32): Bool     //~error OperatorCannotBeMut
+        = false;
+}
+
+// Fixed: Using such an operator reported more errors. There should
+//        only be the declaration error here. Resolving should be silent (and
+//        not even notice mut).
+
+var s = S();
+s += s;
+struct S { init; mut fun +(o: S): S = o; }        //~error OperatorCannotBeMut

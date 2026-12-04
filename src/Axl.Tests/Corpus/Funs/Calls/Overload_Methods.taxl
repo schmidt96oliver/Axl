@@ -1,0 +1,20 @@
+//@run
+
+struct Test 
+{
+    init;
+    fun A()
+        = Print("1");
+        
+    static fun A(i: I32)
+        = Print("2");
+        
+    fun A(a: String, b: String)
+        = Print("3");
+}
+  
+var t = Test();
+t.A();
+Test.A(1);
+t.A("", "");
+//= 123

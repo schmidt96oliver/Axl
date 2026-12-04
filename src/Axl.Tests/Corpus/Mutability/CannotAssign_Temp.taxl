@@ -1,0 +1,39 @@
+//@check
+
+// Only variables can be assigned to.
+
+1 + 1 = true;   //~error CannotAssign
+1 + 1 += true;   //~error CannotAssign
+1 + 1 -= true;   //~error CannotAssign
+1 + 1 *= true;   //~error CannotAssign
+1 + 1 /= true;   //~error CannotAssign
+
+1 = 1; //~error CannotAssign
+1 += 1; //~error CannotAssign
+1 -= 1; //~error CannotAssign
+1 *= 1; //~error CannotAssign
+1 /= 1; //~error CannotAssign
+
+var a = 1;
+(if (true) a else 1) = 1; //~error CannotAssign
+(if (true) a else 1) += 1; //~error CannotAssign
+(if (true) a else 1) -= 1; //~error CannotAssign
+(if (true) a else 1) *= 1; //~error CannotAssign
+(if (true) a else 1) /= 1; //~error CannotAssign
+
+{ } = { };      //~error CannotAssign
+{ } += { };      //~error CannotAssign
+{ } -= { };      //~error CannotAssign
+{ } *= { };      //~error CannotAssign
+{ } /= { };      //~error CannotAssign
+
+
+// The variable in a group can be assigned to
+(a) = 1;
+
+// Fields of temporaries cannot be assigned to.
+struct Test { X: I32; init; }
+fun Make(): Test = Test(0);
+
+Test(X = 0).X = 10; //~error CannotAssign
+Make().X = 10;      //~error CannotAssign

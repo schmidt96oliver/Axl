@@ -1,0 +1,14 @@
+//@check
+
+// Fixed: With duplicate declarations, access to the duplicated name crashed 
+//        the compiler, because LookupMember expected a single declaration.
+
+struct Test 
+{
+    init;
+    X: I32;         //~error AlreadyDeclared
+    X: I32;         //~error AlreadyDeclared
+}
+
+let t: Test = Test(1, 1);
+t.X;                    //~error AmbiguousReference

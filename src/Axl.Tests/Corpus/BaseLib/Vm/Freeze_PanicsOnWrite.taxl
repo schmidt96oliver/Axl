@@ -1,0 +1,11 @@
+//@run
+//@internals-visible
+//@panic frozen memory
+
+let buffer = _Vm.BufferNew[I32](1);
+_Vm.BufferAt(buffer, 0) = 1;
+_Vm.BufferFreeze(buffer);
+
+Print("{_Vm.BufferAt(buffer, 0)}");
+//= 1
+_Vm.BufferAt(buffer, 0) = 1;

@@ -1,0 +1,16 @@
+//@run
+
+// Fixed: Miri crash, because it would not hold enough slots.
+
+// The MIR janitor will remove the locals inside unreachable
+// branches but might not renumber them. Any interpreter
+// must still reserve the correct amount of slots to hold c.
+
+if (false)
+{
+    let a = 1;
+    let b = a;
+}
+let c = 2;
+PrintLine("{c}");
+//= 2

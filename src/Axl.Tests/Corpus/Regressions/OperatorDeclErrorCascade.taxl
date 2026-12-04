@@ -1,8 +1,0 @@
-//@check
-
-// There should only be the declaration error here.
-// Resolving shoudl be silent (an not even notice mut).
-
-var s = S();
-s += s;
-struct S { init; mut fun +(o: S): S = o; }        //~error OperatorCannotBeMut

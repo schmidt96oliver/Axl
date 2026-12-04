@@ -1,0 +1,31 @@
+//@build
+
+// Directly
+
+let a = Plain;
+
+const Plain: I32 = Plain;       //~error ConstEvaluationCycle
+
+// Through other constants. The constant that is first accessed will get
+// the error, the others won't. This is fine for now.
+
+let a = A;
+let a = B;
+let a = C;
+
+const A: I32 = B;       //~error ConstEvaluationCycle
+const B: I32 = C;
+const C: I32 = A;
+
+// Through a fun
+
+let a = ThroughFun;
+let a = ThroughFun;
+
+const ThroughFun: I32 = Access();       //~error ConstEvaluationCycle
+
+fun Access(): I32
+{
+    let a = ThroughFun;
+    return ThroughFun;
+}

@@ -1,0 +1,9 @@
+//@check
+
+// Fixed: When BoundValue took its type eagerly, this caused a cycle crash. That is
+//        why BoundValue accesses its type lazily.
+
+struct Cycle 
+{
+    const S: Cycle.S = 1;   //~error NotAType
+}

@@ -1,0 +1,40 @@
+//@run
+
+// The target mut value must immediately be used, thus assign is evaluated
+// right first, then the target.
+
+let evil = Evil.Make();
+evil.GetMut() += evil.SetAndMutRet(2);
+//= set
+//= get
+Print("{evil.GetMut()}");
+//= get
+//= 4
+
+class Evil
+{
+    _item: MutList[I32];
+    init;
+    
+    static fun Make(): Evil
+    {
+        let list = MutList[I32]();
+        list.Add(0);
+        return Evil(_item = list);
+    }
+        
+    fun SetAndMutRet(value: I32): mut I32
+    {
+        PrintLine("set");
+        let list = MutList[I32]();
+        list.Add(value);
+        _item = list;
+        return mut list.At(0);
+    }
+    
+    fun GetMut(): mut I32
+    {
+        PrintLine("get");
+        return mut _item.At(0);
+    }
+}

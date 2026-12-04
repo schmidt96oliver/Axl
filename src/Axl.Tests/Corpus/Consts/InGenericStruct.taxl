@@ -1,0 +1,8 @@
+//@run
+
+// Fixed: This crashed the monomorphizer, because ConstSymbol did not
+//        specialize its value fun correctly.
+
+PrintLine("{Box[I32].N}");
+//= 7
+struct Box[T] { const N: I32 = 7; }

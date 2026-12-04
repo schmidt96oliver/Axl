@@ -1,8 +1,0 @@
-//@check
-
-// Previously, this reported WrongKind, because `W[I32]` found the field instead
-// of the type. Now, subscript carries lookup options as well. The point here is,
-// that there are no errors.
-
-struct W[T] { X: T; }
-struct R { W: W[I32]; }

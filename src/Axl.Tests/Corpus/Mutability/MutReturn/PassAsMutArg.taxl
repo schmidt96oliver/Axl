@@ -1,0 +1,23 @@
+//@run
+
+var c = Counter(0);
+Inc(mut c.Value());
+PrintLine("{c}");
+//= 1
+
+fun Inc(mut a: I32)
+{
+    a = a + 1;
+}
+
+struct Counter
+{
+    X: I32;
+    init; 
+
+    mut fun Value(): mut I32
+        = mut X;
+
+    fun ToString(): String
+        = "{X}";
+}

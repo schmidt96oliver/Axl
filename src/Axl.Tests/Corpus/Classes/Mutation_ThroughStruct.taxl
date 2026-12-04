@@ -1,13 +1,13 @@
 //@run
-//= 2
-//= 3
 
 let t = Val1(Ref(Val2(1)));
 t.Ref.Val = Val2(Int = 2);
 PrintLine("{ t }");
+//= 2
 
 t.Ref.Val.Int = 3;
 PrintLine("{ t }");
+//= 3
 
 struct Val1 
 { 

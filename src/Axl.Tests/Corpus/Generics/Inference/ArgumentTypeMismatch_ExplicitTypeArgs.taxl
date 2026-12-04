@@ -1,0 +1,20 @@
+//@check
+
+// Fixed: TypeInit type arg inference logic inferred T to be I32 here, which
+//        is of course invalid. A guard was added, so that inference only happens
+//        when no explicit type args are written.
+
+var b = Box[I32](1);
+b.Weird();
+struct Box[T]
+{
+    Value: T;
+    init;
+
+    fun Weird()
+    {  
+        let x = Box[T](1);  //~error ArgumentTypeMismatch
+        let y: I32 = x.Value;
+        PrintLine("{y}");
+    }
+}

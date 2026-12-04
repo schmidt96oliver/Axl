@@ -1,0 +1,35 @@
+//@run
+
+var o = Outer(Counter(0));
+o.Bump();
+o.Inner.Inc();
+PrintLine("{o}");
+//= 2
+
+struct Outer
+{
+    Inner: Counter;
+    init;
+
+    mut fun Bump()
+    {
+        Inner.Inc();
+    }
+
+    fun ToString(): String
+        = "{Inner}";
+}
+
+struct Counter
+{
+    X: I32;
+    init;
+
+    mut fun Inc()
+    {
+        X = X + 1;
+    }
+
+    fun ToString(): String
+        = "{X}";
+}

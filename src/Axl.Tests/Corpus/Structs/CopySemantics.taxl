@@ -1,9 +1,4 @@
 //@run
-//= 0 1
-//= 0 0
-//= 0 2
-//= 1 0
-//= 2 1
 
 // Assignment and variable declaration copies the entire struct.
 
@@ -15,12 +10,15 @@ let original = Test(0);
 var a = original;
 a.Value = 1;
 PrintLine("{original.Value} {a.Value}");
+//= 0 1
 
 // Assignment
 a = original;
 PrintLine("{original.Value} {a.Value}");
+//= 0 0
 a.Value = 2;
 PrintLine("{original.Value} {a.Value}");
+//= 0 2
 
 // Original mutates
 var original = Test(0);
@@ -28,7 +26,9 @@ var original = Test(0);
 var a = original;
 original.Value = 1;
 PrintLine("{original.Value} {a.Value}");
+//= 1 0
 
 a = original;
 original.Value = 2;
 PrintLine("{original.Value} {a.Value}");
+//= 2 1

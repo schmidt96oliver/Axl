@@ -1,4 +1,4 @@
-﻿//@check
+//@check
 
 A(1, 1.5);      //~error CannotInferTypeArguments
 A("1", 1.5);      //~error CannotInferTypeArguments

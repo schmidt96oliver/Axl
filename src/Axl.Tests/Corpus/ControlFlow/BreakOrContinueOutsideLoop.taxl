@@ -1,0 +1,19 @@
+//@check
+
+// Break and continue outside of loops are not valid.
+
+break;  //~error BreakOrContinueOutsideLoop
+
+{
+    break;  //~error BreakOrContinueOutsideLoop
+}
+
+if (true) break;    //~error BreakOrContinueOutsideLoop
+
+continue;  //~error BreakOrContinueOutsideLoop
+
+{
+    continue;  //~error BreakOrContinueOutsideLoop
+}
+
+if (true) continue;    //~error BreakOrContinueOutsideLoop

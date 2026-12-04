@@ -1,8 +1,0 @@
-//@build
-// Build to run const evaluation
-
-// Block can't do much currently, but they at least must not crash the compiler :D.
-
-const A: Unit = { let a = 2; a; };
-
-let a = A;

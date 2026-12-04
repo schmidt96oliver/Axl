@@ -1,0 +1,56 @@
+//@run
+
+// If the name of a field is equal to its type, it
+// can be interpreted as both, depending on context.
+
+var t = Test.New();
+t.Output();
+//= Static
+//= 1
+//= Method
+//= 2
+Test.Static();
+//= Static
+
+struct Test
+{
+    Color: Color;
+    init;
+
+    mut fun Output()
+    {
+        // Access of static members interpret the left side
+        // as the type, rather than the field.
+        Color.StaticPrint();
+        
+        // Access of instance members interpret the left side
+        // as the field, rather than the type.
+        PrintLine("{Color.Field}");
+        Color.MethodPrint();
+         
+        // Assignment is on the field as well.
+        Color = Color(2);
+        PrintLine("{Color.Field}");
+    }  
+    
+    static fun Static()
+    {
+        // From a static context, it is always interpreted
+        // as the type (if ambiguous).
+        Color.StaticPrint();
+    }
+    
+    static fun New(): Test
+        = Test(Color(1));
+} 
+
+struct Color 
+{ 
+    Field: I32; 
+    init;
+
+    static fun StaticPrint() 
+        = PrintLine("Static"); 
+    fun MethodPrint()
+        = PrintLine("Method");
+}

@@ -1,0 +1,11 @@
+//@check
+
+// Since primitives have no fields and internal memory
+// representation, they must not be initializable.
+
+let p = I32();      //~error CannotInitialize
+let p = I64();      //~error CannotInitialize
+let p = F32();      //~error CannotInitialize
+let p = F64();      //~error CannotInitialize
+let p = Bool();     //~error CannotInitialize
+let p = Never();    //~error CannotInitialize

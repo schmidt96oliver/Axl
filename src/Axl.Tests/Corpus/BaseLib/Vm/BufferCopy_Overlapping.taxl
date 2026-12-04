@@ -1,0 +1,10 @@
+//@run
+//@internals-visible
+
+// Fixed: Miri accidentally reused the values it already copied, producing `0 0 0 0`.
+
+let b = _Vm.BufferNew[I32](4);
+for (i in 0..4) _Vm.BufferAt(b, i) = i;
+_Vm.BufferCopy(b, 0, b, 1, 3);
+for (i in 0..4) Print("{_Vm.BufferAt(b, i)} ");
+//= 0 0 1 2

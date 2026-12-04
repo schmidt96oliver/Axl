@@ -1,8 +1,0 @@
-//@run
-//= 0 2 4 6 8 10 12 14 16 18
-
-let list = MutList[I32]();
-for (i in 0..10) 
-    list.Add(i * 2);
-for (i in 0..list.Length()) 
-    Print("{list.At(i)} ");

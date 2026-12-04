@@ -1,0 +1,48 @@
+//@check
+
+// Type parameters don't make a fun distinct, only its arity does.
+// The same check runs on scripts, types and namespaces.
+
+fun A() { }         //~error DuplicateFunDeclarations
+fun A[T]() { }      //~error DuplicateFunDeclarations
+
+fun AA[T](t: T) { }     //~error DuplicateFunDeclarations
+fun AA[T](t: I32) { }   //~error DuplicateFunDeclarations
+fun AA[T](t: Bool) { }  //~error DuplicateFunDeclarations
+
+fun B() {}          //~error DuplicateFunDeclarations
+fun B[T1]() {}      //~error DuplicateFunDeclarations
+fun B[T1, T2]() { } //~error DuplicateFunDeclarations
+
+fun C[T](t: T) { }  //~error DuplicateFunDeclarations
+fun C[U](t: U) { }  //~error DuplicateFunDeclarations
+
+fun D[T1, T2](a: T1) { }    //~error DuplicateFunDeclarations
+fun D[T3, T4](a: T4) { }    //~error DuplicateFunDeclarations
+
+fun E[T1, T2](a: T2) { }    //~error DuplicateFunDeclarations
+fun E[T3, T4](a: T3) { }    //~error DuplicateFunDeclarations
+
+fun F[T1, T2](a: T1) { }    //~error DuplicateFunDeclarations
+fun F[T3, T4](a: T3) { }    //~error DuplicateFunDeclarations
+
+fun G[T1, T2](a: T2) { }    //~error DuplicateFunDeclarations
+fun G[T3, T4](a: T4) { }    //~error DuplicateFunDeclarations
+
+struct Test
+{
+    fun A() { }         //~error DuplicateFunDeclarations
+    fun A[T]() { }      //~error DuplicateFunDeclarations
+
+    fun D[T1, T2](a: T1) { }    //~error DuplicateFunDeclarations
+    fun D[T3, T4](a: T4) { }    //~error DuplicateFunDeclarations
+}
+
+//---
+namespace Test;
+
+fun A() { }         //~error DuplicateFunDeclarations
+fun A[T]() { }      //~error DuplicateFunDeclarations
+
+fun D[T1, T2](a: T1) { }    //~error DuplicateFunDeclarations
+fun D[T3, T4](a: T4) { }    //~error DuplicateFunDeclarations

@@ -1,0 +1,11 @@
+//@check
+
+// Fixed: The binder specialized funs _after_ binding the arguments,
+//        which lead to TypeMismatch errors.
+
+Test[I32](1, 2);
+Test[I64](1, 2);
+Test[F32](1, 2);
+Test[F64](1, 2);
+
+fun Test[T](a: T, b: T) { }

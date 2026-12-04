@@ -27,22 +27,36 @@ Just like the Axolotl, Axl's animal.
 
 # Adventures to go on
 
-* Local: Target-typed number literals or implicit conversion
 * Local: Drop initializers, definite assignment, maybe `let a = undefined;`
 
 * Panic: Line numbers and stacktraces
+* Panic: `@_Transparent` (from Swift) forces inlining, hides from stacktrace
 
-* Funs: Named arguments
-* Funs: Default fun arguments
+* Funs: Default fun arguments (`fun A()` and `fun A(a: I32 = 1)` is an error)
 * Funs: First-Class Functions, Captured Variables & Lambdas
   * Non-local returns; How does `return, break, continue` inside lambdas work?
   * Parameter and return-type inference
 * Funs: Accept trait/type restriction parameters: `fun A(s: Stringable)` or `fun A(s: class)`
 
+* Classes: `===` and `=!=` for reference equality
+
 * Structs: Default struct field values
 * Structs: Nested structs
     * Enclosing types instance members rejected (MemberOfEnclosingType)
 * Structs: Derive traits from conformance: `struct Test : Equatable` generates from members. See Swift :).
+
+* Tuples 
+* Getters: `get Length: I32 = ...`
+
+* Mir: Inlining with `@Inline`, `@NoInline` + small size threshold
+* Lints
+    * Unreachable code from Mir
+    * Unused variables, unecessary assignments
+    * `var` could be `let`
+    * unecessary parameter `mut` + self
+
+* Miri: Flat execution (maybe needed for stacktraces)
+* Miri: Values as struct; don't box primitives
 
 * LSP: Project files
     * Compilations can reference other Compilations
@@ -52,6 +66,8 @@ Just like the Axolotl, Axl's animal.
     * LSP automatically opens referenced Compilations
 
 # Unsorted design ideas and inspiration
+
+TODO: Add Zen of Axl!
 
 https://core-lang.dev/design.html
 

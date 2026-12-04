@@ -1,6 +1,4 @@
 //@run
-//= -0 -0 -0 -0
-//= 0 0 0 0
 
 // All these literal forms, including the ones that come from integers must
 // give -0.0, since -0 and 0 are different floats.
@@ -11,6 +9,7 @@ let n3: F32 = -0.0;
 let n4: F64 = -0.0;
 
 PrintLine("{n1} {n2} {n3} {n4}");
+//= -0 -0 -0 -0
 
 let p1: F32 = 0;
 let p2: F64 = 0;
@@ -18,3 +17,19 @@ let p3: F32 = 0.0;
 let p4: F64 = 0.0;
 
 PrintLine("{p1} {p2} {p3} {p4}");
+//= 0 0 0 0
+
+// Suffixed literals and negated variables as well.
+
+PrintLine("{-0.0} {-0_f64}");
+//= -0 -0
+PrintLine("{-0.0_f32} {-0_f32}");
+//= -0 -0
+
+let z = 0.0;
+PrintLine("{-0.0} {-z}");
+//= -0 -0
+
+let z = 0.0f32;
+PrintLine("{-0.0f32} {-z}");
+//= -0 -0

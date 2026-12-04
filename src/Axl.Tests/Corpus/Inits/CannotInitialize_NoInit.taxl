@@ -1,0 +1,13 @@
+//@check
+
+struct NoInit { Field: I32; }
+
+let t = NoInit();           //~error CannotInitialize
+let t = NoInit(Field = 1);  //~error CannotInitialize
+let t = NoInit(1);          //~error CannotInitialize
+
+class NoInitClass { Field: I32; }
+
+let t = NoInitClass();           //~error CannotInitialize
+let t = NoInitClass(Field = 1); //~error CannotInitialize
+let t = NoInitClass(1);         //~error CannotInitialize

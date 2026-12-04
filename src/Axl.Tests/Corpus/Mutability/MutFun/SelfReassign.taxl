@@ -1,0 +1,19 @@
+//@run
+
+// Self can be reassigned
+
+var t = Test(0);
+t.Reassign();
+Print("{t.X}");
+//= 10
+
+struct Test 
+{
+    X: I32;
+    init;
+    
+    mut fun Reassign()
+    {
+        self = Test(10);
+    }
+}

@@ -1,0 +1,17 @@
+//@run
+
+var a = 0;
+IncTwice(mut a);
+PrintLine("{a}");
+//= 2
+
+fun IncTwice(mut a: I32)
+{
+    Inc(mut a);
+    Inc(mut a);
+}
+
+fun Inc(mut a: I32)
+{
+    a = a + 1;
+}

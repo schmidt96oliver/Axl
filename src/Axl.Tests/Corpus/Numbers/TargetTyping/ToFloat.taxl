@@ -1,0 +1,25 @@
+//@run
+
+let f: F32 = 1.1;
+PrintLine("{f}");
+//= 1.1
+
+let f: F64 = 1.1;
+PrintLine("{f}");
+//= 1.1
+
+let f: F32 = 1;
+PrintLine("{f}");
+//= 1
+
+let f: F64 = 1;
+PrintLine("{f}");
+//= 1
+
+let f: F64 = -1;
+PrintLine("{f}");
+//= -1
+
+let f: F32 = -  2;  // With whitespace to test unary special-casing
+PrintLine("{f}");
+//= -2

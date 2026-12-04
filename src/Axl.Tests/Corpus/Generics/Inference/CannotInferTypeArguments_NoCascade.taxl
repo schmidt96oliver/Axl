@@ -1,0 +1,15 @@
+//@check
+
+// When arguments have errors, CannotInferTypeArguments must be silent.
+// Only the errors of the arguments are reported.
+
+Id(nope);       //~error UndefinedName
+fun Id[T](t: T): T = t;
+
+let b = Box(nope);  //~error UndefinedName
+
+// Fixed: This also reported CannotInferTypeArguments.
+
+let b = Box(Valeu = 1);     //~error UndefinedParameter
+
+struct Box[T] { Value: T; init; }

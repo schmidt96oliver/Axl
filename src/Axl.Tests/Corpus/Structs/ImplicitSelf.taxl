@@ -1,5 +1,4 @@
 //@run
-//= 012
 
 struct Test 
 {
@@ -23,3 +22,4 @@ Print("{t.Get()}");
 t.Set(1);
 Print("{t.Get()}");
 Print("{t.Calc()}");
+//= 012

@@ -1,0 +1,13 @@
+//@build
+
+// Blocks in const initializers can't do much currently, but they at
+// least must not crash the compiler :D.
+
+const A: Unit = { let a = 2; a; };
+let a = A;
+
+// Fixed: A debug assert claimed that `for` stmts are only bound
+//        on fun bodies. Which is not true here.
+
+const B: Unit = { for (i in 1..2) { }  };
+let b = B;
