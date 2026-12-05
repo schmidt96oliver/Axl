@@ -3,7 +3,7 @@ using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Binding;
 
-public union ConstValue(byte, int, long, float, double, bool, ConstUnsafeMutBufferU8Value, ConstStructValue);
+public union ConstValue(byte, int, long, float, double, bool, ConstUnsafeMutBufferU8Value, ConstStructValue, ConstVariantValue);
 
 public class ConstUnsafeMutBufferU8Value(byte[] array)
 {
@@ -17,4 +17,10 @@ public class ConstStructValue(TypeSymbol @struct, FrozenDictionary<FieldSymbol, 
     /// </summary>
     public TypeSymbol Struct { get; } = @struct;
     public FrozenDictionary<FieldSymbol, ConstValue> FieldValues { get; } = fieldValues;
+}
+
+public sealed class ConstVariantValue(VariantSymbol variant, ConstValue payload)
+{
+    public VariantSymbol Variant { get; } = variant;
+    public ConstValue Payload { get; } = payload;
 }

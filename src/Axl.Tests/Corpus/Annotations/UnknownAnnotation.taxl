@@ -18,3 +18,7 @@ struct B;
 @Bla            //~error UnknownAnnotation
 @Blupp          //~error UnknownAnnotation
 class C;
+
+@Bla            //~error UnknownAnnotation
+@Blupp          //~error UnknownAnnotation
+enum D { }

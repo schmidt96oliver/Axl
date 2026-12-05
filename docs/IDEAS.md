@@ -45,7 +45,17 @@ Just like the Axolotl, Axl's animal.
     * Enclosing types instance members rejected (MemberOfEnclosingType)
 * Structs: Derive traits from conformance: `struct Test : Equatable` generates from members. See Swift :).
 
+* Compiler magic funs: 
+  * `@Require(a>0)` prints text and all seen locals `Requirement ... not met. Got: a = 2`
+  * `@SizeOf(I32)`, `@TypeName(I32)`, `@ExprText(a > 0)`
+  * Intrinsics as magic funs `@_AddI32Ovf(1, 2) -> (Result: I32, Ovf: Bool)`
+  * Type-checked and/or special cased by the binder/lowerer
+  * Maybe also magic declarations and magic conformance
+
 * Tuples 
+  * Deconstruction patterns
+  * => Enum tuple payloads
+  * Later named tuples
 * Getters: `get Length: I32 = ...`
 
 * Mir: Inlining with `@Inline`, `@NoInline` + small size threshold

@@ -1,0 +1,16 @@
+//@check
+
+enum Test 
+{
+    Variant1;   //~error AlreadyDeclared
+    Variant1;   //~error AlreadyDeclared
+
+    Clash;      //~error AlreadyDeclared
+
+    fun Clash() //~error AlreadyDeclared
+    { }
+
+    StaticClash;    //~error AlreadyDeclared
+    static fun StaticClash()    //~error AlreadyDeclared
+    {}
+}

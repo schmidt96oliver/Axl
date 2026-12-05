@@ -165,28 +165,27 @@ public sealed class DefiniteInitializationCheck
             CheckReturn(returnTerminator.Syntax, assignedFields);
     }
 
-    private void CheckOperand(Operand operand, ulong assignedFields, SyntaxNode? enclosingSyntax)
+    private Void CheckOperand(Operand operand, ulong assignedFields, SyntaxNode? enclosingSyntax)
     {
         if (IsSelfReference(operand))
         {
             if ((assignedFields & _allFields) == _allFields)
-                return;
+                return new Void();
 
             var syntax = operand.Syntax ?? enclosingSyntax;
             if (syntax is null)
                 throw new InvalidOperationException("Mir uses self before init but without syntax!");
 
             _diagnosticBag.ReportError(new Diagnostic.SelfUsedBeforeInit(FieldSymbols(~assignedFields), syntax));
+            return new Void();
         }
-        else
+
+        return operand switch
         {
-            _ = operand switch
-            {
-                Operand.Copy copy => CheckReferencedField(copy.Place, assignedFields),
-                Operand.Ref @ref => CheckReferencedField(@ref.Place, assignedFields),
-                Operand.Const or Operand.ConstEval or Operand.Error or Operand.Unreachable => new Void(),
-            };
-        }
+            Operand.Copy copy => CheckReferencedField(copy.Place, assignedFields),
+            Operand.Ref @ref => CheckReferencedField(@ref.Place, assignedFields),
+            Operand.Const or Operand.ConstEval or Operand.Error or Operand.Unreachable => new Void(),
+        };
     }
 
     private Void CheckReferencedField(Place place, ulong assignedFields)

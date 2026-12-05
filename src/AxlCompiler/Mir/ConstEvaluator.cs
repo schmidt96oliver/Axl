@@ -107,7 +107,12 @@ public sealed class ConstEvaluator
             op.OverflowTarget,
             ReplaceOperand(op.Left), ReplaceOperand(op.Right), op.Syntax),
         Instruction.PanicIf panic => new Instruction.PanicIf(ReplaceOperand(panic.Condition),
-            ReplaceOperand(panic.Message), panic.Syntax)
+            ReplaceOperand(panic.Message), panic.Syntax),
+        
+        Instruction.Variant variant => new Instruction.Variant(variant.Target, 
+            variant.VariantSymbol, 
+            ReplaceOperand(variant.Payload),
+            variant.Syntax),
     };
 
     private Terminator ReplaceTerminator(Terminator original) => original switch

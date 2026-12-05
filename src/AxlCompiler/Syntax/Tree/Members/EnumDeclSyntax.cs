@@ -9,5 +9,7 @@ public sealed class EnumDeclSyntax(ImmutableArray<SyntaxElement> children)
     
     public IdentifierToken Name => Children.FirstOfType<IdentifierToken>();
 
+    public TypeParamListSyntax? TypeParameterList => Children.FirstOfTypeOrNull<TypeParamListSyntax>();
+    
     public EnumBodySyntax? Body => Children.FirstOfTypeOrNull<EnumBodySyntax>();
 }

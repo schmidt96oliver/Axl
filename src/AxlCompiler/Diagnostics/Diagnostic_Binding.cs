@@ -104,7 +104,7 @@ public partial record Diagnostic
                             {
                                 NamedTypeSymbol { Definition: var definition } => definition switch
                                 {
-                                    StructDefinition => "'self' is read-only in a non-mut fun",
+                                    StructDefinition or EnumDefinition => "'self' is read-only in a non-mut fun",
                                     ClassDefinition => "'self' is read-only in classes",
                                 },
                                 _ => "'self' is read-only here",
@@ -385,6 +385,8 @@ public partial record Diagnostic
                 $"{Symbol.ShortDisplayText.Capitalize()} is static. Call it as ‘{Symbol.FullName}(...)‘ instead.",
             ConstSymbol =>
                 $"{Symbol.ShortDisplayText.Capitalize()} is a const. Access it through ‘{Symbol.FullName}‘ instead.",
+            VariantSymbol =>
+                $"{Symbol.ShortDisplayText.Capitalize()} is an enum member. Access it through ‘{Symbol.FullName}‘ instead.",
             _ =>
                 $"{Symbol.ShortDisplayText.Capitalize()} is static and cannot be accessed through an instance.",
         };

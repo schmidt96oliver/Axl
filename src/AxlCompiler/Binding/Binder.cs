@@ -503,6 +503,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             .. syntax.Children.OfType<StructOrClassDeclSyntax>().Select(usingsBinder.BindStructOrClassDeclaration),
             .. syntax.Children.OfType<FunDeclSyntax>().Select(usingsBinder.BindSourceFunDeclaration),
             .. syntax.Children.OfType<ConstDeclSyntax>().Select(usingsBinder.BindConstDeclaration),
+            .. syntax.Children.OfType<EnumDeclSyntax>().Select(usingsBinder.BindEnumDeclaration),
         ];
     }
 
@@ -547,6 +548,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
                 case ConstDeclSyntax constDecl:
                     symbols.Add(usingsBinder.BindConstDeclaration(constDecl));
+                    break;
+                
+                case EnumDeclSyntax enumDecl:
+                    symbols.Add(usingsBinder.BindEnumDeclaration(enumDecl));
                     break;
 
                 case NamespaceDeclSyntax:
@@ -647,7 +652,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             isMut = false;
         }
 
-        if (syntax.MutKw is not null && fun.Owner is NamedTypeSymbol { Definition: not StructDefinition })
+        if (syntax.MutKw is not null && fun.Owner is NamedTypeSymbol { Definition: not StructDefinition and not EnumDefinition })
         {
             SideEffects.ReportError(new Diagnostic.ClassFunCannotBeMut(syntax.MutKw, fun.Name));
             isMut = false;
@@ -760,6 +765,18 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             : new SyntheticInitFunDefinition(Scope.OwnerAsType!, initDecl).Identity;
     }
 
+
+    public TypeSymbol BindEnumDeclaration(EnumDeclSyntax syntax)
+    {
+        return new EnumDefinition(syntax, Scope).Identity;
+    }
+
+    public VariantSymbol BindVariantDeclaration(VariantDeclSyntax syntax)
+    {
+        Guard.MustBe(Scope.OwnerAsType is NamedTypeSymbol { Definition: EnumDefinition });
+        return new VariantDefinition(syntax, Scope, Scope.OwnerAsType).Identity;
+    }
+    
 
     public void CheckDuplicateDeclarations(ImmutableArray<Symbol> declared)
     {
@@ -1485,7 +1502,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                     return stmts.DrainToImmutable();
                 }
             }
-            else if (node is StructOrClassDeclSyntax or FunDeclSyntax or UsingDirectiveSyntax or ConstDeclSyntax)
+            else if (node is StructOrClassDeclSyntax or FunDeclSyntax or UsingDirectiveSyntax or ConstDeclSyntax or EnumDeclSyntax)
             {
                 // This is only allowed on scripts and is handled separately.
             }
@@ -1709,12 +1726,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             LocalSymbol local => new BoundLocal(local, syntax),
             FieldSymbol field => BindFieldAccess(field, receiver, syntax),
             ConstSymbol constSymbol => BindConstAccess(constSymbol, receiver, syntax),
+            VariantSymbol variant => BindVariantAccess(variant, receiver, syntax),
             FunSymbol => throw new UnreachableException("Handled above"),
             AnnotationSymbol => throw new UnreachableException("Annotation don't go through normal lookup."),
         };
 
         return boundSymbol;
     }
+
+    
 
     private BoundNode BindNameRef(NameRefSyntax syntax, LookupOptions lookupOptions)
     {
@@ -1886,6 +1906,16 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundConstAccess(constSymbol, syntax);
     }
 
+    private BoundValue BindVariantAccess(VariantSymbol variant, BoundNode? receiver, ExprSyntax syntax)
+    {
+        if (receiver is BoundValue)
+        {
+            SideEffects.ReportError(new Diagnostic.StaticMemberThroughInstance(variant, syntax));
+            return new BoundLookupError([variant], ErrorType, syntax);
+        }
+
+        return new BoundVariant(variant, syntax);
+    }
 
     private BoundNode BindSubscript(SubscriptExprSyntax syntax, LookupOptions lookupOptions)
     {

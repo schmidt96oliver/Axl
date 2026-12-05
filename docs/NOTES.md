@@ -4,7 +4,13 @@
 
 # Now
 
-===> Bind enum declarations
+* remove `tag` operand
+  * remove Ordinal
+  * later: only `switchenum [Red: bb0, else: bb1]`. `... is ...` lowers to that
+  * later: Offer intrinsic `@_Intrinsic fun _RawValue(): I32` on any enum
+
+* Payloads
+  * Struct Layout check 
 
 # Questions / Little ones
 
@@ -14,7 +20,19 @@
 
 # Milestones
 
-**Enums**
+* Enums without payloads
+  * `x is Variant` check
+  * exhaustive switch, switch mir terminator
+  * `.Variant` target-typed shorthand
+  * Use for `IoError` and `Never`
+* Enums with single anonymous payload `Thing(String)`
+  * `x is Variant v` with v narrowed to type
+  * Generics
+  * Use for `Maybe[T], Result[T, Error]`
+  * Patterns might benefit from definite assignment analysis
+  * `T?` sugar for `Option[T]`
+  * Switch guards
+* Moving on: Tuples and tuple enum variants ....
 
 # Loose Ends
 

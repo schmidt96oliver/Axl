@@ -5,3 +5,5 @@
 struct Test1;
 @_Intrinsic     //~error InvalidAnnotation
 class Test2;
+@_Intrinsic     //~error InvalidAnnotation
+enum Test3 {}

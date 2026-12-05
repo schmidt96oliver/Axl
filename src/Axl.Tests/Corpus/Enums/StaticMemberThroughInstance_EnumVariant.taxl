@@ -1,0 +1,5 @@
+//@check
+enum Color { Red; Green; fun Hi() { } }
+let c = Color.Red;
+let d = c.Green;        //~error StaticMemberThroughInstance
+d.Hi();

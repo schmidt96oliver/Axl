@@ -61,12 +61,9 @@ public sealed class TypeMap
             {
                 TypeSymbol type => (type.TypeParameters, type.TypeArguments),
                 FunSymbol fun => (fun.TypeParameters, fun.TypeArguments),
-                
-                NamespaceSymbol => ([], []),
-                LocalSymbol => ([], []),
-                FieldSymbol => ([], []),
-                ConstSymbol => ([], []),
-                AnnotationSymbol => ([], []),
+
+                NamespaceSymbol or LocalSymbol or FieldSymbol or ConstSymbol or AnnotationSymbol or VariantSymbol
+                    => ([], []),
             });
         }
         return new TypeMap(map.ToFrozenDictionary(), strict);

@@ -1,6 +1,4 @@
-﻿using AxlCompiler.Symbols;
-
-namespace AxlCompiler.Mir.Interpreter;
+﻿namespace AxlCompiler.Mir.Interpreter;
 
 public sealed class BufferValue(object?[] array, bool isFrozen)
 {
@@ -24,16 +22,4 @@ public sealed class BufferValue(object?[] array, bool isFrozen)
 
     public void Freeze()
         => IsFrozen = true;
-}
-
-public sealed class StructValue(TypeSymbol symbol)
-{
-    public TypeSymbol Symbol { get; } = symbol;
-    public readonly Dictionary<FieldSymbol, object> Fields = [];
-}
-
-public sealed class ClassValue(TypeSymbol symbol)
-{
-    public TypeSymbol Symbol { get; } = symbol;
-    public readonly Dictionary<FieldSymbol, object> Fields = [];
 }

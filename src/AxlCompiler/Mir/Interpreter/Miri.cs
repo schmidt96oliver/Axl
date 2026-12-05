@@ -81,6 +81,7 @@ public sealed class Miri
     {
         ConstStructValue constStructValue => ToMiriValue(constStructValue),
         ConstUnsafeMutBufferU8Value u8Buffer => ToMiriValue(u8Buffer),
+        ConstVariantValue constVariant => new EnumVariantValue(constVariant.Variant, ToMiriValue(constVariant.Payload)),
         bool or double or float or byte or int or long  => constValue.Value,
     };
 
@@ -107,6 +108,9 @@ public sealed class Miri
     private ConstValue? ToConstValue(object miriValue) => miriValue switch
     {
         StructValue structValue => ToConstValue(structValue),
+        EnumVariantValue variantValue => ToConstValue(variantValue.Payload) is { } constPayload
+            ? new ConstVariantValue(variantValue.Variant, constPayload)
+            : (ConstValue?)null,
         bool b => b,
         byte b => b,
         double d => d,
@@ -147,6 +151,9 @@ public sealed class Miri
                 copy.Fields.Add(kvp.Key, Copy(kvp.Value));
             return copy;
         }
+
+        if (value is EnumVariantValue variantValue)
+            return new EnumVariantValue(variantValue.Variant, Copy(variantValue.Payload));
 
         return value;
     }
@@ -339,6 +346,7 @@ public sealed class Miri
         Instruction.NewClass newClass => RunNewClass(frame, newClass),
         Instruction.VmCall vmCall => RunVmCall(frame, vmCall),
         Instruction.PanicIf panic => RunPanicIf(frame, panic),
+        Instruction.Variant variant => RunVariant(frame, variant),
     };
 
     private Void RunVmCall(Frame frame, Instruction.VmCall vmCall)
@@ -414,6 +422,13 @@ public sealed class Miri
         return new Void();
     }
 
+    private Void RunVariant(Frame frame, Instruction.Variant variant)
+    {
+        var value = new EnumVariantValue(variant.VariantSymbol,
+            payload: EvaluateOperand(variant.Payload, frame));
+        Store(variant.Target, frame, value);
+        return new Void();
+    }
     
     private object EvaluateOperand(Operand operand, Frame frame) => operand switch
     {

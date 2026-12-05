@@ -300,6 +300,7 @@ public class Lowerer
         BoundContinue => LowerContinue(),
 
         BoundCall boundCall => LowerCallOperand(boundCall, MakeTempPlace(boundCall.Type)),
+        BoundVariant variant => LowerVariant(variant, MakeTempPlace(variant.Type)),
         BoundTypeInit boundTypeInit => LowerTypeInit(boundTypeInit),
 
         BoundError => new Operand.Error(Error),
@@ -319,9 +320,11 @@ public class Lowerer
                 return LowerLogicOperator(logicOr, target);
             case BoundCall call:
                 return LowerCallOperand(call, target);
+            case BoundVariant variant:
+                return LowerVariant(variant, target);
         }
 
-        // All others need to be assigned to the target.
+        // All others need to lower to a temp and explicitly assigned to the target.
 
         var operand = LowerOperand(value);
         if (operand is not Operand.Unreachable && target is not Place.Discard)
@@ -329,7 +332,7 @@ public class Lowerer
         return new Operand.Copy(target);
     }
 
-
+    
     private Operand LowerBlock(BoundBlock block)
     {
         foreach (var stmt in block.Stmts)
@@ -401,6 +404,15 @@ public class Lowerer
         else
             LowerCallInstruction(call, target);
 
+        return new Operand.Copy(target);
+    }
+
+    private Operand LowerVariant(BoundVariant variant, Place target)
+    {
+        Emit(new Instruction.Variant(target, 
+            variant.Variant, 
+            Payload: new Operand.Const(UnitValue, Unit), 
+            variant.Syntax));
         return new Operand.Copy(target);
     }
 
@@ -553,6 +565,8 @@ public class Lowerer
         BoundCall => true,
         BoundContinue => true,
         BoundReturn => true,
+        
+        BoundVariant => false,
 
         BoundIf => true, // Lowers to temp anyway
         BoundTypeInit => true, // Lowers to temp anyway

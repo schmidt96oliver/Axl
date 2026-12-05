@@ -27,8 +27,7 @@ Param           = "mut"? IdName TypeAnnotation?
 
 EnumDecl        = Annotation* "enum" IdName TypeParamList? EnumBody
 EnumBody        = "{" (ConstDecl | FunDecl | VariantDecl)* "}"
-VariantDecl     = IdName (";" | PayloadDecl)
-PayloadDecl     = ":" ("struct" | "class") StructOrClassBody
+VariantDecl     = IdName ";"
 
 StructOrClass   = Annotation* ("struct" | "class") IdName TypeParamList? (StructOrClassBody | ";")
 StructOrClassBody = "{" (ConstDecl | FieldDecl | FunDecl | InitDecl)* "}"

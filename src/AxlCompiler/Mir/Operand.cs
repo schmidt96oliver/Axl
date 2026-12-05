@@ -18,7 +18,6 @@ public closed record Operand(TypeSymbol Type, SyntaxNode? Syntax)
         public Copy(LocalDef localDef, SyntaxNode? syntax = null)
             : this(new Place.Local(localDef, syntax))
         {
-            
         }
     }
 

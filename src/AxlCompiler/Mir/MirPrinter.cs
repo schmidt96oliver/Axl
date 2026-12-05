@@ -9,7 +9,7 @@ namespace AxlCompiler.Mir;
 public static class MirPrinter
 {
     private const string Indent = "  ";
-    
+
     public static string Print(this MirProgram program) =>
         string.Join("\n\n", program.MirFunctions
             .OrderBy(f => f.DisplayName.StartsWith("Base"))
@@ -23,7 +23,7 @@ public static class MirPrinter
         var localLines = locals.OrderBy(l => l.Id.Value)
             .Select(l => $"{Indent}{PrintLocal(l, localPadding)}");
         var parameters = function.Locals.Where(l => l.Kind is LocalKind.Parameter).Select(PrintLocal);
-        
+
         return $"""
                 fun {function.DisplayName}({string.Join(", ", parameters)})
                 {string.Join('\n', localLines)}
@@ -42,7 +42,8 @@ public static class MirPrinter
         => place switch
         {
             Place.Local local => function.LocalDefAt(local.Id).Name is { } name ? $"{local.Id}[{name}]" : $"{local.Id}",
-            Place.Field { Receiver: var receiver, FieldSymbol: var field } => $"{receiver.Print(function)}.{field.Name}",
+            Place.Field { Receiver: var receiver, FieldSymbol: var field } =>
+                $"{receiver.Print(function)}.{field.Name}",
             Place.Deref { Reference: var reference } => $"(deref {reference.Print(function)})",
             Place.Discard => "_",
             Place.Error => "???",
@@ -57,9 +58,9 @@ public static class MirPrinter
         {
             Operand.Copy { Place: var place } => $"copy {place.Print(function)}",
             Operand.Ref { Place: var place } => $"ref {place.Print(function)}",
-            Operand.Const { Value: var constValue } => $"{ PrintConstValue(constValue) }",
+            Operand.Const { Value: var constValue } => $"{PrintConstValue(constValue)}",
             Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
-            
+
             Operand.Unreachable => "unreachable",
             Operand.Error => "???",
         };
@@ -68,7 +69,8 @@ public static class MirPrinter
     {
         ConstStructValue structValue => PrintConstStruct(structValue),
         ConstUnsafeMutBufferU8Value s => PrintConstBuffer(s),
-            
+        ConstVariantValue variant => PrintConstVariant(variant),
+        
         bool b => b ? "true" : "false",
         byte b => b.ToString(),
         double d => d.ToString(CultureInfo.InvariantCulture),
@@ -84,40 +86,50 @@ public static class MirPrinter
         {
             return '"' + Encoding.UTF8.GetString(utf8Buffer.Array).Replace("\n", "\\n").Replace("\r", "\\r") + '"';
         }
-        
+
         var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {PrintConstValue(f.Value)}");
         return $"const struct {structValue.Struct.FullName}({string.Join(", ", fields)})";
     }
 
-    private static string PrintConstBuffer(ConstUnsafeMutBufferU8Value buffer) 
+    private static string PrintConstBuffer(ConstUnsafeMutBufferU8Value buffer)
         => "[" + string.Join(", ", buffer.Array) + "]";
+
+    private static string PrintConstVariant(ConstVariantValue variant)
+        => $"{variant.Variant.FullName}({PrintConstValue(variant.Payload)})";
 
     private static string Print(this Instruction instruction, MutMirFunction function)
         => instruction switch
         {
             Instruction.Assign assign => $"{assign.Target.Print(function)} = {assign.Value.Print(function)}",
-            
+
             Instruction.Call call => $"{call.Target.Print(function)} = call {
-                call.Fun.FullInternalName}({ string.Join(", ", call.Arguments.Select(a => a.Print(function))) })",
-            
+                call.Fun.FullInternalName}({string.Join(", ", call.Arguments.Select(a => a.Print(function)))})",
+
+            Instruction.Variant variant =>
+                $"{variant.Target.Print(function)} = variant {variant.VariantSymbol.FullName}({
+                    variant.Payload.Print(function)
+                })",
+
             Instruction.Operator intrinsic => $"{intrinsic.Target.Print(function)} = op {
                 intrinsic.Kind}({string.Join(", ", intrinsic.Arguments.Select(a => a.Print(function)))})",
-            
-            Instruction.OperatorWithOverflow op => $"{op.ResultTarget.Print(function)}, {op.OverflowTarget.Print(function)} = op {
-                op.Kind}({op.Left.Print(function)}, {op.Right.Print(function)})",
-            
+
+            Instruction.OperatorWithOverflow op =>
+                $"{op.ResultTarget.Print(function)}, {op.OverflowTarget.Print(function)} = op {
+                    op.Kind}({op.Left.Print(function)}, {op.Right.Print(function)})",
+
             Instruction.VmCall vmCall => $"{vmCall.Target.Print(function)} = vmcall {
                 vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(a => a.Print(function)))})",
-            
+
             Instruction.NewClass newClass => $"{newClass.Target.Print(function)} = newclass {newClass.Class.FullName}",
-            
+
             Instruction.PanicIf panic => $"panicif {panic.Condition.Print(function)}, {panic.Message.Print(function)}",
         };
 
     private static string Print(this Terminator terminator, MutMirFunction function)
         => terminator switch
         {
-            Terminator.Branch branch => $"branch {branch.Condition.Print(function)} - True: {branch.True.Id} False: {branch.False.Id}",
+            Terminator.Branch branch =>
+                $"branch {branch.Condition.Print(function)} - True: {branch.True.Id} False: {branch.False.Id}",
             Terminator.Goto @goto => $"goto {@goto.Block.Id}",
             Terminator.Return => "return",
             Terminator.MissingReturn => "missing return",

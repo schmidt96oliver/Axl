@@ -47,4 +47,7 @@ public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<O
 
     public sealed record NewClass(Place Target, TypeSymbol Class, SyntaxNode? Syntax = null)
         : Instruction([Target], [], Syntax);
+
+    public sealed record Variant(Place Target, VariantSymbol VariantSymbol, Operand Payload, SyntaxNode? Syntax = null)
+        : Instruction([Target], [Payload], Syntax);
 }

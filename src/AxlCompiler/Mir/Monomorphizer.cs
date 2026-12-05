@@ -173,6 +173,12 @@ public class Monomorphizer
                 InstantiateOperand(originalPanic.Condition, instantiatedMirFun, map),
                 InstantiateOperand(originalPanic.Message, instantiatedMirFun, map),
                 originalPanic.Syntax),
+            
+            Instruction.Variant originalVariant => new Instruction.Variant(
+                InstantiatePlace(originalVariant.Target, instantiatedMirFun, map),
+                originalVariant.VariantSymbol.Substitute(map),
+                InstantiateOperand(originalVariant.Payload, instantiatedMirFun, map),
+                originalVariant.Syntax),
         };
 
     private Instruction.Call InstantiateCall(Instruction.Call original, MutMirFunction instantiatedMirFun, TypeMap map)
@@ -225,7 +231,7 @@ public class Monomorphizer
             Operand.Copy originalCopy => new Operand.Copy(InstantiatePlace(originalCopy.Place, instantiatedMirFun, map)),
 
             Operand.Ref originalRef => new Operand.Ref(InstantiatePlace(originalRef.Place, instantiatedMirFun, map)),
-
+            
             Operand.Unreachable => original,
             Operand.Error => throw new UnreachableException("Errors cannot be monomorphized."),
         };

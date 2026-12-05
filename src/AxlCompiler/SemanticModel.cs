@@ -218,6 +218,16 @@ public sealed class SemanticModel(Compilation compilation)
                     return typeDefinition.TypeParameters.FirstOrDefault(typeParam =>
                         typeParam.NameSyntax.Contains(token));
                 }
+                
+                case NamedTypeSymbol { Definition: EnumDefinition typeDefinition } when typeDefinition
+                    .DeclarationSyntax
+                    .TypeParameterList?.Location.Contains(token.Location) == true:
+                {
+                    if (token.Parent is not TypeParamSyntax) return null;
+
+                    return typeDefinition.TypeParameters.FirstOrDefault(typeParam =>
+                        typeParam.NameSyntax.Contains(token));
+                }
 
                 // Scripts have members and a script fun. Note that the script fun
                 // will span the entire script.

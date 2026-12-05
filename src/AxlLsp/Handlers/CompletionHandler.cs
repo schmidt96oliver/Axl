@@ -142,6 +142,11 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
             ConstSymbol constSymbol => MakeConstItem(name, constSymbol),
             NamespaceSymbol => MakeNamespaceItem(name, isRider),
             AnnotationSymbol => MakeAnnotationItem(name),
+            VariantSymbol => new CompletionItem
+            {
+                Label = name,
+                Kind = CompletionItemKind.EnumMember,
+            },
 
             TypeSymbol => null,
             FunSymbol => null
@@ -222,6 +227,7 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         var kind = isRider ? CompletionItemKind.Class :
             symbols.All(s => s is NamedTypeSymbol { Definition: ClassDefinition }) ? CompletionItemKind.Class :
             symbols.All(s => s is NamedTypeSymbol { Definition: StructDefinition }) ? CompletionItemKind.Struct :
+            symbols.All(s => s is NamedTypeSymbol { Definition: EnumDefinition }) ? CompletionItemKind.Enum :
             symbols.All(s => s is TypeParameterSymbol) ? CompletionItemKind.TypeParameter : CompletionItemKind.Text;
 
         if (symbols.Length > 1)

@@ -151,7 +151,7 @@
     "calls": {
       "patterns": [
         {
-          "match": "\\b(call)\\s+(?<name>(?:[^\\s,()\\[\\]]|\\[\\g<name>(?:,\\s*\\g<name>)*\\])+)",
+          "match": "\\b(call|variant)\\s+(?<name>(?:[^\\s,()\\[\\]]|\\[\\g<name>(?:,\\s*\\g<name>)*\\])+)",
           "captures": {
             "1": {
               "name": "keyword.other.mir"

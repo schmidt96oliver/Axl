@@ -36,9 +36,16 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
                     SemanticTokenType.Regexp,
                     SemanticTokenType.Namespace,
                     SemanticTokenType.Variable,
+                    SemanticTokenType.Parameter,
+                    SemanticTokenType.Property,
+                    SemanticTokenType.EnumMember,
                     SemanticTokenType.Type,
+                    SemanticTokenType.Struct,
+                    SemanticTokenType.Class,
+                    SemanticTokenType.Enum,
+                    SemanticTokenType.TypeParameter,
                     SemanticTokenType.Method),
-                TokenModifiers = new Container<SemanticTokenModifier>(SemanticTokenModifier.Reference),
+                TokenModifiers = new Container<SemanticTokenModifier>(SemanticTokenModifier.Readonly),
             },
             Full = true
         };
@@ -61,21 +68,18 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
             .GetSyntaxTrees(uri)
             .SelectMany(tree => EnumerateTokens(tree.FileSyntax))
             .SelectMany(token => Single(token, project));
-        
+
         foreach (var (axlLocation, semanticToken, modifier) in semanticTokens)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (axlLocation.Length == 0)
                 continue;
-            
+
             var lspLocation = ProjectStore.TryMapToLsp(axlLocation);
             if (lspLocation is null || lspLocation.Uri != uri)
                 continue;
 
-            if (modifier is not null)
-                builder.Push(lspLocation.Range, (SemanticTokenType?)semanticToken, modifier);
-            else
-                builder.Push(lspLocation.Range, (SemanticTokenType?)semanticToken);
+            builder.Push(lspLocation.Range, semanticToken, modifier);
         }
 
         return Task.CompletedTask;
@@ -93,22 +97,22 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
     }
 
     
-    private IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier?)> Single(Token token, IProject project)
+    private IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier[])> Single(Token token, IProject project)
         => token.Kind switch
         {
             TokenKind.Comment when project is TaxlProject { TaxlFile: var testFile }
                 => SingleTaxlComment(token, testFile),
-            TokenKind.Comment => [(token.Location, SemanticTokenType.Comment, null)],
+            TokenKind.Comment => [(token.Location, SemanticTokenType.Comment, [])],
             TokenKind.Identifier => SingleIdentifier(token, project),
 
-            TokenKind.StringStart or TokenKind.StringEnd => [(token.Location, SemanticTokenType.String, null)],
+            TokenKind.StringStart or TokenKind.StringEnd => [(token.Location, SemanticTokenType.String, [])],
             TokenKind.StringText => SingleStringText(token),
             
-            _ when SyntaxFacts.IsKeyword(token.Kind) => [(token.Location, SemanticTokenType.Keyword, null)],
+            _ when SyntaxFacts.IsKeyword(token.Kind) => [(token.Location, SemanticTokenType.Keyword, [])],
             _ => []
         };
 
-    private static IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier?)> SingleTaxlComment(Token token, TaxlFile taxlFile)
+    private static IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier[])> SingleTaxlComment(Token token, TaxlFile taxlFile)
     {
         var text = token.Text.ToString();
         var tokenLocationInTestFile = taxlFile.MapToTestFile(token.Location);
@@ -117,7 +121,7 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
         if (taxlFile.Fragments.Any(f => f.Location.StartLine == tokenLocationInTestFile.StartLine) &&
             text.StartsWith("//---"))
         {
-            yield return (tokenLocationInTestFile[.."//---".Length], SemanticTokenType.Decorator, null);
+            yield return (tokenLocationInTestFile[.."//---".Length], SemanticTokenType.Decorator, []);
             yield break;
         }
 
@@ -125,24 +129,24 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
         var annotation = taxlFile.Annotations.FirstOrDefault(a => tokenLocationInTestFile.Contains(a.Prefix));
         if (annotation is not null)
         {
-            yield return (annotation.Prefix, SemanticTokenType.Decorator, null);
+            yield return (annotation.Prefix, SemanticTokenType.Decorator, []);
 
             if (annotation.Kind is AnnotationKind.ExpectOutput
                 && tokenLocationInTestFile.Contains(annotation.Text))
             {
-                yield return (annotation.Text, SemanticTokenType.String, null);
+                yield return (annotation.Text, SemanticTokenType.String, []);
             }
             
             yield break;
         }
         
-        yield return (tokenLocationInTestFile, SemanticTokenType.Comment, null);
+        yield return (tokenLocationInTestFile, SemanticTokenType.Comment, []);
     }
 
-    private static IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier?)> SingleIdentifier(Token token, IProject project)
+    private static IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier[])> SingleIdentifier(Token token, IProject project)
     {
         if (token.Parent?.Parent is AnnotationSyntax)
-            return [(token.Parent.Parent.Location, SemanticTokenType.Decorator, null)];
+            return [(token.Parent.Parent.Location, SemanticTokenType.Decorator, [])];
 
         if (token.Kind is not TokenKind.Identifier)
             return [];
@@ -152,56 +156,64 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
 
         if (reference.Symbols is [LocalSymbol local])
         {
-            return
-            [
-                (token.Location, SemanticTokenType.Variable, local.Type.IsReferenceType && !reference.IsDeclaration
-                    ? SemanticTokenModifier.Reference : (SemanticTokenModifier?)null)
-            ];
+            var type = local is ParameterSymbol ? SemanticTokenType.Parameter : SemanticTokenType.Variable;
+            var modifiers = new List<SemanticTokenModifier>();
+            return [ (token.Location, type, [.. modifiers]) ];
         }
         if (reference.Symbols is [ConstSymbol @const])
         {
-            return
-            [
-                (token.Location, SemanticTokenType.Variable,  @const.Type.IsReferenceType && !reference.IsDeclaration
-                    ? SemanticTokenModifier.Reference : (SemanticTokenModifier?)null)
-            ];
+            var type = SemanticTokenType.Variable;
+            SemanticTokenModifier[] modifiers = @const.Type.IsReferenceType && !reference.IsDeclaration
+                ? [SemanticTokenModifier.Reference]
+                : [];
+            return [(token.Location, type, modifiers)];
         }
 
         if (reference.Symbols is [FieldSymbol field])
         {
-            return
-            [
-                (token.Location, SemanticTokenType.Variable, field.Type.IsReferenceType && !reference.IsDeclaration
-                    ? SemanticTokenModifier.Reference : (SemanticTokenModifier?)null)
-            ];
+            var type = SemanticTokenType.Property;
+            SemanticTokenModifier[] modifiers = field.Type.IsReferenceType && !reference.IsDeclaration
+                ? [SemanticTokenModifier.Reference]
+                : [];
+            return [(token.Location, type, modifiers)];
         }
-        
+
+        if (reference.Symbols is [VariantSymbol])
+        {
+            var type = SemanticTokenType.EnumMember;
+            return [(token.Location, type, [])];
+        }
+
 
         if (reference.Symbols.All(s => s is TypeSymbol))
         {
             var isRef = reference.Symbols.OfType<TypeSymbol>().Any(t => t.IsReferenceType);
-            return
-            [
-                (token.Location, SemanticTokenType.Type, 
-                    isRef ? SemanticTokenModifier.Reference : (SemanticTokenModifier?)null)
-            ];
+            var type = reference.Symbols.All(s => s is NamedTypeSymbol { Definition: StructDefinition })
+                ? SemanticTokenType.Struct
+                : reference.Symbols.All(s => s is NamedTypeSymbol { Definition: ClassDefinition })
+                    ? SemanticTokenType.Class
+                    : reference.Symbols.All(s => s is NamedTypeSymbol { Definition: EnumDefinition })
+                        ? SemanticTokenType.Enum
+                        : reference.Symbols.All(s => s is TypeParameterSymbol)
+                            ? SemanticTokenType.TypeParameter
+                            : SemanticTokenType.Type;
+            return [(token.Location, type, isRef ? [SemanticTokenModifier.Reference] : [])];
         }
-        
+
         if (reference.Symbols.All(s => s is NamespaceSymbol))
-            return [(token.Location, SemanticTokenType.Namespace, null)];
+            return [(token.Location, SemanticTokenType.Namespace, [])];
         
         if (reference.Symbols.All(s => s is FunSymbol))
         {
             var isRef = !reference.IsDeclaration &&
                 reference.Symbols.OfType<FunSymbol>().Any(t => t.ReturnType.IsReferenceType);
-            return [(token.Location, SemanticTokenType.Method,
-                isRef ? SemanticTokenModifier.Reference : (SemanticTokenModifier?)null)];
+            return [(token.Location, SemanticTokenType.Method, isRef ? [SemanticTokenModifier.Reference] : [])];
         }
 
         return [];
     }
 
-    private static IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier?)> SingleStringText(Token token)
+    private static IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier[])> SingleStringText(Token token)
     {
         // String text has escapes that are highlighted differently.
         // So we partition the string text.
@@ -218,11 +230,11 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
 
             // String before
             if (i > stringTokenStart)
-                yield return (token.Location[stringTokenStart..i], SemanticTokenType.String, null);
+                yield return (token.Location[stringTokenStart..i], SemanticTokenType.String, []);
 
             // Escape
             var escapeLength = i + 1 < text.Length ? 2 : 1;
-            yield return (token.Location[i..(i + escapeLength)], SemanticTokenType.Regexp, null);
+            yield return (token.Location[i..(i + escapeLength)], SemanticTokenType.Regexp, []);
             
             stringTokenStart = i + escapeLength;
             i += escapeLength - 1;  // Will be incremented on next iteration
@@ -230,6 +242,6 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
 
         // Push rest string
         if (text.Length > stringTokenStart)
-            yield return (token.Location[stringTokenStart..text.Length], SemanticTokenType.String, null);
+            yield return (token.Location[stringTokenStart..text.Length], SemanticTokenType.String, []);
     }
 }
