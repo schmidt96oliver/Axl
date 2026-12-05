@@ -309,18 +309,32 @@ public sealed class Miri
                 RunInstruction(instruction, frame);
             }
 
+            // The jump or return counts as one instruction.
+            _context.Benchmark?.AddInstruction();
+            
             var prevBlockId = block.Id;
             switch (block.Terminator)
             {
                 case Terminator.Goto @goto:
+                {
                     block = @goto.Block;
                     break;
+                }
 
                 case Terminator.Branch branch:
+                {
                     var condition = EvaluateOperand(branch.Condition, frame);
                     block = (bool)condition ? branch.True : branch.False;
                     break;
+                }
 
+                case Terminator.SwitchEnum switchEnum:
+                {
+                    var operand = (EnumVariantValue)EvaluateOperand(switchEnum.Operand, frame);
+                    block = switchEnum.JumpPairs.First(pair => pair.Item1 == operand.Variant).Item2;
+                    break;
+                }
+                
                 case Terminator.Return:
                     return frame.Read(mirFun.Return.Id);
 

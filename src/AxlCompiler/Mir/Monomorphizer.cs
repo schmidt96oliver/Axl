@@ -257,6 +257,14 @@ public class Monomorphizer
                 InstantiateBlock(originalGoto.Block, instantiatedMirFun, map),
                 originalGoto.Syntax),
 
+            Terminator.SwitchEnum originalSwitchEnum => new Terminator.SwitchEnum(
+                InstantiateOperand(originalSwitchEnum.Operand, instantiatedMirFun, map),
+                [
+                    .. originalSwitchEnum.JumpPairs.Select(pair =>
+                        (pair.Item1.Substitute(map), InstantiateBlock(pair.Item2, instantiatedMirFun, map)))
+                ],
+                originalSwitchEnum.Syntax),
+
             Terminator.Return or Terminator.Unreachable => original,
             Terminator.MissingReturn => throw new UnreachableException("Errors cannot be monomorphized."),
         };

@@ -42,6 +42,7 @@ public static class SyntaxFacts
         TokenKind.DivKw => "div",
         TokenKind.ModKw => "mod",
         TokenKind.EnumKw => "enum",
+        TokenKind.IsKw => "is",
 
         // --- Literals
         TokenKind.StringStart => "\"",
@@ -135,6 +136,7 @@ public static class SyntaxFacts
             "div" => TokenKind.DivKw,
             "mod" => TokenKind.ModKw,
             "enum" => TokenKind.EnumKw,
+            "is" => TokenKind.IsKw,
             
             _ => null,
         };
@@ -188,7 +190,7 @@ public static class SyntaxFacts
         TokenKind.DoubleDot);
 
     public static readonly TokenSet PostfixOperators =
-        TokenSet.Of(TokenKind.Dot, TokenKind.OpenParen, TokenKind.OpenBracket);
+        TokenSet.Of(TokenKind.Dot, TokenKind.OpenParen, TokenKind.OpenBracket, TokenKind.IsKw);
 
     /// <summary>
     /// All operators that can be declared in source text.
@@ -256,6 +258,7 @@ public static class SyntaxFacts
             TokenKind.Dot => Precedence.Dot,
             TokenKind.OpenParen => Precedence.ArgList,
             TokenKind.OpenBracket => Precedence.ArgList,
+            TokenKind.IsKw => Precedence.IsPattern,
             _ => throw new UnreachableException(),
         };
     }

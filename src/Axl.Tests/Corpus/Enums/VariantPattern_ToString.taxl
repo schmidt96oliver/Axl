@@ -1,0 +1,18 @@
+//@run
+//= Red
+//= Green
+//= Blue
+  
+enum Color 
+{ 
+    Red; Green; Blue; 
+
+    fun ToString(): String
+        = if (self is Red) "Red"
+          else if (self is Green) "Green"
+          else "Blue";
+}
+
+PrintLine("{Color.Red}");
+PrintLine("{Color.Green}");
+PrintLine("{Color.Blue}");

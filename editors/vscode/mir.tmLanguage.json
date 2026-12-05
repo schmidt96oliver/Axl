@@ -136,7 +136,18 @@
           }
         },
         {
-          "match": "\\b(True|False):\\s*(bb\\d+)",
+          "match": "\\b(true|false):\\s*(bb\\d+)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.mir"
+            },
+            "2": {
+              "name": "entity.name.label.mir"
+            }
+          }
+        },
+        {
+          "match": "\\b([a-zA-Z]*):\\s*(bb\\d+)",
           "captures": {
             "1": {
               "name": "keyword.control.mir"
@@ -197,7 +208,7 @@
           "name": "invalid.illegal.mir"
         },
         {
-          "match": "\\b(branch|return|panicif)\\b",
+          "match": "\\b(branch|return|panicif|switchenum)\\b",
           "name": "keyword.control.mir"
         },
         {

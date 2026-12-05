@@ -181,6 +181,14 @@ public partial class Parser
             EnsureSubscriptArgList(anchor);
             return _scanner.Close(expr, SyntaxKind.SubscriptExpr);
         }
+        
+        // --- Is Pattern
+        if (_scanner.IsAt(TokenKind.IsKw))
+        {
+            _scanner.Eat();
+            EnsurePattern(anchor);
+            return _scanner.Close(expr, SyntaxKind.IsPatternExpr);
+        }
 
         throw new UnreachableException("Not a postfix op.");
     }
@@ -382,5 +390,13 @@ public partial class Parser
 
         EnsureToken(TokenKind.CloseBrace);
         return _scanner.Close(block, SyntaxKind.BlockExpr);
+    }
+
+
+    private MarkClose EnsurePattern(Anchor anchor)
+    {
+        var pattern = _scanner.Open();
+        EnsureTypeName(anchor);
+        return _scanner.Close(pattern, SyntaxKind.NamePattern);
     }
 }

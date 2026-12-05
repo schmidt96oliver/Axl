@@ -129,8 +129,11 @@ public static class MirPrinter
         => terminator switch
         {
             Terminator.Branch branch =>
-                $"branch {branch.Condition.Print(function)} - True: {branch.True.Id} False: {branch.False.Id}",
+                $"branch {branch.Condition.Print(function)} -> [true: {branch.True.Id}, false: {branch.False.Id}]",
             Terminator.Goto @goto => $"goto {@goto.Block.Id}",
+            Terminator.SwitchEnum switchEnum =>
+                $"switchenum {switchEnum.Operand.Print(function)} -> [{ string.Join(", ", 
+                    switchEnum.JumpPairs.Select(pair => $"{pair.Item1.Name}: {pair.Item2.Id}")) }]",
             Terminator.Return => "return",
             Terminator.MissingReturn => "missing return",
             Terminator.Unreachable => "unreachable",

@@ -56,13 +56,13 @@ fun Logic2N(): Never
 fun Logic3(): I32
 { 
     // Right side is not always executed.
-    let a = false || (Panic());
+    let a = true || (Panic());
     let a = false && (Panic());
 } //~error MissingReturn
 fun Logic3N(): Never
 { 
     // Right side is not always executed.
-    let a = false || (Panic());
+    let a = true || (Panic());
     let a = false && (Panic());
 } //~error MissingReturn
 

@@ -9,8 +9,11 @@ public enum Precedence
     LogicOr,
     LogicAnd,
 
+    
     Comparison,
 
+    IsPattern,
+    
     // Range can naturally sit below + and *, because `1+2..3+1` has no
     // other useful interpretation.
     Range,

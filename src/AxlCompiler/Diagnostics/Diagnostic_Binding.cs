@@ -123,6 +123,7 @@ public partial record Diagnostic
                 BoundAnnotation => "it is an annotation",
                 
                 BoundTypeRef or BoundUnspecializedTypeRef => "it is a type",
+                BoundPattern => "it is a pattern",
                 BoundStmt => "it is a statement",
             };
         }
@@ -407,6 +408,7 @@ public partial record Diagnostic
 
             // TypeRef should of course not report. To be resilient, just include it.
             BoundValue value => $"‘{value.Type.FullName}‘ is a value, _not_? a value.",
+            BoundPattern => "Expected a value, got a pattern.",
             BoundStmt => "Expected a value, got a statement.",
         };
     }
@@ -436,6 +438,15 @@ public partial record Diagnostic
         public override string Message => Candidates.Length >= 1
             ? $"{Candidates[0].ShortDisplayText.Capitalize()} is not a type or namespace."
             : "Expected a type or namespace, got a value.";
+    }
+    
+    public sealed record NotAVariant(ImmutableArray<Symbol> Candidates, SyntaxNode Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
+
+        public override string Message => Candidates.Length >= 1
+            ? $"{Candidates[0].ShortDisplayText.Capitalize()} is not an enum variant."
+            : "Expected an enum variant, got a value.";
     }
 
     public sealed record AlreadyDeclared(ImmutableArray<Symbol> OffendingSymbols) : Error
@@ -931,5 +942,14 @@ public partial record Diagnostic
 
         public override string Message =>
             $"Parameter ‘{NameSyntax.Text}‘ is already given by a positional argument.";
+    }
+
+    public sealed record PatternTypeMismatch(TypeSymbol InputType, VariantSymbol Variant, SyntaxNode Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        public override string Message
+            =>
+                $"Cannot match ‘{InputType.FullName}‘ against ‘{Variant.FullName}‘, because it is a variant of ‘{Variant.Owner.FullName}‘.";
     }
 }

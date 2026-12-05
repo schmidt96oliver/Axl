@@ -87,11 +87,12 @@ public class Lowerer
         return new Void();
     }
 
-    private void Terminate(Terminator terminator)
+    private Void Terminate(Terminator terminator)
     {
         _currentBlock ??= _mirFun.AddBasicBlock();
         _currentBlock.Terminator = terminator;
         _currentBlock = null;
+        return new Void();
     }
 
     private void Enter(MutBasicBlock block)
@@ -100,6 +101,7 @@ public class Lowerer
         _currentBlock = block;
     }
 
+    
     private Void LowerFun(FunDefinition fun)
     {
         if (fun.Body is not BoundBlock body)
@@ -183,7 +185,7 @@ public class Lowerer
         Terminate(new Terminator.Goto(conditionBlock));
 
         Enter(conditionBlock);
-        Terminate(new Terminator.Branch(LowerOperand(@while.Condition), True: blockBlock, False: joinBlock));
+        TerminateWithCondition(@while.Condition, onTrue: blockBlock, onFalse: joinBlock);
 
         Enter(blockBlock);
 
@@ -280,6 +282,8 @@ public class Lowerer
 
     private Operand LowerOperand(BoundValue value) => value switch
     {
+        BoundIsPattern isPattern => LowerIsPatternOperand(isPattern, MakeTempPlace(Bool)),
+        
         BoundBlock boundBlock => LowerBlock(boundBlock),
 
         BoundLocal boundVariable => new Operand.Copy(LowerPlace(boundVariable)),
@@ -322,6 +326,8 @@ public class Lowerer
                 return LowerCallOperand(call, target);
             case BoundVariant variant:
                 return LowerVariant(variant, target);
+            case BoundIsPattern isPattern:
+                return LowerIsPatternOperand(isPattern, target);
         }
 
         // All others need to lower to a temp and explicitly assigned to the target.
@@ -570,6 +576,7 @@ public class Lowerer
 
         BoundIf => true, // Lowers to temp anyway
         BoundTypeInit => true, // Lowers to temp anyway
+        BoundIsPattern => false,
 
         BoundConstLiteral => false,
         BoundLocal => false,
@@ -613,10 +620,7 @@ public class Lowerer
         var falseBlock = _mirFun.AddBasicBlock("if false");
         var joinBlock = _mirFun.AddBasicBlock("if join");
 
-        Terminate(new Terminator.Branch(LowerOperand(ifExpr.Condition),
-            trueBlock,
-            falseBlock,
-            ifExpr.Syntax));
+        TerminateWithCondition(ifExpr.Condition, trueBlock, falseBlock, ifExpr.Syntax);
 
         Enter(trueBlock);
         LowerInto(ifExpr.Then, target);
@@ -643,12 +647,10 @@ public class Lowerer
         var assignRightBlock = _mirFun.AddBasicBlock();
         var joinBlock = _mirFun.AddBasicBlock();
 
-        var left = LowerInto(boundLeft, MakeTempPlace(boundLeft.Type));
-        Terminate(new Terminator.Branch(
-            left,
-            True: logic is BoundLogicAnd ? assignRightBlock : assignLeftBlock,
-            False: logic is BoundLogicAnd ? assignLeftBlock : assignRightBlock,
-            logic.Syntax));
+        TerminateWithCondition(boundLeft,
+            onTrue: logic is BoundLogicAnd ? assignRightBlock : assignLeftBlock,
+            onFalse: logic is BoundLogicAnd ? assignLeftBlock : assignRightBlock,
+            logic.Syntax);
 
         Enter(assignLeftBlock);
         Emit(new Instruction.Assign(target,
@@ -694,5 +696,60 @@ public class Lowerer
 
         Terminate(new Terminator.Return(@return.Syntax));
         return new Operand.Unreachable(Never);
+    }
+
+
+    private Operand LowerIsPatternOperand(BoundIsPattern isPattern, Place target)
+    {
+        var match = _mirFun.AddBasicBlock("pattern match");
+        var fail = _mirFun.AddBasicBlock("pattern fail");
+        var join = _mirFun.AddBasicBlock("pattern join");
+        TerminateWithIsPattern(isPattern, match, fail);
+        
+        Enter(match);
+        Emit(new Instruction.Assign(target, new Operand.Const(true, Bool)));
+        Terminate(new Terminator.Goto(join));
+        
+        Enter(fail);
+        Emit(new Instruction.Assign(target, new Operand.Const(false, Bool)));
+        Terminate(new Terminator.Goto(join));
+        
+        Enter(join);
+        return new Operand.Copy(target);
+    }
+
+    private Void TerminateWithCondition(BoundValue condition, MutBasicBlock onTrue, MutBasicBlock onFalse, SyntaxNode? syntax = null)
+    {
+        if (condition is BoundIsPattern isPattern)
+            return TerminateWithIsPattern(isPattern, onTrue, onFalse);
+        
+        return Terminate(new Terminator.Branch(LowerOperand(condition), onTrue, onFalse, syntax));
+    }
+    
+    private Void TerminateWithIsPattern(BoundIsPattern isPattern, MutBasicBlock onMatch, MutBasicBlock onFail)
+    {
+        var input = MakeTempPlace(isPattern.Input.Type);
+        LowerInto(isPattern.Input, input);
+        return TerminateWithPattern(isPattern.Pattern, input, onMatch, onFail);
+    }
+
+    private Void TerminateWithPattern(BoundPattern pattern, Place input, MutBasicBlock onMatch, MutBasicBlock onFail) =>
+        pattern switch
+        {
+            BoundVariantPattern variantPattern => TerminateWithVariantPattern(variantPattern, input, onMatch, onFail),
+            BoundErrorPattern => Terminate(new Terminator.Goto(onFail)),
+        };
+
+    private Void TerminateWithVariantPattern(BoundVariantPattern pattern, Place input, MutBasicBlock onMatch,
+        MutBasicBlock onFail)
+    {
+        var failJumpPairs = pattern.Variant.Owner.DeclaredMembers
+            .OfType<VariantSymbol>()
+            .Except([pattern.Variant])
+            .Select(variant => (variant, onFail));
+        Terminate(new Terminator.SwitchEnum(new Operand.Copy(input),
+            JumpPairs: [(pattern.Variant, onMatch), .. failJumpPairs],
+            pattern.Syntax));
+        return new Void();
     }
 }

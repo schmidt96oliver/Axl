@@ -7,4 +7,5 @@ public enum LookupOptions
     OnlyNamespace,
     OnlyTypeOrNamespace,
     OnlyCallable,
+    OnlyVariant,
 }

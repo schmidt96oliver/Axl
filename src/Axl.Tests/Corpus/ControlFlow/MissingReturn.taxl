@@ -33,7 +33,7 @@ fun Logic2(): I32
 fun Logic3(): I32
 { 
     // Right side is not always executed.
-    let a = false || (return 1);
+    let a = true || (return 1);
     let a = false && (return 1);
 } //~error MissingReturn
 

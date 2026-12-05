@@ -64,6 +64,9 @@ Expr        = BlockExpr
             | Call
             | MemberAccess
             | AssignExpr
+            | IsPatternExpr
+
+IsPatternExpr   = Expr "is" Pattern
 
 BlockExpr   = "{" Stmt* "}"
 
@@ -93,6 +96,12 @@ StringInterpolation   = "{" Expr? "}"
 Break       = "break"
 Continue    = "continue"
 Return      = "return" ("mut"? Expr)?
+
+## Patterns
+
+Pattern     = NamePattern
+
+NamePattern = TypeName
 
 ## Type Names
 TypeName        = IdName 

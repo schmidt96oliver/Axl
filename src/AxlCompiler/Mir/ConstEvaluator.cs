@@ -119,6 +119,8 @@ public sealed class ConstEvaluator
     {
         Terminator.Branch branch => new Terminator.Branch(ReplaceOperand(branch.Condition),
             branch.True, branch.False, branch.Syntax),
+        Terminator.SwitchEnum switchEnum => new Terminator.SwitchEnum(
+            ReplaceOperand(switchEnum.Operand), switchEnum.JumpPairs, switchEnum.Syntax),
         Terminator.Goto or Terminator.Unreachable or
             Terminator.Return or Terminator.MissingReturn
             => original,

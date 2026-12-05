@@ -68,7 +68,7 @@ public sealed class CompletionTests
 
     [Fact]
     public void Nothing_AfterExpr()
-        => InlineSnapshot.Validate(ItemsWithBase("1|;"), "div mod");
+        => InlineSnapshot.Validate(ItemsWithBase("1|;"), "div mod is");
 
     [Fact]
     public void Nothing_LetName()
@@ -88,7 +88,7 @@ public sealed class CompletionTests
 
     [Fact]
     public void Nother_AfterLet()
-        => InlineSnapshot.Validate(ItemsWithBase("let a = 1 |"), "div mod");
+        => InlineSnapshot.Validate(ItemsWithBase("let a = 1 |"), "div mod is");
 
     [Fact]
     public void InStruct()
@@ -146,7 +146,7 @@ public sealed class CompletionTests
     
     [Fact]
     public void AfterIf1()
-        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const class for div mod enum true false");
+        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const class for div mod enum is true false");
     
     [Fact]
     public void AfterIf2()

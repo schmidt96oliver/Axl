@@ -47,6 +47,11 @@ public sealed class Janitor
             case Terminator.Goto @goto:
                 VisitBlock(@goto.Block);
                 break;
+            
+            case Terminator.SwitchEnum switchEnum:
+                foreach (var pair in switchEnum.JumpPairs)
+                    VisitBlock(pair.Item2);
+                break;
 
             case Terminator.Branch branch:
                 if (branch.Condition is Operand.Const { Value: true })

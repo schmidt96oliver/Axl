@@ -82,8 +82,9 @@ public sealed class LexerTests
     public void Keywords()
         => InlineSnapshot.Validate(
             NoWhitespace(
-                "enum div mod _init init for in class const mut self static struct let fun var namespace return if else while break continue true false using"),
+                "is enum div mod _init init for in class const mut self static struct let fun var namespace return if else while break continue true false using"),
             """
+            - IsKw: "is"
             - EnumKw: "enum"
             - DivKw: "div"
             - ModKw: "mod"

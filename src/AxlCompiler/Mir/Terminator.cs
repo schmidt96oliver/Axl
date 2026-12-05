@@ -1,5 +1,7 @@
 ﻿using System.Collections.Immutable;
+using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
+using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Mir;
 
@@ -32,6 +34,19 @@ public closed record Terminator(SyntaxNode? Syntax)
 
         /// <inheritdoc />
         public override ImmutableArray<Operand> Operands => [Condition];
+    }
+
+    public sealed record SwitchEnum(
+        Operand Operand,
+        ImmutableArray<(VariantSymbol, MutBasicBlock)> JumpPairs,
+        SyntaxNode? Syntax = null)
+        : Terminator(Syntax)
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<MutBasicBlock> Successors => [.. JumpPairs.Select(pair => pair.Item2)];
+
+        /// <inheritdoc />
+        public override ImmutableArray<Operand> Operands => [Operand];
     }
     
     public sealed record Return(SyntaxNode? Syntax = null)

@@ -38,6 +38,7 @@ public enum TokenKind
     DivKw,
     ModKw,
     EnumKw,
+    IsKw,
 
     // --- Literals
     NumberLiteral,

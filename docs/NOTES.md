@@ -4,10 +4,16 @@
 
 # Now
 
-* remove `tag` operand
-  * remove Ordinal
-  * later: only `switchenum [Red: bb0, else: bb1]`. `... is ...` lowers to that
-  * later: Offer intrinsic `@_Intrinsic fun _RawValue(): I32` on any enum
+* fix: Completion on lhs after `is`
+  * Lookupoptions in `ResolveProbe` dont adjust to being a possible lhs
+  * Maybe make lookupoptions a flag and then combine the lhs version with normal version for probe
+
+* Review: `TerminateWithPattern` and `TerminateWithCondition`
+* test: `is` in if, while, &&, || and as variable
+* test: NotAVariant, PatternTypeMismatch
+
+
+* later: Offer intrinsic `@_Intrinsic fun _RawValue(): I32` on any enum
 
 * Payloads
   * Struct Layout check 

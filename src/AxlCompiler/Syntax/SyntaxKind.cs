@@ -55,6 +55,7 @@ public enum SyntaxKind
     CallExpr,
     MemberAccessExpr,
     SubscriptExpr,
+    IsPatternExpr,
 
     BreakExpr,
     ContinueExpr,
@@ -63,6 +64,9 @@ public enum SyntaxKind
     BlockExpr,
     IfExpr,
 
+    // Patterns
+    NamePattern,
+    
     // Clauses
     Arg,
     ArgList,

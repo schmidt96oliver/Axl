@@ -153,6 +153,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, lookupOptions),
             AnnotationSyntax annotationSyntax => BindAnnotation(annotationSyntax),
             
+            // Patterns
+            IsPatternExprSyntax isPatternSyntax => BindIsPattern(isPatternSyntax),
+            
             // Strings and Literals
             NumberLiteralSyntax numberLiteralSyntax => BindNumberLiteral(numberLiteralSyntax, expectedType),
             TrueLiteralSyntax => new BoundConstLiteral(true, Bool, syntax),
@@ -360,6 +363,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
             LookupOptions.OnlyCallable
                 => symbol is TypeSymbol or FunSymbol ? LookupViability.Viable : LookupViability.WrongKind,
+            
+            LookupOptions.OnlyVariant
+                => symbol is VariantSymbol ? LookupViability.Viable : LookupViability.WrongKind,
         };
     }
 
@@ -612,8 +618,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     #region Declarations
 
-    
-    
     public FunSymbol BindSourceFunDeclaration(FunDeclSyntax syntax)
     {
         Debug.Assert(Scope.Owner is TypeSymbol or NamespaceSymbol);
@@ -1697,6 +1701,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 LookupOptions.OnlyType => new Diagnostic.NotAType(result.Symbols, syntax),
                 LookupOptions.OnlyNamespace => new Diagnostic.NotANamespace(result.Symbols, syntax),
                 LookupOptions.OnlyTypeOrNamespace => new Diagnostic.NotATypeOrNamespace(result.Symbols, syntax),
+                LookupOptions.OnlyVariant => new Diagnostic.NotAVariant(result.Symbols, syntax),
                 LookupOptions.Any => throw new UnreachableException(),
             });
             return new BoundLookupError([.. result.Symbols], ErrorType, syntax);
@@ -1760,14 +1765,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // access in type position. Like in `const A: A.Something`.
         var left = BindMemberAccessLeftSide(syntax, options switch
         {
-            LookupOptions.Any or LookupOptions.OnlyCallable
-                => LookupOptions.Any,
+            LookupOptions.Any or LookupOptions.OnlyCallable => LookupOptions.Any,
 
             LookupOptions.OnlyType or LookupOptions.OnlyTypeOrNamespace
                 => LookupOptions.OnlyTypeOrNamespace,
 
-            LookupOptions.OnlyNamespace
-                => LookupOptions.OnlyNamespace,
+            LookupOptions.OnlyNamespace => LookupOptions.OnlyNamespace,
+            LookupOptions.OnlyVariant => LookupOptions.OnlyType,
         });
         if (left is BoundError)
             return new BoundLookupError([], ErrorType, syntax);
@@ -1811,6 +1815,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 => BindError(syntax.Left, new Diagnostic.FunHasNoMembers(funGroup, syntax)),
 
             BoundStmt => throw new UnreachableException("Stmt can never be the left side of member access."),
+            BoundPattern => throw new UnreachableException("Pattern can never be the left side of member access."),
             BoundAnnotation => throw new UnreachableException("Annotations do not go through normal lookup."),
         };
     }
@@ -2351,6 +2356,46 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         return [];
+    }
+
+    #endregion
+    
+    #region Patterns
+
+    private BoundValue BindIsPattern(IsPatternExprSyntax syntax)
+    {
+        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Read);
+        var pattern = BindPattern(inputType: left.Type, syntax: syntax.Pattern);
+
+        return new BoundIsPattern(left, pattern, Bool, syntax);
+    }
+
+    private BoundPattern BindPattern(TypeSymbol inputType, PatternSyntax syntax)
+    {
+        var bound = syntax switch
+        {
+            NamePatternSyntax namePattern => BindNamePattern(inputType, namePattern),
+        };
+        SideEffects.ResolveBoundNode(bound);
+        return bound;
+    }
+
+    private BoundPattern BindNamePattern(TypeSymbol inputType, NamePatternSyntax syntax)
+    {
+        var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, expectedType: null, ValueUsage.Read);
+        if (bound is not BoundVariant variant)
+        {
+            // Error already reported by lookup
+            return new BoundErrorPattern(ErrorType, syntax);
+        }
+
+        if (!IsAssignableTo(inputType, variant.Variant.Owner))
+        {
+            SideEffects.ReportError(new Diagnostic.PatternTypeMismatch(inputType, variant.Variant, syntax));
+            return new BoundErrorPattern(ErrorType, syntax);
+        }
+
+        return new BoundVariantPattern(variant.Variant, syntax);
     }
 
     #endregion
