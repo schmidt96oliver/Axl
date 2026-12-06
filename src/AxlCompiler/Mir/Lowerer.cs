@@ -720,7 +720,7 @@ public class Lowerer
 
         BoundIf => true, // Lowers to temp anyway
         BoundTypeInit => true, // Lowers to temp anyway
-        BoundIsPattern => false,
+        BoundIsPattern isPattern => MightHaveSideEffects(isPattern.Input), 
 
         BoundConstLiteral => false,
         BoundLocal => false,
