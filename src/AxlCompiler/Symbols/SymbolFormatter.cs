@@ -6,7 +6,7 @@ using AxlCompiler.Text;
 
 namespace AxlCompiler.Symbols;
 
-public static class SymbolPrinter
+public static class SymbolFormatter
 {
     extension(Symbol symbol)
     {

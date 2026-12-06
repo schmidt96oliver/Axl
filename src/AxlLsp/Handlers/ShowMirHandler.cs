@@ -61,7 +61,7 @@ public class ShowMirHandler : IShowMirHandler
                 var workingDirectory = filePath is not null ? Path.GetDirectoryName(filePath) : null;
 
                 return "Build failed with:\n" +
-                       result.Diagnostics.Print(workingDirectory, testFile is not null
+                       result.Diagnostics.Format(workingDirectory, testFile is not null
                            ? l => testFile.TryMapToTestFile(l) ?? l
                            : l => l);
             }

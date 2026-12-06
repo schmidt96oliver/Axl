@@ -36,7 +36,7 @@ var workingDirectory = Path.GetDirectoryName(path);
 
 if (result.Diagnostics.Length > 0)
 {
-    Console.WriteLine(result.Diagnostics.Print(workingDirectory, testFile is not null
+    Console.WriteLine(result.Diagnostics.Format(workingDirectory, testFile is not null
         ? l => testFile.TryMapToTestFile(l) ?? l
         : l => l));
     

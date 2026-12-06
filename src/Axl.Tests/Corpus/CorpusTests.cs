@@ -29,7 +29,7 @@ public sealed class CorpusTests
     [Fact]
     public void BaseLib_NoDiagnostics()
     {
-        TestContext.Current.TestOutputHelper?.WriteLine(BaseLibHealth.Diagnostics.Value.Print(
+        TestContext.Current.TestOutputHelper?.WriteLine(BaseLibHealth.Diagnostics.Value.Format(
             workingDirectory: Compilation.BaseLibraryDirectory));
         BaseLibHealth.Diagnostics.Value.ShouldBeEmpty();
     }

@@ -4,8 +4,6 @@
 
 # Now
 
-* refactor: Rename `Printer`s to `Formatter`s
-
 * fix: Completion on lhs after `is`
   * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
   * Even if lookup options sees them, they would not pass speculative binding

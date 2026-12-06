@@ -3,14 +3,14 @@ using AxlCompiler.Text;
 
 namespace AxlCompiler.Diagnostics;
 
-public static class DiagnosticPrinter
+public static class DiagnosticFormatter
 {
     extension(Diagnostic diagnostic)
     {
-        public string Print(string? workingDirectory = null)
-            => diagnostic.Print(workingDirectory, l => l);
+        public string Format(string? workingDirectory = null)
+            => diagnostic.Format(workingDirectory, l => l);
         
-        public string Print(string? workingDirectory,
+        public string Format(string? workingDirectory,
             Func<SourceLocation, SourceLocation> locationMap)
         {
             var indent = "   ";
@@ -27,7 +27,7 @@ public static class DiagnosticPrinter
                 diagnostic.Id}:\n{message}{hint}";
         }
         
-        public string LocationsString(string? workingDirectory,
+        private string LocationsString(string? workingDirectory,
             Func<SourceLocation, SourceLocation> map)
         {
             if (diagnostic.Locations.Length == 0)
@@ -66,10 +66,10 @@ public static class DiagnosticPrinter
 
     extension(IEnumerable<Diagnostic> diagnostics)
     {
-        public string Print(string? workingDirectory = null)
-            => diagnostics.Print(workingDirectory, l => l);
+        public string Format(string? workingDirectory = null)
+            => diagnostics.Format(workingDirectory, l => l);
 
-        public string Print(string? workingDirectory, Func<SourceLocation, SourceLocation> locationMap)
-            => string.Join('\n', diagnostics.Select(d => d.Print(workingDirectory, locationMap)));
+        public string Format(string? workingDirectory, Func<SourceLocation, SourceLocation> locationMap)
+            => string.Join('\n', diagnostics.Select(d => d.Format(workingDirectory, locationMap)));
     }
 }
