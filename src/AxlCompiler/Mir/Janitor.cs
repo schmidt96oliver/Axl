@@ -230,6 +230,9 @@ public sealed class Janitor
         Terminator.Branch branch when branch.True == branch.False
             => new Terminator.Goto(branch.True, branch.Syntax),
 
+        Terminator.Goto { Block.Instructions.Count: 0 } @goto 
+            => @goto.Block.Terminator,
+        
         _ => terminator,
     };
 
