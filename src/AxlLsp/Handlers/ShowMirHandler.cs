@@ -1,6 +1,5 @@
 ﻿using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir;
-using AxlCompiler.Mir.Analysis;
 using AxlCompiler.Symbols;
 using AxlLsp.Projects;
 using MediatR;
@@ -41,7 +40,7 @@ public class ShowMirHandler : IShowMirHandler
     {
         if (location.Compilation.SemanticModel.BodyAt(location.Location) is { } body)
         {
-            return location.Compilation.LoweredBodyFor(body).MirFunction.Print();
+            return MirFormatter.Format(location.Compilation.LoweredBodyFor(body).MirFunction);
         }
         
         return null;
@@ -67,7 +66,7 @@ public class ShowMirHandler : IShowMirHandler
                            : l => l);
             }
 
-            return result.Program.Print();
+            return MirFormatter.Format(result.Program);
         }
         catch (Exception e)
         {

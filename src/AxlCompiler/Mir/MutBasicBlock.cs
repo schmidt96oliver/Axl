@@ -1,19 +1,9 @@
-﻿using AxlCompiler.Diagnostics;
+﻿namespace AxlCompiler.Mir;
 
-namespace AxlCompiler.Mir;
-
-public readonly record struct BasicBlockId(int Value)
-{
-    /// <inheritdoc />
-    public override string ToString()
-        => $"bb{Value}";
-}
-
-public sealed class MutBasicBlock(BasicBlockId id, MutMirFunction mirFunction, string debugLabel = "")
+public sealed class MutBasicBlock(MutMirFunction mirFunction, string debugLabel = "")
 {
     private readonly List<Instruction> _instructions = [];
     
-    public BasicBlockId Id { get; } = id;
     public MutMirFunction MirFunction { get; } = mirFunction;
     public string DebugLabel { get; } = debugLabel;
     public IReadOnlyList<Instruction> Instructions => _instructions.AsReadOnly();

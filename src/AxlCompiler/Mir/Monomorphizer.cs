@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Immutable;
+using System.Diagnostics;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 
@@ -6,6 +7,12 @@ namespace AxlCompiler.Mir;
 
 public class Monomorphizer
 {
+    private sealed record Instance(
+        MutMirFunction Function,
+        TypeMap Map,
+        Dictionary<LocalDef, LocalDef> LocalDefMap,
+        Dictionary<MutBasicBlock, MutBasicBlock> BlockMap);
+    
     private readonly DiagnosticBag _diagnosticBag;
     private readonly Queue<BodyOwner> _worklist = [];
     private readonly Dictionary<BodyOwner, MutMirFunction> _instantiatedMirFuns = [];
@@ -50,37 +57,41 @@ public class Monomorphizer
         _worklist.Enqueue(instance);
     }
 
-    private bool Instantiate(BodyOwner instance)
+    private bool Instantiate(BodyOwner owner)
     {
-        Debug.Assert(instance.Symbol.IsConcrete, "Generic fun symbol enqueued for monomorphization.");
-        if (instance is FunSymbol fun && !CheckTypeArgumentDepth(fun))
+        Debug.Assert(owner.Symbol.IsConcrete, "Generic fun symbol enqueued for monomorphization.");
+        if (owner is FunSymbol fun && !CheckTypeArgumentDepth(fun))
             return false;
 
         // If the fun and its owners have no type parameters, we don't need to instantiate it.
         // But just to test the monomorphizer, we do it anyway and bugs
         // will appear in any corpus test.
 
-        if (_instantiatedMirFuns.ContainsKey(instance))
+        if (_instantiatedMirFuns.ContainsKey(owner))
             return true;
 
-        var originalMirFun = _lowerDefinition(instance);
-        var typeMap = TypeMap.For(instance.Symbol, strict: true);
+        var originalMirFun = _lowerDefinition(owner);
+        var typeMap = TypeMap.For(owner.Symbol, strict: true);
 
-        var instantiatedMirFun = new MutMirFunction(MirFacts.MirFunName(instance),
-            @return: originalMirFun.Return with { Type = originalMirFun.Return.Type.Substitute(typeMap) },
-            parameters: [.. originalMirFun.Parameters.Select(p => p with { Type = p.Type.Substitute(typeMap) })]);
+        // We instantiate locals and by keeping the order, we can build a map
+        var instantiatedLocals = originalMirFun.Locals
+            .Select(l => l.WithType(l.Type.Substitute(typeMap)))
+            .ToImmutableArray();
+        var localMap = Enumerable.Range(0, instantiatedLocals.Length)
+            .ToDictionary(keySelector: i => originalMirFun.Locals[i],
+                elementSelector: i => instantiatedLocals[i]);
 
-        // Instantiate local defs
-        foreach (var localDef in originalMirFun.Locals.Where(l => 
-                     l.Kind is not (LocalKind.Return or LocalKind.Parameter)))
-        {
-            instantiatedMirFun.AddLocal(localDef with { Type = localDef.Type.Substitute(typeMap) });
-        }
+        var instantiatedMirFun = new MutMirFunction(MirFacts.MirFunName(owner), instantiatedLocals);
         
-        _instantiatedMirFuns[instance] = instantiatedMirFun;
+        var instantiatedBlocks = originalMirFun.BasicBlocks.ToDictionary(b => b,
+            original => original == originalMirFun.Entry ? instantiatedMirFun.Entry :
+                instantiatedMirFun.AddBasicBlock(original.DebugLabel));
+        
+        var instance = new Instance(instantiatedMirFun, typeMap, localMap, instantiatedBlocks);
+        _instantiatedMirFuns[owner] = instantiatedMirFun;
 
         foreach (var originalBlock in originalMirFun.BasicBlocks)
-            InstantiateBlock(originalBlock, instantiatedMirFun, typeMap);
+            InstantiateBlock(originalBlock, instance);
         return true;
     }
 
@@ -100,137 +111,120 @@ public class Monomorphizer
     }
 
 
-    private MutBasicBlock InstantiateBlock(MutBasicBlock original, MutMirFunction instantiatedMirFun, TypeMap map)
+    private MutBasicBlock InstantiateBlock(MutBasicBlock original, Instance instance)
     {
-        MutBasicBlock block;
-
-        // The entry block is added to MirFunction in its constructor, so we cannot
-        // add it after the fact.
-        if (original == original.MirFunction.Entry)
-        {
-            block = instantiatedMirFun.Entry;
-            if (block.Instructions.Count > 0)
-            {
-                // Apparently, we have instantiated it, so we don't do
-                // it again.
-                return block;
-            }
-        }
-        else
-        {
-            if (instantiatedMirFun.BasicBlocks.FirstOrDefault(b => b.Id == original.Id) is { } instantiatedBlock)
-                return instantiatedBlock;
-
-            block = new MutBasicBlock(original.Id, instantiatedMirFun, original.DebugLabel);
-            instantiatedMirFun.AddBasicBlock(block);
-        }
-
+        var block = instance.BlockMap[original];
+        Debug.Assert(block.Instructions.Count == 0);
+        
         foreach (var originalInstruction in original.Instructions)
-            block.Add(InstantiateInstruction(originalInstruction, instantiatedMirFun, map));
+            block.Add(InstantiateInstruction(originalInstruction, instance));
 
-        block.Terminator = original.Terminator is not null
-            ? InstantiateTerminator(original.Terminator, instantiatedMirFun, map)
+        block.Terminator = original.Terminator is { }
+            ? InstantiateTerminator(original.Terminator, instance)
             : null;
         return block;
     }
 
-    private Instruction InstantiateInstruction(Instruction original, MutMirFunction instantiatedMirFun, TypeMap map)
+    private Instruction InstantiateInstruction(Instruction original, Instance instance)
         => original switch
         {
             Instruction.Assign originalAssign => new Instruction.Assign(
-                InstantiatePlace(originalAssign.Target, instantiatedMirFun, map),
-                InstantiateOperand(originalAssign.Value, instantiatedMirFun, map),
+                InstantiatePlace(originalAssign.Target, instance),
+                InstantiateOperand(originalAssign.Value, instance),
                 originalAssign.Syntax),
 
             Instruction.Operator originalOperator => new Instruction.Operator(
                 originalOperator.Kind,
-                InstantiatePlace(originalOperator.Target, instantiatedMirFun, map),
-                [.. originalOperator.Arguments.Select(arg => InstantiateOperand(arg, instantiatedMirFun, map))],
+                InstantiatePlace(originalOperator.Target, instance),
+                [.. originalOperator.Arguments.Select(arg => InstantiateOperand(arg, instance))],
                 originalOperator.Syntax),
             
             Instruction.OperatorWithOverflow originalOp => new Instruction.OperatorWithOverflow(
                 originalOp.Kind,
-                InstantiatePlace(originalOp.ResultTarget, instantiatedMirFun, map),
-                InstantiatePlace(originalOp.OverflowTarget, instantiatedMirFun, map),
-                InstantiateOperand(originalOp.Left, instantiatedMirFun, map),
-                InstantiateOperand(originalOp.Right, instantiatedMirFun, map),
+                InstantiatePlace(originalOp.ResultTarget, instance),
+                InstantiatePlace(originalOp.OverflowTarget, instance),
+                InstantiateOperand(originalOp.Left, instance),
+                InstantiateOperand(originalOp.Right, instance),
                 originalOp.Syntax),
 
-            Instruction.Call originalCall => InstantiateCall(originalCall, instantiatedMirFun, map),
+            Instruction.Call originalCall => InstantiateCall(originalCall, instance),
 
             Instruction.NewClass originalNewClass => new Instruction.NewClass(
-                InstantiatePlace(originalNewClass.Target, instantiatedMirFun, map),
-                originalNewClass.Class.Substitute(map),
+                InstantiatePlace(originalNewClass.Target, instance),
+                originalNewClass.Class.Substitute(instance.Map),
                 originalNewClass.Syntax),
 
             Instruction.VmCall originalVmCall => new Instruction.VmCall(
                 originalVmCall.Kind,
-                InstantiatePlace(originalVmCall.Target, instantiatedMirFun, map),
-                [.. originalVmCall.Arguments.Select(arg => InstantiateOperand(arg, instantiatedMirFun, map))],
+                InstantiatePlace(originalVmCall.Target, instance),
+                [.. originalVmCall.Arguments.Select(arg => InstantiateOperand(arg, instance))],
                 originalVmCall.Syntax),
             
             Instruction.PanicIf originalPanic => new Instruction.PanicIf(
-                InstantiateOperand(originalPanic.Condition, instantiatedMirFun, map),
-                InstantiateOperand(originalPanic.Message, instantiatedMirFun, map),
+                InstantiateOperand(originalPanic.Condition, instance),
+                InstantiateOperand(originalPanic.Message, instance),
                 originalPanic.Syntax),
             
             Instruction.Variant originalVariant => new Instruction.Variant(
-                InstantiatePlace(originalVariant.Target, instantiatedMirFun, map),
-                originalVariant.VariantSymbol.Substitute(map),
-                InstantiateOperand(originalVariant.Payload, instantiatedMirFun, map),
+                InstantiatePlace(originalVariant.Target, instance),
+                originalVariant.VariantSymbol.Substitute(instance.Map),
+                InstantiateOperand(originalVariant.Payload, instance),
                 originalVariant.Syntax),
         };
 
-    private Instruction.Call InstantiateCall(Instruction.Call original, MutMirFunction instantiatedMirFun, TypeMap map)
+    private Instruction.Call InstantiateCall(Instruction.Call original, Instance instance)
     {
-        var substitutedFun = original.Fun.Substitute(map);
+        var substitutedFun = original.Fun.Substitute(instance.Map);
         Debug.Assert(substitutedFun.IsConcrete, "After substitution, funs must be concrete.");
 
         AddToWorklist(substitutedFun);
 
         return new Instruction.Call(substitutedFun,
-            InstantiatePlace(original.Target, instantiatedMirFun, map),
-            [.. original.Arguments.Select(arg => InstantiateOperand(arg, instantiatedMirFun, map))],
+            InstantiatePlace(original.Target, instance),
+            [.. original.Arguments.Select(arg => InstantiateOperand(arg, instance))],
             original.Syntax);
     }
 
-    private Place InstantiatePlace(Place original, MutMirFunction instantiatedMirFun, TypeMap map) => original switch
+    private Place InstantiatePlace(Place original, Instance instance) => original switch
     {
-        Place.Local originalLocal => InstantiateLocal(originalLocal, map),
+        Place.Local originalLocal => InstantiateLocal(originalLocal, instance),
 
-        Place.Field originalField => InstantiateField(originalField, instantiatedMirFun, map),
+        Place.Field originalField => InstantiateField(originalField, instance),
 
         Place.Deref originalDeref => new Place.Deref(
-            InstantiatePlace(originalDeref.Reference, instantiatedMirFun, map),
+            InstantiatePlace(originalDeref.Reference, instance),
             originalDeref.Syntax),
 
         Place.Discard => original,
         Place.Error => throw new UnreachableException("Cannot monomorphize errors."),
     };
 
-    private Place.Local InstantiateLocal(Place.Local original, TypeMap map) 
-        => new(original.Id, original.Type.Substitute(map), original.Syntax);
-
-    private Place.Field InstantiateField(Place.Field original, MutMirFunction instantiatedMirFun, TypeMap map)
+    private Place.Local InstantiateLocal(Place.Local original, Instance instance)
     {
-        var specializedField = original.FieldSymbol.Substitute(map);
-        var instantiatedReceiver = InstantiatePlace(original.Receiver, instantiatedMirFun, map);
+        var instantiatedDef = instance.LocalDefMap[original.Def];
+        return new Place.Local(instantiatedDef, original.Syntax);
+    }
+
+    private Place.Field InstantiateField(Place.Field original, Instance instance)
+    {
+        var specializedField = original.FieldSymbol.Substitute(instance.Map);
+        var instantiatedReceiver = InstantiatePlace(original.Receiver, instance);
         return new Place.Field(instantiatedReceiver, specializedField, original.Syntax);
     }
 
-    private Operand InstantiateOperand(Operand original, MutMirFunction instantiatedMirFun, TypeMap map)
+    private Operand InstantiateOperand(Operand original, Instance instance)
         => original switch
         {
             Operand.Const originalConst => new Operand.Const(
                 originalConst.Value,
-                originalConst.Type.Substitute(map),
+                originalConst.Type.Substitute(instance.Map),
                 originalConst.Syntax),
 
-            Operand.ConstEval originalConstExpr => InstantiateConstExpr(originalConstExpr, map),
+            Operand.ConstEval originalConstExpr => InstantiateConstExpr(originalConstExpr, instance.Map),
 
-            Operand.Copy originalCopy => new Operand.Copy(InstantiatePlace(originalCopy.Place, instantiatedMirFun, map)),
+            Operand.Copy originalCopy => new Operand.Copy(InstantiatePlace(originalCopy.Place, instance)),
 
-            Operand.Ref originalRef => new Operand.Ref(InstantiatePlace(originalRef.Place, instantiatedMirFun, map)),
+            Operand.Ref originalRef => new Operand.Ref(InstantiatePlace(originalRef.Place, instance)),
             
             Operand.Unreachable => original,
             Operand.Error => throw new UnreachableException("Errors cannot be monomorphized."),
@@ -244,24 +238,24 @@ public class Monomorphizer
         return new Operand.ConstEval(substitutedConstSymbol, original.Syntax);
     }
 
-    private Terminator InstantiateTerminator(Terminator original, MutMirFunction instantiatedMirFun, TypeMap map)
+    private Terminator InstantiateTerminator(Terminator original, Instance instance)
         => original switch
         {
             Terminator.Branch originalBranch => new Terminator.Branch(
-                InstantiateOperand(originalBranch.Condition, instantiatedMirFun, map),
-                InstantiateBlock(originalBranch.True, instantiatedMirFun, map),
-                InstantiateBlock(originalBranch.False, instantiatedMirFun, map),
+                InstantiateOperand(originalBranch.Condition, instance),
+                instance.BlockMap[originalBranch.True],
+                instance.BlockMap[originalBranch.False],
                 originalBranch.Syntax),
 
             Terminator.Goto originalGoto => new Terminator.Goto(
-                InstantiateBlock(originalGoto.Block, instantiatedMirFun, map),
+                instance.BlockMap[originalGoto.Block],
                 originalGoto.Syntax),
 
             Terminator.SwitchEnum originalSwitchEnum => new Terminator.SwitchEnum(
-                InstantiateOperand(originalSwitchEnum.Operand, instantiatedMirFun, map),
+                InstantiateOperand(originalSwitchEnum.Operand, instance),
                 [
                     .. originalSwitchEnum.JumpPairs.Select(pair =>
-                        (pair.Item1.Substitute(map), InstantiateBlock(pair.Item2, instantiatedMirFun, map)))
+                        (pair.Item1.Substitute(instance.Map), instance.BlockMap[pair.Item2]))
                 ],
                 originalSwitchEnum.Syntax),
 

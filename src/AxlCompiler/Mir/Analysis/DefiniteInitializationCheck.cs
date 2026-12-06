@@ -13,7 +13,7 @@ public sealed class DefiniteInitializationCheck
     private readonly List<FieldSymbol> _fields;
     private readonly ulong _allFields;
     
-    private readonly Dictionary<BasicBlockId, ulong> _inSets;
+    private readonly Dictionary<MutBasicBlock, ulong> _inSets;
 
     
     public static void Check(SourceInitFunDefinition initFun, MutMirFunction fun, DiagnosticBag bag)
@@ -45,32 +45,31 @@ public sealed class DefiniteInitializationCheck
         // all other blocks start fully initialized.
         _inSets = [];
         foreach (var block in fun.BasicBlocks)
-            _inSets.Add(block.Id, block.Id == fun.Entry.Id ? 0L : ulong.MaxValue);
+            _inSets.Add(block, block == fun.Entry ? 0L : ulong.MaxValue);
     }
     
     private void CalculateInSets()
     {
-        var worklist = new Queue<BasicBlockId>();
-        worklist.Enqueue(_fun.Entry.Id);
-        while (worklist.TryDequeue(out var blockId))
+        var worklist = new Queue<MutBasicBlock>();
+        worklist.Enqueue(_fun.Entry);
+        while (worklist.TryDequeue(out var block))
         {
-            var block = _fun.BasicBlockAt(blockId);
-            var outSet = _inSets[blockId] | AssignedIn(block);
+            var outSet = _inSets[block] | AssignedIn(block);
 
             foreach (var successor in block.Terminator?.Successors ?? [])
-                Visit(successor.Id, outSet);
+                Visit(successor, outSet);
         }
 
         return;
 
-        void Visit(BasicBlockId blockId, ulong incoming)
+        void Visit(MutBasicBlock block, ulong incoming)
         {
-            var inSet = _inSets[blockId];
+            var inSet = _inSets[block];
             var newInSet = inSet & incoming;
             if (inSet != newInSet)
             {
-                _inSets[blockId] = newInSet; 
-                worklist.Enqueue(blockId);
+                _inSets[block] = newInSet; 
+                worklist.Enqueue(block);
             }
         }
     }
@@ -98,7 +97,7 @@ public sealed class DefiniteInitializationCheck
     private ulong AssignedOn(Place target)
     {
         // Assignment to a mut self assigns all fields.
-        if (target is Place.Deref { Reference: Place.Local derefLocal } && derefLocal.Id == _fun.Parameters[0].Id)
+        if (target is Place.Deref { Reference: Place.Local derefLocal } && derefLocal.Def == _fun.Parameters[0])
             return _allFields;
 
         if (target is Place.Field { Receiver: var receiver, FieldSymbol: var field } && IsSelfReference(receiver))
@@ -129,15 +128,15 @@ public sealed class DefiniteInitializationCheck
     };
 
     private bool IsSelfReference(Place place)
-        => place is Place.Local local && local.Id == _fun.Parameters[0].Id ||
-           place is Place.Deref { Reference: Place.Local derefLocal } && derefLocal.Id == _fun.Parameters[0].Id;
+        => place is Place.Local local && local.Def == _fun.Parameters[0] ||
+           place is Place.Deref { Reference: Place.Local derefLocal } && derefLocal.Def == _fun.Parameters[0];
     
     private ImmutableArray<FieldSymbol> FieldSymbols(ulong fields) 
         => [.. _fields.Where((_, i) => (fields & (1uL << i)) != 0)];
 
     private void Check(MutBasicBlock block)
     {
-        var assignedFields = _inSets[block.Id];
+        var assignedFields = _inSets[block];
         foreach (var instruction in block.Instructions)
         {
             foreach (var operand in instruction.Operands)

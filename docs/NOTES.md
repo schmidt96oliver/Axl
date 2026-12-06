@@ -4,14 +4,12 @@
 
 # Now
 
+* refactor: Rename `Printer`s to `Formatter`s
+
 * fix: Completion on lhs after `is`
   * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
   * Even if lookup options sees them, they would not pass speculative binding
 
-* refactor: Remove LocalId and BlockId
-  * MirPrinter counts itself
-  * Monomorphizer needs care `Instance(MirFun, TypeMap, LocalDef -> LocalDef, Block -> Block)`
-  * Allow steady names for blocks and locals
 
 * feat Janitor: Fold constant `switchenum` and run after ConstEval
 

@@ -1,0 +1,178 @@
+﻿using System.Collections.Immutable;
+using System.Globalization;
+using System.Text;
+using AxlCompiler.Binding;
+using AxlCompiler.Symbols;
+
+namespace AxlCompiler.Mir;
+
+public class MirFormatter
+{
+    private const string Indent = "  ";
+    private readonly Dictionary<LocalDef, int> _localIds;
+    private readonly Dictionary<MutBasicBlock, int> _blockIds;
+    private readonly MutMirFunction _function;
+    
+    private MirFormatter(MutMirFunction function)
+    {
+        _function = function;
+        
+        _localIds = Enumerable.Range(0, function.Locals.Count)
+            .ToDictionary(i => function.Locals[i], i => i);
+        _blockIds = Enumerable.Range(0, function.BasicBlocks.Count)
+            .ToDictionary(i => function.BasicBlocks[i], i => i);
+    }
+
+    public static string Format(MirProgram program) =>
+        string.Join("\n\n", program.MirFunctions
+            .OrderBy(f => f.DisplayName.StartsWith("Base"))
+            .ThenBy(f => f.DisplayName, StringComparer.InvariantCulture)
+            .Select(Format));
+
+    public static string Format(MutMirFunction function)
+        => new MirFormatter(function).FormatFunction();
+
+    private string FormatFunction()
+    {
+        var locals = _function.Locals.Where(l => l.Kind is not LocalKind.Parameter).ToImmutableArray();
+        var localPadding = locals.Select(FormatLocalName).Max(l => l.Length);
+        var localLines = locals.Select(l => $"{Indent}{FormatLocal(l, localPadding)}");
+        var parameters = _function.Locals.Where(l => l.Kind is LocalKind.Parameter).Select(FormatLocal);
+
+        return $"""
+                fun {_function.DisplayName}({string.Join(", ", parameters)})
+                {string.Join('\n', localLines)}
+
+                {string.Join("\n\n", _function.BasicBlocks.Select(FormatBlock))}
+                """;
+
+        string FormatLocal(LocalDef def, int padding = 0)
+            => $"{FormatLocalName(def).PadRight(padding)}: {FormatType(def.Type)}";
+    }
+    
+    private string FormatBlock(MutBasicBlock basicBlock)
+    {
+        var debugLabel = basicBlock.DebugLabel.Length > 0 ? $"// {basicBlock.DebugLabel}" : "";
+        return basicBlock.Instructions.Count > 0
+            ? $"""
+               {Indent}{FormatBlockName(basicBlock)}: {debugLabel}
+               {string.Join('\n', basicBlock.Instructions.Select(i => $"{Indent}{Indent}" + FormatInstruction(i)))}
+               {Indent}{Indent}{FormatTerminator(basicBlock.Terminator)}
+               """
+            : $"""
+               {Indent}{FormatBlockName(basicBlock)}: {debugLabel}
+               {Indent}{Indent}{FormatTerminator(basicBlock.Terminator)}
+               """;
+    }
+    
+    private string FormatInstruction(Instruction instruction)
+        => instruction switch
+        {
+            Instruction.Assign assign => $"{FormatPlace(assign.Target)} = {FormatOperand(assign.Value)}",
+
+            Instruction.Call call => $"{FormatPlace(call.Target)} = call {
+                call.Fun.FullInternalName}({string.Join(", ", call.Arguments.Select(FormatOperand))})",
+
+            Instruction.Variant variant =>
+                $"{FormatPlace(variant.Target)} = variant {variant.VariantSymbol.FullName}({
+                    FormatOperand(variant.Payload)
+                })",
+
+            Instruction.Operator intrinsic => $"{FormatPlace(intrinsic.Target)} = op {
+                intrinsic.Kind}({string.Join(", ", intrinsic.Arguments.Select(FormatOperand))})",
+
+            Instruction.OperatorWithOverflow op =>
+                $"{FormatPlace(op.ResultTarget)}, {FormatPlace(op.OverflowTarget)} = op {
+                    op.Kind}({FormatOperand(op.Left)}, {FormatOperand(op.Right)})",
+
+            Instruction.VmCall vmCall => $"{FormatPlace(vmCall.Target)} = vmcall {
+                vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(FormatOperand))})",
+
+            Instruction.NewClass newClass => $"{FormatPlace(newClass.Target)} = newclass {newClass.Class.FullName}",
+
+            Instruction.PanicIf panic => $"panicif {FormatOperand(panic.Condition)}, {FormatOperand(panic.Message)}",
+        };
+
+    private string FormatPlace(Place place)
+        => place switch
+        {
+            Place.Local local => FormatLocalName(local.Def),
+            Place.Field { Receiver: var receiver, FieldSymbol: var field } =>
+                $"{FormatPlace(receiver)}.{field.Name}",
+            Place.Deref { Reference: var reference } => $"(deref {FormatPlace(reference)})",
+            Place.Discard => "_",
+            Place.Error => "???",
+        };
+    
+    private string FormatOperand(Operand operand)
+        => operand switch
+        {
+            Operand.Copy { Place: var place } => $"copy {FormatPlace(place)}",
+            Operand.Ref { Place: var place } => $"ref {FormatPlace(place)}",
+            Operand.Const { Value: var constValue } => $"{FormatConstValue(constValue)}",
+            Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
+
+            Operand.Unreachable => "unreachable",
+            Operand.Error => "???",
+        };
+    
+    private string FormatTerminator(Terminator? terminator)
+        => terminator switch
+        {
+            Terminator.Branch branch =>
+                $"branch {FormatOperand(branch.Condition)} -> [true: {FormatBlockName(branch.True)}, false: {FormatBlockName(branch.False)}]",
+            Terminator.Goto @goto => $"goto {FormatBlockName(@goto.Block)}",
+            Terminator.SwitchEnum switchEnum =>
+                $"switchenum {FormatOperand(switchEnum.Operand)} -> [{ string.Join(", ", 
+                    switchEnum.JumpPairs.Select(pair => $"{pair.Item1.Name}: {FormatBlockName(pair.Item2)}")) }]",
+            Terminator.Return => "return",
+            Terminator.MissingReturn => "missing return",
+            Terminator.Unreachable => "unreachable",
+            null => "missing terminator",
+        };
+
+
+    
+    private string FormatLocalName(LocalDef local)
+        => $"_{_localIds[local]}" + (local.Name is not null ? $"[{local.Name}]" : "");
+
+    private string FormatBlockName(MutBasicBlock block)
+        => $"bb{_blockIds[block]}";
+    
+    private static string FormatType(TypeSymbol type) => type is RefTypeSymbol refType
+        ? $"ref {FormatType(refType.Inner)}"
+        : type.FullInternalName;
+
+    
+    private static string FormatConstValue(ConstValue value) => value switch
+    {
+        ConstStructValue structValue => FormatConstStruct(structValue),
+        ConstUnsafeMutBufferU8Value s => FormatConstBuffer(s),
+        ConstVariantValue variant => FormatConstVariant(variant),
+        
+        bool b => b ? "true" : "false",
+        byte b => b.ToString(),
+        double d => d.ToString(CultureInfo.InvariantCulture),
+        float f => f.ToString(CultureInfo.InvariantCulture),
+        int i => i.ToString(),
+        long l => l.ToString(),
+    };
+
+    private static string FormatConstStruct(ConstStructValue structValue)
+    {
+        if (structValue.Struct.Name is "String" &&
+            structValue.FieldValues.Values is [ConstUnsafeMutBufferU8Value utf8Buffer])
+        {
+            return '"' + Encoding.UTF8.GetString(utf8Buffer.Array).Replace("\n", "\\n").Replace("\r", "\\r") + '"';
+        }
+
+        var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {FormatConstValue(f.Value)}");
+        return $"const struct {structValue.Struct.FullName}({string.Join(", ", fields)})";
+    }
+
+    private static string FormatConstBuffer(ConstUnsafeMutBufferU8Value buffer)
+        => "[" + string.Join(", ", buffer.Array) + "]";
+
+    private static string FormatConstVariant(ConstVariantValue variant)
+        => $"{variant.Variant.FullName}({FormatConstValue(variant.Payload)})";
+}

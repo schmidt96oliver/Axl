@@ -7,7 +7,7 @@
 public sealed class Janitor
 {
     private readonly HashSet<MutBasicBlock> _reachableBlocks = [];
-    private readonly HashSet<LocalId> _usedLocals = [];
+    private readonly HashSet<LocalDef> _usedLocals = [];
 
     private Janitor()
     {
@@ -23,14 +23,14 @@ public sealed class Janitor
     private void CleanFunction(MutMirFunction mirFunction)
     {
         // Return place and parameter must not be removed
-        _usedLocals.Add(mirFunction.Return.Id);
+        _usedLocals.Add(mirFunction.Return);
         foreach (var param in mirFunction.Parameters)
-            _usedLocals.Add(param.Id);
+            _usedLocals.Add(param);
         
         VisitBlock(mirFunction.Entry);
 
         mirFunction.RemoveAllBasicBlocks(block => !_reachableBlocks.Contains(block));
-        mirFunction.RemoveAllLocals(local => !_usedLocals.Contains(local.Id));
+        mirFunction.RemoveAllLocals(local => !_usedLocals.Contains(local));
     }
 
     private void VisitBlock(MutBasicBlock block)
@@ -40,7 +40,7 @@ public sealed class Janitor
 
         foreach (var instruction in block.Instructions)
         foreach (var local in GetUsedLocals(instruction))
-            _usedLocals.Add(local.Id);
+            _usedLocals.Add(local.Def);
         
         switch (block.Terminator)
         {
@@ -67,7 +67,7 @@ public sealed class Janitor
                 else
                 {
                     foreach (var usedLocal in GetUsedLocals(branch.Condition))
-                        _usedLocals.Add(usedLocal.Id);
+                        _usedLocals.Add(usedLocal.Def);
                     
                     VisitBlock(branch.True);
                     VisitBlock(branch.False);

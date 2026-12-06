@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Diagnostics;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir.Analysis;
 using AxlCompiler.Symbols;
@@ -8,9 +9,6 @@ namespace AxlCompiler.Mir;
 
 public sealed class MutMirFunction
 {
-    private int _nextLocal = 0;
-    private int _nextBasicBlock = 0;
-
     private readonly List<LocalDef> _locals;
     private readonly List<MutBasicBlock> _basicBlocks = [];
 
@@ -47,30 +45,25 @@ public sealed class MutMirFunction
 
     public MutBasicBlock Entry => BasicBlocks[0];
 
-    /// <summary>
-    /// Amount of slots an interpreter must reserve for locals. This might be
-    /// higher than the count of <see cref="Locals"/> when locals have been removed but
-    /// not renumbered. E.g. when it has _0 and _2 (because _1 has been removed),
-    /// this return 3.
-    /// </summary>
-    public int SlotCount => _nextLocal;
-
 
     public MutMirFunction(string displayName, LocalDef @return, ImmutableArray<LocalDef> parameters)
+        : this(displayName, [@return, ..parameters])
     {
+    }
+
+    public MutMirFunction(string displayName, ImmutableArray<LocalDef> locals)
+    {
+        Debug.Assert(locals.Length > 0);
+
         DisplayName = displayName;
+        
+        Return = locals[0];
+        Debug.Assert(Return.Kind is LocalKind.Return);
 
-        Guard.MustBe(@return.Id.Value == 0, $"{nameof(@return)} must be first local.");
-        Guard.MustBe(@return.Kind is LocalKind.Return);
-        Guard.MustBe(Enumerable.Range(0, parameters.Length).All(i => parameters[i].Id.Value == i + 1),
-            $"{nameof(parameters)} must follow each other directly after {nameof(@return)}");
-        Guard.MustBe(parameters.All(p => p.Kind is LocalKind.Parameter));
+        Parameters = [.. locals.Skip(1).TakeWhile(l => l.Kind is LocalKind.Parameter)];
+        Debug.Assert(locals.Skip(1 + Parameters.Length).All(l => l.Kind is not (LocalKind.Return or LocalKind.Parameter)));
 
-        Return = @return;
-        Parameters = parameters;
-        _locals = [Return, .. Parameters];
-        _nextLocal = Parameters.Length > 0 ? Parameters[^1].Id.Value + 1 : 1;
-
+        _locals = [.. locals];
         AddBasicBlock();
     }
 
@@ -88,9 +81,7 @@ public sealed class MutMirFunction
 
     public MutBasicBlock AddBasicBlock(string debugLabel = "")
     {
-        var id = new BasicBlockId(_nextBasicBlock);
-        _nextBasicBlock++;
-        var block = new MutBasicBlock(id, this, debugLabel);
+        var block = new MutBasicBlock(this, debugLabel);
 
         CfgVersion++;
         _basicBlocks.Add(block);
@@ -101,9 +92,8 @@ public sealed class MutMirFunction
     public void AddBasicBlock(MutBasicBlock block)
     {
         Guard.MustBe(block.MirFunction == this);
-        Guard.MustBe(_basicBlocks.All(b => b.Id != block.Id));
+        Guard.MustBe(!_basicBlocks.Contains(block));
         _basicBlocks.Add(block);
-        _nextBasicBlock = _basicBlocks.Max(b => b.Id.Value) + 1;
     }
 
     public int RemoveAllBasicBlocks(Predicate<MutBasicBlock> predicate)
@@ -114,21 +104,9 @@ public sealed class MutMirFunction
         return removed;
     }
 
-    public MutBasicBlock BasicBlockAt(BasicBlockId id)
-    {
-        return _basicBlocks.First(b => b.Id == id);
-    }
-
-    public LocalDef LocalDefAt(LocalId id)
-    {
-        return _locals.First(l => l.Id == id);
-    }
-    
     public LocalDef AddLocal(TypeSymbol type, string? name, LocalKind kind, SyntaxNode? syntax = null)
     {
-        var id = new LocalId(_nextLocal);
-        _nextLocal++;
-        var local = new LocalDef(id, name, kind, type, syntax);
+        var local = new LocalDef(name, kind, type, syntax);
 
         Version++;
         _locals.Add(local);
@@ -138,21 +116,12 @@ public sealed class MutMirFunction
 
     public LocalDef AddLocal(LocalSymbol symbol)
     {
-        var id = new LocalId(_nextLocal);
-        _nextLocal++;
-        var local = LocalDef.From(id, symbol);
+        var local = LocalDef.From(symbol);
 
         Version++;
         _locals.Add(local);
 
         return local;
-    }
-
-    public void AddLocal(LocalDef local)
-    {
-        Guard.MustBe(_locals.All(l => l.Id != local.Id));
-        _locals.Add(local);
-        _nextLocal = Math.Max(local.Id.Value, _nextLocal) + 1;
     }
 
     public LocalDef AddTemp(TypeSymbol type)

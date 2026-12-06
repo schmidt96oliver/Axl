@@ -173,7 +173,7 @@ public sealed class Miri
     private Pointer PointerTo(Place place, Frame frame) =>
         place switch
         {
-            Place.Local local => new Pointer(new PointerRoot.Local(frame, local.Id)),
+            Place.Local local => new Pointer(new PointerRoot.Local(frame, local.Def)),
             Place.Field field => PointerToField(field, frame),
 
             Place.Deref { Reference: var ptr } => (Pointer)Read(ptr, frame),
@@ -250,7 +250,7 @@ public sealed class Miri
         
         if (place is Place.Local local)
         {
-            frame.Store(local.Id, value);
+            frame.Store(local.Def, value);
             return;
         }
         
@@ -266,7 +266,7 @@ public sealed class Miri
         // Fast-path for locals increases the performance tremendously.
         
         if (place is Place.Local local)
-            return frame.Read(local.Id);
+            return frame.Read(local.Def);
         
         if (place is Place.Discard)
             throw new InvalidOperationException("Cannot read from discard.");
@@ -276,9 +276,9 @@ public sealed class Miri
 
     private Frame PrepareFrame(MutMirFunction mirFun, ImmutableArray<object> arguments)
     {
-        var frame = new Frame(mirFun.SlotCount);
+        var frame = new Frame();
         for (var i = 0; i < mirFun.Parameters.Length; i++)
-            frame.Store(mirFun.Parameters[i].Id, arguments[i]);
+            frame.Store(mirFun.Parameters[i], arguments[i]);
         
         // Initialize a struct value for each struct field, because these might
         // just be assigned into. This mimics a runtime, where structs are inlined.
@@ -288,7 +288,7 @@ public sealed class Miri
                      Kind: not LocalKind.Parameter
                  }))
         {
-            frame.Store(structPlace.Id, new StructValue(structPlace.Type));
+            frame.Store(structPlace, new StructValue(structPlace.Type));
         }
 
         return frame;
@@ -312,7 +312,7 @@ public sealed class Miri
             // The jump or return counts as one instruction.
             _context.Benchmark?.AddInstruction();
             
-            var prevBlockId = block.Id;
+            var prevBlock = block;
             switch (block.Terminator)
             {
                 case Terminator.Goto @goto:
@@ -336,7 +336,7 @@ public sealed class Miri
                 }
                 
                 case Terminator.Return:
-                    return frame.Read(mirFun.Return.Id);
+                    return frame.Read(mirFun.Return);
 
                 default:
                     throw new UnreachableException($"Unknown terminator {block.Terminator?.GetType().Name ?? "null"}");
@@ -346,7 +346,7 @@ public sealed class Miri
             // on instantiation order rather than a pass. But this still protects infinite
             // cycles, provide some "linear code" freedom and is a quick check without another
             // pass on Mir.
-            if (block.Id.Value <= prevBlockId.Value)
+            if (mirFun.BasicBlocks.FindFirstIndex(block) <= mirFun.BasicBlocks.FindFirstIndex(prevBlock))
                 UseFuel();
         }
     }
@@ -460,6 +460,8 @@ public sealed class Miri
         // cast the int to long and then to object. Everything comes out as a boxed long.
         // This is a sharp C# (hah!) edge. Keep the (object) cast here, so the switch
         // always boxes the types directly.
+        
+        // ReSharper disable once RedundantCast
         OperatorKind.U8ToI32 => (object)(int)(byte)arg0,
         
         OperatorKind.AddI32Wrap => unchecked((int)arg0 + (int)arg1!),

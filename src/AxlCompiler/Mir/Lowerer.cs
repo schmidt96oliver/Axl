@@ -82,13 +82,12 @@ public class Lowerer
 
     private MutMirFunction MakeMirFun(FunDefinition fun)
     {
-        var returnPlace = new LocalDef(new LocalId(0), "ret", LocalKind.Return,
+        var returnPlace = new LocalDef("ret", LocalKind.Return,
             fun.IsReturnMut ? new RefTypeSymbol(fun.ReturnType) : fun.ReturnType);
-        var nextLocal = 1;
         var paramPlaces = ImmutableArray.CreateBuilder<LocalDef>();
         foreach (var param in fun.SelfAndParameters)
         {
-            var local = LocalDef.From(new LocalId(nextLocal++), param);
+            var local = LocalDef.From(param);
             _localDefsBySymbol[param] = local;
             paramPlaces.Add(local);
         }
@@ -106,7 +105,7 @@ public class Lowerer
     
     private MutMirFunction MakeMirFun(ConstDefinition @const)
     {
-        var returnPlace = new LocalDef(new LocalId(0), "ref", LocalKind.Return, @const.Type);
+        var returnPlace = new LocalDef("ret", LocalKind.Return, @const.Type);
         return new MutMirFunction(MirFacts.MirFunName(@const.Identity), returnPlace, []);
     }
 

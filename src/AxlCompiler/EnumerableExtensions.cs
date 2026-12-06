@@ -32,5 +32,18 @@ public static class EnumerableExtensions
 
             return -1;
         }
+        
+        public int FindFirstIndex(T item)
+        {
+            var i = 0;
+            foreach (var search in enumerable)
+            {
+                if (Equals(search, item))
+                    return i;
+                i++;
+            }
+
+            return -1;
+        }
     }
 }

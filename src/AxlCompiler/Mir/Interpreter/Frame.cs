@@ -1,21 +1,22 @@
 ﻿namespace AxlCompiler.Mir.Interpreter;
 
-public sealed class Frame(int capacity) : IDisposable
+public sealed class Frame : IDisposable
 {
-    private readonly object?[] _localValues = new object?[capacity];
+    private readonly Dictionary<LocalDef, object?> _localValues = [];
     private bool _alive = true;
 
-    public object Read(LocalId local)
+    public object Read(LocalDef local)
     {
         Guard.IsState(_alive);
-        return _localValues[local.Value] ?? throw new InvalidOperationException(
-            $"Local {local} has not been assigned before read.");
+        return _localValues.TryGetValue(local, out var value) && value is { }
+            ? value
+            : throw new InvalidOperationException($"Local {local} has not been assigned before read.");
     }
 
-    public void Store(LocalId local, object value)
+    public void Store(LocalDef local, object value)
     {
         Guard.IsState(_alive);
-        _localValues[local.Value] = value;
+        _localValues[local] = value;
     }
 
     /// <inheritdoc />
