@@ -79,15 +79,14 @@ Just like the Axolotl, Axl's animal.
 
 ## The language
 
-* What you read is what runs.
 * Know what's going on, without ceremony.
 * Values by default; shared things look shared.
 * No null, no subtyping, no hidden conversions.
 * Explicit beats generated. Generation is something you ask for.
-* Magic is marked: a ; where a body would go means the compiler writes it.
+* Magic is marked
+* The editor is part of the language.
 * Base is just Axl.
 * Fail at compile time if you can, loudly if you must. A panic ends everything.
-* The editor is part of the language.
 
 ## The project
 
@@ -96,18 +95,16 @@ Just like the Axolotl, Axl's animal.
 * Removing things is progress.
 * Simple now, fast later. Now never promises what later can't remove.
 
-## The convention
+## Conventions
 
 * A struct never writes through its own references.
   Shared and mutable is a class; everything else is a struct. Immutability is shallow.
+* A `;` where a body would go means the compiler writes it.
 
-# Unsorted design ideas and inspiration
-
-TODO: Add Zen of Axl!
+# Symbol Guide
 
 https://core-lang.dev/design.html
 
-> "Always rules" are better than "almost rules":
 > . selects
 > =   assigns
 > ==  structural equality

@@ -2,7 +2,7 @@
 
 namespace AxlCompiler.Syntax.Tree;
 
-public class IsPatternExprSyntax(ImmutableArray<SyntaxElement> children)
+public sealed class IsPatternExprSyntax(ImmutableArray<SyntaxElement> children)
     : ExprSyntax(SyntaxKind.IsPatternExpr, children)
 {
     public ExprSyntax Left => Children.FirstOfType<ExprSyntax>();

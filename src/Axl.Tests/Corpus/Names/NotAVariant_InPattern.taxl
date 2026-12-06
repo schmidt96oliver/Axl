@@ -1,0 +1,11 @@
+//@check
+
+enum Color {
+    Red; Green; Blue;
+}
+
+let c = Color.Red;
+if (c is Color) { } //~error NotAVariant
+if (c is I32) { }   //~error NotAVariant
+if (c is Base) { }  //~error NotAVariant
+if (c is c) { }     //~error NotAVariant

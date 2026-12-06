@@ -1,7 +1,7 @@
 ﻿using System.Collections.Immutable;
+using System.Diagnostics;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
-using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Mir;
 
@@ -36,17 +36,38 @@ public closed record Terminator(SyntaxNode? Syntax)
         public override ImmutableArray<Operand> Operands => [Condition];
     }
 
-    public sealed record SwitchEnum(
-        Operand Operand,
-        ImmutableArray<(VariantSymbol, MutBasicBlock)> JumpPairs,
-        SyntaxNode? Syntax = null)
-        : Terminator(Syntax)
+    public sealed record SwitchEnum : Terminator
     {
+        public SwitchEnum(Operand Operand,
+            ImmutableArray<(VariantSymbol, MutBasicBlock)> JumpPairs,
+            SyntaxNode? syntax = null) : base(syntax)
+        {
+            AssertValidJumpPairs(JumpPairs);
+            
+            this.Operand = Operand;
+            this.JumpPairs = JumpPairs;
+        }
+
+        [Conditional("DEBUG")]
+        private static void AssertValidJumpPairs(ImmutableArray<(VariantSymbol, MutBasicBlock)> jumpPairs)
+        {
+            Debug.Assert(jumpPairs.Length > 0);
+            var allVariants = jumpPairs.Select(pair => pair.Item1).ToArray();
+            var enumOwner = allVariants[0].Owner;
+            Debug.Assert(allVariants.All(v => v.Owner == enumOwner), "All variants stem from the same enum.");
+            Debug.Assert(allVariants.GroupBy(v => v).All(grp => grp.Count() == 1), "No duplicate variants");
+            Debug.Assert(enumOwner.DeclaredMembers.OfType<VariantSymbol>()
+                .ToHashSet().SetEquals(allVariants), "All variants are covered.");
+        }
+
         /// <inheritdoc />
         public override ImmutableArray<MutBasicBlock> Successors => [.. JumpPairs.Select(pair => pair.Item2)];
 
         /// <inheritdoc />
         public override ImmutableArray<Operand> Operands => [Operand];
+
+        public Operand Operand { get; }
+        public ImmutableArray<(VariantSymbol, MutBasicBlock)> JumpPairs { get; }
     }
     
     public sealed record Return(SyntaxNode? Syntax = null)

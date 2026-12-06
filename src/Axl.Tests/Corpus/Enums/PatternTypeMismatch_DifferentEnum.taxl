@@ -1,0 +1,9 @@
+//@check
+
+enum Color { Red; Green; Blue; }
+enum Shape { Circle; Rect; Line; }
+
+let c = Color.Red;
+let s = Shape.Line;
+if (c is Shape.Circle) { }  //~error PatternTypeMismatch    
+if (s is Color.Red) { }     //~error PatternTypeMismatch

@@ -1,0 +1,18 @@
+//@run
+
+// Constants need to handle values especially, so this test ensures
+// that constant enum values work.
+
+enum Color {
+    const Default: Color = Green;
+
+    Red; Green; Blue;
+
+    fun ToString(): String
+        = if (self is Red) "Red"
+          else if (self is Green) "Green"
+          else "Blue";
+}
+
+Print("{Color.Default}");
+//= Green

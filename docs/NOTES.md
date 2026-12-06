@@ -15,10 +15,6 @@
 
 * feat Janitor: Fold constant `switchenum` and run after ConstEval
 
-* test: `is` in if, while, &&, || and as variable
-* test: NotAVariant, PatternTypeMismatch
-
-
 
 # Questions / Little ones
 
