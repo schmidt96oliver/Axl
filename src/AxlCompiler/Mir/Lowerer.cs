@@ -55,6 +55,7 @@ public class Lowerer
             FunSymbol fun => lowerer.LowerFunBody(fun.Definition),
         };
 
+        MirValidator.AssertValid(lowerer._mirFun, MirStage.Lowered);
         return lowerer._mirFun;
     }
 

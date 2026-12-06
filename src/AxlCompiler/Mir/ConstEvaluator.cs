@@ -21,11 +21,16 @@ public sealed class ConstEvaluator
         _diagnosticBag = diagnosticBag;
     }
     
-    public static void EvaluateAll(MirProgram program, Compilation compilation, DiagnosticBag diagnosticBag)
+    public static bool EvaluateAll(MirProgram program, Compilation compilation, DiagnosticBag diagnosticBag)
     {
+        var diagnosticCount = diagnosticBag.DiagnosticCount;
+        
         var evaluator = new ConstEvaluator(program, compilation, diagnosticBag);
         foreach (var function in program.MirFunctions)
             evaluator.Evaluate(function);
+        MirValidator.AssertValid(program, MirStage.ConstEvaluated);
+
+        return diagnosticBag.DiagnosticCount == diagnosticCount;
     }
 
     private ConstValue? EvaluateConst(ConstSymbol symbol)

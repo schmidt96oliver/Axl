@@ -46,7 +46,9 @@ public class Monomorphizer
                 return null;
         }
 
-        return new MirProgram(entry, monomorphizer._instantiatedMirFuns);
+        var program = new MirProgram(entry, monomorphizer._instantiatedMirFuns);
+        MirValidator.AssertValid(program, MirStage.Monomorphized);
+        return program;
     }
 
     private void AddToWorklist(BodyOwner instance)

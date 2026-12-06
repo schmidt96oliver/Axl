@@ -28,6 +28,7 @@ public sealed class Janitor
         while (CleanSingleRound(program))
         {
         }
+        MirValidator.AssertValid(program, MirStage.Cleaned);
     }
 
     /// <summary>

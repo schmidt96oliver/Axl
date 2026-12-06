@@ -11,6 +11,7 @@ public sealed class DiagnosticBag
 
     public bool HasError => _diagnostics?.OfType<Diagnostic.Error>().Any() ?? false;
     public IEnumerable<Diagnostic> Diagnostics => _diagnostics ?? Enumerable.Empty<Diagnostic>();
+    public int DiagnosticCount => _diagnostics?.Count ?? 0;
 
     public DiagnosticBag() 
         : this(isDiscard: false)

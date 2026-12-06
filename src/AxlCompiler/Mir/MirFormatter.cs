@@ -13,21 +13,38 @@ public class MirFormatter
     private readonly Dictionary<MutBasicBlock, int> _blockIds;
     private readonly MutMirFunction _function;
     
-    private MirFormatter(MutMirFunction function)
+    public MirFormatter(MutMirFunction function)
     {
         _function = function;
-        
-        _localIds = Enumerable.Range(0, function.Locals.Count)
-            .ToDictionary(i => function.Locals[i], i => i);
+
+        _localIds = function.Locals.Distinct().Index().ToDictionary(pair => pair.Item, pair => pair.Index);
         
         // The entry block might not be the first block, since the
         // property is unordered, but we want it as bb0.
-        _blockIds = OrderBlocks().Index().ToDictionary(pair => pair.Item, pair => pair.Index);
+        // Distinct, because we want to format if the mir has errors (validator
+        // calls this formatter). This way, only one duplicated block gets
+        // an id, the other gets none. Otherwise, ToDictionary would throw.
+        _blockIds = OrderBlocks().Distinct().Index().ToDictionary(pair => pair.Item, pair => pair.Index);
         return;
         
         IEnumerable<MutBasicBlock> OrderBlocks()
             => [function.Entry, .. function.BasicBlocks.Except([function.Entry])];
     }
+
+    /// <summary>
+    /// The id this formatter assigned to <paramref name="local"/>
+    /// or <c>-1</c> if it is not part of the function.
+    /// </summary>
+    private int LocalId(LocalDef local)
+        => _localIds.GetValueOrDefault(local, -1);
+
+    
+    /// <summary>
+    /// The id this formatter assigned to <paramref name="block"/>
+    /// or <c>-1</c> if it is not part of the function.
+    /// </summary>
+    private int BlockId(MutBasicBlock block)
+        => _blockIds.GetValueOrDefault(block, -1);
 
     public static string Format(MirProgram program) =>
         string.Join("\n\n", program.MirFunctions
@@ -38,10 +55,10 @@ public class MirFormatter
     public static string Format(MutMirFunction function)
         => new MirFormatter(function).FormatFunction();
 
-    private string FormatFunction()
+    public string FormatFunction()
     {
         var locals = _function.Locals.Where(l => l.Kind is not LocalKind.Parameter).ToImmutableArray();
-        var localPadding = locals.Select(FormatLocalName).Max(l => l.Length);
+        var localPadding = locals.Length > 0 ? locals.Select(FormatLocalName).Max(l => l.Length) : 1;
         var localLines = locals.Select(l => $"{Indent}{FormatLocal(l, localPadding)}");
         var parameters = _function.Locals.Where(l => l.Kind is LocalKind.Parameter).Select(FormatLocal);
 
@@ -136,14 +153,21 @@ public class MirFormatter
             Terminator.Unreachable => "unreachable",
             null => "missing terminator",
         };
-
-
     
-    private string FormatLocalName(LocalDef local)
-        => $"_{_localIds[local]}" + (local.Name is not null ? $"[{local.Name}]" : "");
+    public string FormatLocalName(LocalDef local)
+    {
+        var id = LocalId(local);
+        var idName = id >= 0 ? $"_{id}" : "_??";
+        return local.Name is not null
+            ? $"{idName}[{local.Name}]"
+            : idName;
+    }
 
-    private string FormatBlockName(MutBasicBlock block)
-        => $"bb{_blockIds[block]}";
+    public string FormatBlockName(MutBasicBlock block)
+    {
+        var id = BlockId(block);
+        return id >= 0 ? $"bb{id}" : "bb??";
+    }
     
     private static string FormatType(TypeSymbol type) => type is RefTypeSymbol refType
         ? $"ref {FormatType(refType.Inner)}"

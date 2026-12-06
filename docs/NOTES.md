@@ -13,8 +13,6 @@
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 
-* ?? Move infinite instantiation check to monomorphizer
-
 # Milestones
 
 * Enums without payloads

@@ -274,7 +274,7 @@ public class Compilation
         if (entryScript.Compilation != this || !Scripts.Contains(entryScript))
             throw new ArgumentException("The given script is not part of this compilation.", nameof(entryScript));
         options ??= BuildOptions.Default;
-        
+
         // --- Complete this and referenced compilations
         var globalSideEffects = new BinderSideEffects();
 
@@ -289,16 +289,15 @@ public class Compilation
         var program = Monomorphizer.TryMonomorphize(entryScript.Fun,
             body => LoweredBodyFor(body).MirFunction,
             globalSideEffects.DiagnosticBag);
+        if (program is null)
+            return new BuildResult(null, globalSideEffects.DiagnosticBag.Drain());
 
-        if (program is not null)
-        {
-            ConstEvaluator.EvaluateAll(program, this, globalSideEffects.DiagnosticBag);
-            if (options.RunJanitor) Janitor.Clean(program);
-        }
+        if (!ConstEvaluator.EvaluateAll(program, this, globalSideEffects.DiagnosticBag))
+            return new BuildResult(null, globalSideEffects.DiagnosticBag.Drain());
 
-        // --- Conclude
-        var diagnostics = globalSideEffects.DiagnosticBag.Drain();
-        return new BuildResult(diagnostics.HasError ? null : program, diagnostics);
+        // From now on, things don't report errors anymore :)
+        if (options.RunJanitor) Janitor.Clean(program);
+        return new BuildResult(program, globalSideEffects.DiagnosticBag.Drain());
     }
 
 
