@@ -8,16 +8,11 @@
   * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
   * Even if lookup options sees them, they would not pass speculative binding
 
-
-* feat Janitor: Fold constant `switchenum` and run after ConstEval
-
 * Janitor beefup:
   * Merge block into its predecessor - when - predecessor has only this block as successor and block
     has only that succesor.
   * Remove empty blocks that only jump, copy terminator into predecessor
-  * Fold constant `branch, switchenum` and turn into `goto`
   * Merge identical return blocks (i.e. `return Unit`?)
-  * Remove assignment to discard
 
 # Questions / Little ones
 

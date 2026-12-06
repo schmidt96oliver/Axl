@@ -14,8 +14,10 @@ public sealed class MutBasicBlock(MutMirFunction mirFunction, string debugLabel 
         get;
         set
         {
+            if (field != value)
+                MirFunction.CfgVersion++;
+            
             field = value;
-            MirFunction.CfgVersion++;
         }
     }
 
@@ -34,6 +36,12 @@ public sealed class MutBasicBlock(MutMirFunction mirFunction, string debugLabel 
             return;
         
         _instructions[i] = newInstruction;
+        MirFunction.Version++;
+    }
+
+    public void RemoveAt(int i)
+    {
+        _instructions.RemoveAt(i);
         MirFunction.Version++;
     }
 }

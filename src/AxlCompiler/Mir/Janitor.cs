@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Headers;
+﻿using System.Diagnostics;
+using AxlCompiler.Binding;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir;
@@ -14,33 +15,50 @@ public sealed class Janitor
     private readonly MutMirFunction _function;
     private readonly HashSet<MutBasicBlock> _reachableBlocks = [];
     private readonly HashSet<LocalDef> _usedLocals = [];
-    private readonly HashSet<BodyOwner> _seenCalls;
+    
+    private readonly HashSet<BodyOwner> _seenCalls = [];
 
-    private Janitor(MutMirFunction function, HashSet<BodyOwner> seenCalls)
+    private Janitor(MutMirFunction function)
     {
         _function = function;
-        _seenCalls = seenCalls;
     }
 
     public static void Clean(MirProgram program)
     {
-        var hasChanges = true;
-        while (hasChanges)
+        while (CleanSingleRound(program))
         {
-            hasChanges = false;
-            HashSet<BodyOwner> seenCalls = [program.EntryOwner];
-            foreach (var function in program.MirFunctions)
-            {
-                var janitor = new Janitor(function, seenCalls);
-                if (janitor.CleanFunction())
-                    hasChanges = true;
-            }
-            
-            // Remove unused functions
-            var unusedFunctions = program.BodyOwners.Except(seenCalls).ToArray();
-            foreach (var unusedFunction in unusedFunctions)
-                program.Remove(unusedFunction);
         }
+    }
+
+    /// <summary>
+    /// Returns whether anything has changed.
+    /// </summary>
+    private static bool CleanSingleRound(MirProgram program)
+    {
+        HashSet<BodyOwner> seenCalls = [program.EntryOwner];
+        Queue<BodyOwner> worklist = [];
+        worklist.Enqueue(program.EntryOwner);
+
+        var hasChanges = false;
+        while (worklist.TryDequeue(out var fun))
+        {
+            var janitor = new Janitor(program.GetMirFunction(fun));
+            if (janitor.CleanFunction())
+                hasChanges = true;
+            
+            foreach (var unseenCall in janitor._seenCalls.Except(seenCalls))
+            {
+                worklist.Enqueue(unseenCall);
+                seenCalls.Add(unseenCall);
+            }
+        }
+
+        // Remove unused functions
+        var unusedFunctions = program.BodyOwners.Except(seenCalls).ToArray();
+        foreach (var unusedFunction in unusedFunctions)
+            program.Remove(unusedFunction);
+        
+        return hasChanges;
     }
     
     /// <summary>
@@ -69,61 +87,73 @@ public sealed class Janitor
         if (!_reachableBlocks.Add(block))
             return;
 
-        foreach (var instruction in block.Instructions)
+        for (var i = block.Instructions.Count - 1; i >= 0; i--)
         {
-            if (instruction is Instruction.Call { Fun: var fun })
-                _seenCalls.Add(fun);
-            
-            // Add constevals to seen calls as well, although at this stage,
-            // they should not be in the mir. Just for resilience :).
-            foreach (var constEval in instruction.Operands.OfType<Operand.ConstEval>())
-                _seenCalls.Add(constEval.ConstSymbol);
-            
-            foreach (var local in GetUsedLocals(instruction))
-                _usedLocals.Add(local.Def);
+            var instruction = block.Instructions[i];
+            VisitInstruction(instruction);
+            if (CanRemoveInstruction(instruction))
+                block.RemoveAt(i);
         }
+
+        block.Terminator = FoldTerminator(block.Terminator);
+        if (block.Terminator is null)
+            return;
         
-        switch (block.Terminator)
-        {
-            case Terminator.Goto @goto:
-                VisitBlock(@goto.Block);
-                break;
-            
-            case Terminator.SwitchEnum switchEnum:
-                foreach (var pair in switchEnum.JumpPairs)
-                    VisitBlock(pair.Item2);
-                break;
-
-            case Terminator.Branch branch:
-                if (branch.Condition is Operand.Const { Value: true })
-                {
-                    VisitBlock(branch.True);
-                    block.Terminator = new Terminator.Goto(branch.True, branch.Syntax);
-                }
-                else if (branch.Condition is Operand.Const { Value: false })
-                {
-                    VisitBlock(branch.False);
-                    block.Terminator = new Terminator.Goto(branch.False, branch.Syntax);
-                }
-                else
-                {
-                    foreach (var usedLocal in GetUsedLocals(branch.Condition))
-                        _usedLocals.Add(usedLocal.Def);
-                    
-                    VisitBlock(branch.True);
-                    VisitBlock(branch.False);
-                }
-
-                break;
-
-            case null:
-            case Terminator.Return:
-            case Terminator.MissingReturn:
-            case Terminator.Unreachable:
-                break;
-        }
+        foreach (var usedLocal in block.Terminator.Operands.SelectMany(GetUsedLocals))
+            _usedLocals.Add(usedLocal.Def);
+        foreach (var successor in block.Terminator.Successors)
+            VisitBlock(successor);
     }
 
+    private void VisitInstruction(Instruction instruction)
+    {
+        if (instruction is Instruction.Call { Fun: var fun })
+            _seenCalls.Add(fun);
+
+        // Const evals would mean we have to visit more functions, but
+        // these should be evaluated by now.
+        Debug.Assert(instruction.Operands.All(o => o is not Operand.ConstEval));
+
+        foreach (var local in GetUsedLocals(instruction))
+            _usedLocals.Add(local.Def);
+    }
+
+    private bool CanRemoveInstruction(Instruction instruction) => instruction switch
+    {
+        // These have no side effects if they assign to discard
+        Instruction.Assign or Instruction.NewClass or Instruction.Operator or 
+            Instruction.OperatorWithOverflow or Instruction.Variant
+            => instruction.Targets.All(t => t is Place.Discard),
+
+        // panicif never panics if false
+        Instruction.PanicIf panicIf => panicIf.Condition is Operand.Const { Value: false },
+
+        // Calls and vmcalls might have side effects
+        Instruction.Call or Instruction.VmCall => false,
+    };
+
+
+    private Terminator? FoldTerminator(Terminator? terminator) => terminator switch
+    {
+        Terminator.SwitchEnum
+            {
+                Operand: Operand.Const { Value: ConstVariantValue { Variant: var constVariant } }
+            } switchEnum
+            => new Terminator.Goto(
+                switchEnum.JumpPairs.First(pair => pair.Item1 == constVariant).Item2,
+                switchEnum.Syntax),
+
+        Terminator.Branch { Condition: Operand.Const { Value: true } } branch
+            => new Terminator.Goto(branch.True, branch.Syntax),
+        Terminator.Branch { Condition: Operand.Const { Value: false } } branch
+            => new Terminator.Goto(branch.False, branch.Syntax),
+        Terminator.Branch branch when branch.True == branch.False
+            => new Terminator.Goto(branch.True, branch.Syntax),
+
+        _ => terminator,
+    };
+    
+    
     private IEnumerable<Place.Local> GetUsedLocals(Instruction instruction)
         => [.. instruction.Targets.SelectMany(GetUsedLocals), .. instruction.Operands.SelectMany(GetUsedLocals)];
 
