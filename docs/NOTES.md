@@ -6,7 +6,19 @@
 
 * fix: Completion on lhs after `is`
   * Lookupoptions in `ResolveProbe` dont adjust to being a possible lhs
-  * Maybe make lookupoptions a flag and then combine the lhs version with normal version for probe
+  * Lookupoptions a flag; probe: combine lhs with normal
+  * General diagnostic `WrongKind`
+  * different name? SymbolKind?
+  * `Callabe = Fun | Type | Variant` Any = `...`
+
+* refactor Binder: single `BinderMembers(IEnumable<MemberDeclSyntax>)`, add `MemberDeclSyntax` use from everywhere
+
+* refactor: Remove LocalId and BlockId
+  * MirPrinter counts itself
+  * Monomorphizer needs care `Instance(MirFun, TypeMap, LocalDef -> LocalDef, Block -> Block)`
+  * Allow steady names for blocks and locals
+
+* feat Janitor: Fold constant `switchenum` and run after ConstEval
 
 * Review: `TerminateWithPattern` and `TerminateWithCondition`
 * test: `is` in if, while, &&, || and as variable
@@ -131,6 +143,15 @@ Smaller gaps
 * LSP: Rename (useful!)
 * LSP: Signature help
 * LSP: folding ranges
+
+* Janitor beefup:
+  * Maayybe DefiniteReturnCheck should not rely on Janitor and have general `Reachability`
+  * Remove unreachable blocks
+  * Merge block into its predecessor - when - predecessor has only this block as successor and block
+                                              has only that succesor.
+  * Remove empty blocks that only jump, copy terminator into predecessor
+  * Fold constant `branch, switchenum` and turn into `goto`
+  * Merge identical return blocks (i.e. `return Unit`?)
 
 # Ideas
 
