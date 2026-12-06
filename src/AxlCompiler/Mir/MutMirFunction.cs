@@ -106,6 +106,11 @@ public sealed class MutMirFunction
         return removed;
     }
 
+    public void RemoveBasicBlock(MutBasicBlock block)
+    {
+        _basicBlocks.Remove(block);
+    }
+
     public LocalDef AddLocal(TypeSymbol type, string? name, LocalKind kind, SyntaxNode? syntax = null)
     {
         var local = new LocalDef(name, kind, type, syntax);

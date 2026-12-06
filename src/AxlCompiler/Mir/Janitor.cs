@@ -73,6 +73,8 @@ public sealed class Janitor
         foreach (var param in _function.Parameters)
             _usedLocals.Add(param);
         
+        CalculatePredecessors();
+        
         // The entry block must follow trampolines, because it might one itself.
         _function.Entry = FollowTrampolines(_function.Entry);
         
@@ -82,14 +84,74 @@ public sealed class Janitor
         _function.RemoveAllBasicBlocks(block => !_reachableBlocks.Contains(block));
         _function.RemoveAllLocals(local => !_usedLocals.Contains(local));
 
+        // Block merging must happen after everything else, because other passes
+        // might change the predecessor list and they provide good ground for merging.
+        MergeBlocks();
+        
         return _function.Version != previousVersion;
     }
 
+    private Dictionary<MutBasicBlock, HashSet<MutBasicBlock>> CalculatePredecessors()
+    {
+        var predecessors = _function.BasicBlocks.ToDictionary(b => b, _ => new HashSet<MutBasicBlock>());
+        
+        foreach (var block in _function.BasicBlocks)
+        foreach (var successor in block.Terminator?.Successors ?? [])
+            predecessors[successor].Add(block);
+
+        return predecessors;
+    }
+
+    private void MergeBlocks()
+    {
+        var predecessors = CalculatePredecessors();
+        var worklist = new Queue<MutBasicBlock>();
+        var seen = new HashSet<MutBasicBlock>();
+        
+        worklist.Enqueue(_function.Entry);
+        while (worklist.TryDequeue(out var block))
+        {
+            if (block.Terminator is Terminator.Goto { Block: var next } && predecessors[next].Count == 1)
+            {
+                // We are it's predecessor
+                Debug.Assert(predecessors[next].First() == block);
+
+                // Drop its instructions and terminator here
+                foreach (var instruction in next.Instructions)
+                    block.Add(instruction);
+                block.Terminator = next.Terminator;
+
+                // The next block is stale now
+                _function.RemoveBasicBlock(next);
+                predecessors.Remove(next);
+
+                // All block that had the merged block as its predecessor, now
+                // have _us_ as its predecessor.
+                foreach (var (_, otherPredecessors) in predecessors)
+                {
+                    if (otherPredecessors.Remove(next))
+                        otherPredecessors.Add(block);
+                }
+                
+                // This block could be merged again
+                worklist.Enqueue(block);
+            }
+            else
+            {
+                foreach (var successor in block.Terminator?.Successors ?? [])
+                {
+                    if (seen.Add(successor)) worklist.Enqueue(successor);
+                }
+            }
+        }
+    }
+    
     private void VisitBlock(MutBasicBlock block)
     {
         if (!_reachableBlocks.Add(block))
             return;
 
+        // Visit instructions
         for (var i = block.Instructions.Count - 1; i >= 0; i--)
         {
             var instruction = block.Instructions[i];
@@ -98,12 +160,13 @@ public sealed class Janitor
                 block.RemoveAt(i);
         }
 
+        // Fold the terminator and visit
         block.Terminator = FoldTerminator(block.Terminator);
         if (block.Terminator is null)
             return;
 
         block.Terminator = block.Terminator.ReplaceSuccessors(FollowTrampolines);
-        
+
         foreach (var usedLocal in block.Terminator.Operands.SelectMany(GetUsedLocals))
             _usedLocals.Add(usedLocal.Def);
         foreach (var successor in block.Terminator.Successors)
