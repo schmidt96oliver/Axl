@@ -1,6 +1,4 @@
-﻿using AxlCompiler.Symbols;
-
-namespace AxlCompiler.Mir;
+﻿namespace AxlCompiler.Mir;
 
 public union Intrinsic(SpecialIntrinsic, OperatorKind, OperatorWithOverflowKind, VmCallKind);
 

@@ -1,0 +1,50 @@
+//@run
+
+// Jumping code recurses through nested conditions: `!` flips the targets of
+// everything below it, `&&`/`||` must still short-circuit and keep evaluation
+// order. T and F print their argument, so the output shows what was evaluated.
+
+enum Test { Item1; Item2; }
+
+let t1 = Test.Item1;
+let t2 = Test.Item2;
+
+fun T(s: String): Bool { Print(s); return true; }
+fun F(s: String): Bool { Print(s); return false; }
+
+// --- `!` over && and ||
+if (!(t1 is Test.Item2 && t2 is Test.Item2)) PrintLine("Yes");
+else                                         PrintLine("Nope");
+//= Yes
+
+if (!(t1 is Test.Item2 || t2 is Test.Item1)) PrintLine("Yes");
+else                                         PrintLine("Nope");
+//= Yes
+
+// --- && binds tighter than ||
+if (t1 is Test.Item2 && t2 is Test.Item2 || t1 is Test.Item1) PrintLine("Yes");
+else                                                          PrintLine("Nope");
+//= Yes
+
+// --- Short-circuit below `!`
+if (!(F("a") && T("b")) || T("c")) PrintLine(" Yes");
+else                               PrintLine(" Nope");
+//= a Yes
+
+if (!(T("a") || T("b")) && T("c")) PrintLine(" Nope");
+else                               PrintLine(" Yes");
+//= a Yes
+
+// --- Consts mixed with other conditions
+if (false || !true || t1 is Test.Item1 && true) PrintLine("Yes");
+else                                            PrintLine("Nope");
+//= Yes
+
+// --- As values
+let v = !(t1 is Test.Item1) || t2 is Test.Item2 && !false;
+PrintLine("{v}");
+//= true
+
+let w = F("a") && T("b");
+PrintLine(" {w}");
+//= a false

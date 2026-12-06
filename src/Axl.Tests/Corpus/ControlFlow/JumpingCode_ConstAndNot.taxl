@@ -1,0 +1,55 @@
+//@run
+
+// True, False and !XX are modeled as jumping code during lowering. This excercises the different paths
+// for those.
+
+// --- True/False 
+Assert(true);
+
+if (true)   PrintLine("Yes");
+else        PrintLine("Nope");
+//= Yes
+
+if (false)  PrintLine("Nope");
+else        PrintLine("Yes");
+//= Yes
+
+while (true) { PrintLine("Yes"); break; }
+//= Yes
+
+while(false) { PrintLine("Nope"); }
+// nothing
+
+// --- Boolean not
+let t = true;
+Assert(t);
+Assert(!!t);
+
+if (!t) PrintLine("Nope");
+else    PrintLine("Yes");
+//= Yes
+
+if (!!t) PrintLine("Yes");
+else     PrintLine("Nope");
+//= Yes
+
+let f = false;
+Assert(!f);
+if (!f) PrintLine("Yes");
+else    PrintLine("Nope");
+//= Yes
+
+if (!!f) PrintLine("Nope");
+else    PrintLine("Yes");
+//= Yes
+
+while (t) { PrintLine("Yes"); break; }
+//= Yes
+while (!t) { PrintLine("Nope"); break; }
+while (!!t) { PrintLine("Yes"); break; }
+//= Yes
+
+while(f) { PrintLine("Nope"); }
+while(!f) { PrintLine("Yes"); break; }
+//= Yes
+while(!!f) { PrintLine("Nope"); }

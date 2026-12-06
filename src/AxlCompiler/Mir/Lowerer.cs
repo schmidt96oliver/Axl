@@ -170,7 +170,8 @@ public class Lowerer
 
     private Operand LowerOperand(BoundValue value) => value switch
     {
-        BoundIsPattern isPattern => LowerIsPatternOperand(isPattern, MakeTempPlace(Bool)),
+        BoundIsPattern or BoundLogicAnd or BoundLogicOr 
+            => LowerConditionOperand(value, MakeTempPlace(Bool)),
         
         BoundBlock boundBlock => LowerBlock(boundBlock),
 
@@ -182,8 +183,6 @@ public class Lowerer
 
         BoundIf boundIfExpr => LowerIf(boundIfExpr, MakeTempPlace(boundIfExpr.Type)),
 
-        BoundLogicAnd boundLogicAnd => LowerLogicOperator(boundLogicAnd, MakeTempPlace(boundLogicAnd.Type)),
-        BoundLogicOr boundLogicOr => LowerLogicOperator(boundLogicOr, MakeTempPlace(boundLogicOr.Type)),
         BoundAssign boundAssign => LowerAssign(boundAssign),
         BoundCompoundAssign boundCompoundAssign => LowerCompoundAssign(boundCompoundAssign),
 
@@ -206,16 +205,16 @@ public class Lowerer
         {
             case BoundIf ifExpr:
                 return LowerIf(ifExpr, target);
-            case BoundLogicAnd logicAnd:
-                return LowerLogicOperator(logicAnd, target);
-            case BoundLogicOr logicOr:
-                return LowerLogicOperator(logicOr, target);
+            
+            case BoundLogicAnd:
+            case BoundLogicOr:
+            case BoundIsPattern:
+                return LowerConditionOperand(value, target);
+                
             case BoundCall call:
                 return LowerCallOperand(call, target);
             case BoundVariant variant:
                 return LowerVariant(variant, target);
-            case BoundIsPattern isPattern:
-                return LowerIsPatternOperand(isPattern, target);
         }
 
         // All others need to lower to a temp and explicitly assigned to the target.
@@ -227,16 +226,69 @@ public class Lowerer
     }
     
     
-    #region Conditions / Patterns
+    #region Jumping Code
 
-    private Void BranchOn(BoundValue condition, MutBasicBlock onTrue, MutBasicBlock onFalse, SyntaxNode? syntax = null)
+    private Operand LowerConditionOperand(BoundValue condition, Place target)
     {
-        if (condition is BoundIsPattern isPattern)
-            return BranchOn(isPattern, onTrue, onFalse);
+        var setTrue = _mirFun.AddBasicBlock();
+        var setFalse = _mirFun.AddBasicBlock();
+        var join = _mirFun.AddBasicBlock();
+        BranchOn(condition, setTrue, setFalse);
 
-        return Terminate(new Terminator.Branch(LowerOperand(condition), onTrue, onFalse, syntax));
+        Enter(setTrue);
+        Emit(new Instruction.Assign(target, new Operand.Const(true, Bool)));
+        Terminate(new Terminator.Goto(join));
+
+        Enter(setFalse);
+        Emit(new Instruction.Assign(target, new Operand.Const(false, Bool)));
+        Terminate(new Terminator.Goto(join));
+
+        Enter(join);
+        return new Operand.Copy(target);
     }
+    
+    private Void BranchOn(BoundValue condition, MutBasicBlock onTrue, MutBasicBlock onFalse, SyntaxNode? syntax = null)
+        => condition switch
+        {
+            BoundLogicAnd logicAnd => BranchOn(logicAnd, onTrue, onFalse),
+            BoundLogicOr logicOr => BranchOn(logicOr, onTrue, onFalse),
+            BoundIsPattern isPattern => BranchOn(isPattern, onTrue, onFalse),
+            
+            // Consts jump directly
+            BoundConstLiteral { Value: true } => Terminate(new Terminator.Goto(onTrue, syntax)),
+            BoundConstLiteral { Value: false } => Terminate(new Terminator.Goto(onFalse, syntax)),
+            
+            // `!a` flips the target blocks
+            BoundCall { Fun.Definition.Body: Intrinsic and OperatorKind.NotBool } call
+                    => BranchOn(call.Receiver!.Value, onTrue: onFalse, onFalse: onTrue, syntax),
 
+            _ => Terminate(new Terminator.Branch(LowerOperand(condition), onTrue, onFalse, syntax))
+        };
+
+    private Void BranchOn(BoundLogicAnd logicAnd, MutBasicBlock onTrue, MutBasicBlock onFalse)
+    {
+        // false && r => onFalse
+        // true && r => branches on r
+        
+        var leftTrue = _mirFun.AddBasicBlock();
+        BranchOn(logicAnd.Left, onTrue: leftTrue, onFalse: onFalse, logicAnd.Syntax);
+        
+        Enter(leftTrue);
+        return BranchOn(logicAnd.Right, onTrue: onTrue, onFalse: onFalse, logicAnd.Syntax);
+    }
+    
+    private Void BranchOn(BoundLogicOr logicOr, MutBasicBlock onTrue, MutBasicBlock onFalse)
+    {
+        // true || r => onTrue
+        // false || r => branches on r
+        
+        var leftFalse = _mirFun.AddBasicBlock();
+        BranchOn(logicOr.Left, onTrue: onTrue, onFalse: leftFalse, logicOr.Syntax);
+        
+        Enter(leftFalse);
+        return BranchOn(logicOr.Right, onTrue: onTrue, onFalse: onFalse, logicOr.Syntax);
+    }
+    
     private Void BranchOn(BoundIsPattern isPattern, MutBasicBlock onMatch, MutBasicBlock onFail)
     {
         var input = MakeTempPlace(isPattern.Input.Type);
@@ -457,37 +509,6 @@ public class Lowerer
         return new Operand.Copy(target);
     }
 
-    private Operand LowerLogicOperator(BoundValue logic, Place target)
-    {
-        var (boundLeft, boundRight) = logic switch
-        {
-            BoundLogicAnd a => (a.Left, a.Right),
-            BoundLogicOr o => (o.Left, o.Right),
-            _ => throw new ArgumentException($"{nameof(logic)} is not a logic operator.", nameof(logic)),
-        };
-
-        var assignLeftBlock = _mirFun.AddBasicBlock();
-        var assignRightBlock = _mirFun.AddBasicBlock();
-        var joinBlock = _mirFun.AddBasicBlock();
-
-        BranchOn(boundLeft,
-            onTrue: logic is BoundLogicAnd ? assignRightBlock : assignLeftBlock,
-            onFalse: logic is BoundLogicAnd ? assignLeftBlock : assignRightBlock,
-            logic.Syntax);
-
-        Enter(assignLeftBlock);
-        Emit(new Instruction.Assign(target,
-            new Operand.Const(logic is not BoundLogicAnd, Bool)));
-        Terminate(new Terminator.Goto(joinBlock));
-
-        Enter(assignRightBlock);
-        LowerInto(boundRight, target);
-        Terminate(new Terminator.Goto(joinBlock));
-
-        Enter(joinBlock);
-        return new Operand.Copy(target);
-    }
-
     private Operand LowerBreak()
     {
         Debug.Assert(_loopLabels.Count > 0);
@@ -521,25 +542,6 @@ public class Lowerer
         return new Operand.Unreachable(Never);
     }
 
-    private Operand LowerIsPatternOperand(BoundIsPattern isPattern, Place target)
-    {
-        var match = _mirFun.AddBasicBlock("pattern match");
-        var fail = _mirFun.AddBasicBlock("pattern fail");
-        var join = _mirFun.AddBasicBlock("pattern join");
-        BranchOn(isPattern, match, fail);
-        
-        Enter(match);
-        Emit(new Instruction.Assign(target, new Operand.Const(true, Bool)));
-        Terminate(new Terminator.Goto(join));
-        
-        Enter(fail);
-        Emit(new Instruction.Assign(target, new Operand.Const(false, Bool)));
-        Terminate(new Terminator.Goto(join));
-        
-        Enter(join);
-        return new Operand.Copy(target);
-    }
-    
     #endregion
 
     #region Intrinsics, Call, Type/Variant Init

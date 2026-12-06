@@ -1,0 +1,25 @@
+//@run
+
+// Patterns are modeled as jumping code during lowering. This excercises the different paths
+// for patterns only.
+
+enum Test { Item1; Item2; }
+
+let t1 = Test.Item1;
+let t2 = Test.Item2;
+
+// --- As value
+Assert(t1 is Test.Item1);
+
+// --- Plain if
+if (t1 is Test.Item1) PrintLine("Yes");
+else PrintLine("Nope");
+//= Yes
+
+// --- While
+while (t1 is Test.Item1)
+{
+    PrintLine("Yes");
+    break;
+}
+//= Yes

@@ -29,8 +29,8 @@
   * exhaustive switch, switch mir terminator
   * `.Variant` target-typed shorthand
   * Use for `IoError` and `Never`
-  * Struct layout check
 * Enums with single anonymous payload `Thing(String)`
+  * Struct layout check
   * `x is Variant v` with v narrowed to type
   * Generics
   * Use for `Maybe[T], Result[T, Error]`
