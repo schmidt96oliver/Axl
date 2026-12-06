@@ -25,8 +25,7 @@
 # Milestones
 
 * Enums without payloads
-  * `x is Variant` check
-  * exhaustive switch, switch mir terminator
+  * exhaustive switch
   * `.Variant` target-typed shorthand
   * Use for `IoError` and `Never`
 * Enums with single anonymous payload `Thing(String)`
@@ -142,6 +141,7 @@ Smaller gaps
   * Remove empty blocks that only jump, copy terminator into predecessor
   * Fold constant `branch, switchenum` and turn into `goto`
   * Merge identical return blocks (i.e. `return Unit`?)
+  * Remove assignment to discard
 
 # Ideas
 

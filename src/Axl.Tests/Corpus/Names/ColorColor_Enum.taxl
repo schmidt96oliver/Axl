@@ -1,0 +1,15 @@
+//@run
+//=
+
+enum Color { Red; Green; Blue; }
+
+struct Test 
+{
+    Color: Color;
+    init;
+
+    fun IsRed(): Bool
+        = Color is Color.Red;
+}
+
+Assert(Test(Color.Red).IsRed());

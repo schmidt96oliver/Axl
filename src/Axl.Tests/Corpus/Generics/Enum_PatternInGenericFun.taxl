@@ -1,0 +1,13 @@
+//@run
+//=
+
+// This enum is a little worthless, its just here to write a generic enum and
+// test that the monorphizers handles the switchenum correctly.
+
+enum Maybe[T] { None; Some; }
+
+fun IsNone[T](m: Maybe[T]): Bool 
+    = m is Maybe[T].None;
+
+Assert(IsNone(Maybe[I32].None));
+Assert(!IsNone(Maybe[I32].Some));

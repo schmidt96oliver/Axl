@@ -5,6 +5,7 @@
 
 enum Color {
     const Default: Color = Green;
+    const IsDefaultGreen: Bool = Default is Color.Green;
 
     Red; Green; Blue;
 
@@ -16,3 +17,5 @@ enum Color {
 
 Print("{Color.Default}");
 //= Green
+
+Assert(Color.IsDefaultGreen);

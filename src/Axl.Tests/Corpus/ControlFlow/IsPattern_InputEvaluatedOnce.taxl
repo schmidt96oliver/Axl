@@ -1,0 +1,8 @@
+//@run
+
+enum Test { Bla; }
+
+fun Next(): Test { Print("x"); return Test.Bla; }
+
+if (Next() is Test.Bla) { }
+//= x

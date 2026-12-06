@@ -7,6 +7,16 @@ public partial class ParserTests
     public sealed class Precedence
     {
         [Fact]
+        public void IsPattern_1()
+            => InlineSnapshot.Validate(SExpr("a == b is c;"), "(a == (b is (c)))");
+        [Fact]
+        public void IsPattern_2()
+            => InlineSnapshot.Validate(SExpr("a..b is c;"), "((a .. b) is (c))");
+        [Fact]
+        public void IsPattern_3()
+            => InlineSnapshot.Validate(SExpr("a+b*c is d;"), "((a + (b * c)) is (d))");
+        
+        [Fact]
         public void DivMod_1()
             => InlineSnapshot.Validate(SExpr("a div b * b + a mod b == a;"), "((((a div b) * b) + (a mod b)) == a)");
         [Fact]
