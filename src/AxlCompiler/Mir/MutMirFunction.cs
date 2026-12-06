@@ -89,13 +89,6 @@ public sealed class MutMirFunction
         return block;
     }
 
-    public void AddBasicBlock(MutBasicBlock block)
-    {
-        Guard.MustBe(block.MirFunction == this);
-        Guard.MustBe(!_basicBlocks.Contains(block));
-        _basicBlocks.Add(block);
-    }
-
     public int RemoveAllBasicBlocks(Predicate<MutBasicBlock> predicate)
     {
         var removed = _basicBlocks.RemoveAll(predicate);

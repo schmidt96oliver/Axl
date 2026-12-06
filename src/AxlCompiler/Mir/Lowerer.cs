@@ -55,7 +55,6 @@ public class Lowerer
             FunSymbol fun => lowerer.LowerFunBody(fun.Definition),
         };
 
-        Janitor.Clean(lowerer._mirFun);
         return lowerer._mirFun;
     }
 

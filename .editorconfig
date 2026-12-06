@@ -26,3 +26,6 @@ dotnet_diagnostic.CS1591.severity = none
 
 # CS8524: The switch expression does not handle some values of its input type (it is not exhaustive) involving an unnamed enum value.
 dotnet_diagnostic.CS8524.severity = silent
+
+# CS8655: The switch expression does not handle some null inputs.
+dotnet_diagnostic.CS8655.severity = error

@@ -11,6 +11,15 @@
 
 * feat Janitor: Fold constant `switchenum` and run after ConstEval
 
+* Janitor beefup:
+  * Remove unused functions
+  * Remove unreachable blocks
+  * Merge block into its predecessor - when - predecessor has only this block as successor and block
+    has only that succesor.
+  * Remove empty blocks that only jump, copy terminator into predecessor
+  * Fold constant `branch, switchenum` and turn into `goto`
+  * Merge identical return blocks (i.e. `return Unit`?)
+  * Remove assignment to discard
 
 # Questions / Little ones
 
@@ -127,17 +136,6 @@ Smaller gaps
 * LSP: folding ranges
 
 * ?? Enums: Offer intrinsic `@_Intrinsic fun _RawValue(): I32`
-
-
-* Janitor beefup:
-  * Maayybe DefiniteReturnCheck should not rely on Janitor and have general `Reachability`
-  * Remove unreachable blocks
-  * Merge block into its predecessor - when - predecessor has only this block as successor and block
-                                              has only that succesor.
-  * Remove empty blocks that only jump, copy terminator into predecessor
-  * Fold constant `branch, switchenum` and turn into `goto`
-  * Merge identical return blocks (i.e. `return Unit`?)
-  * Remove assignment to discard
 
 # Ideas
 

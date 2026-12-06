@@ -259,7 +259,9 @@ public class Monomorphizer
                 ],
                 originalSwitchEnum.Syntax),
 
-            Terminator.Return or Terminator.Unreachable => original,
-            Terminator.MissingReturn => throw new UnreachableException("Errors cannot be monomorphized."),
+            // Note: missing return might still be in, because definite return only
+            //       rejects _reachable_ missing returns. Janitor might run thereafter.
+            //       So be resilient here.
+            Terminator.Return or Terminator.Unreachable or Terminator.MissingReturn => original,
         };
 }

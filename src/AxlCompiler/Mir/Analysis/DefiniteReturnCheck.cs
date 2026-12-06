@@ -1,32 +1,77 @@
-﻿using AxlCompiler.Diagnostics;
+﻿using AxlCompiler.Binding;
+using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir.Analysis;
 
-public static class DefiniteReturnCheck
+public class DefiniteReturnCheck
 {
-    /// <summary>
-    /// Expects that <see cref="Janitor"/> has cleaned up <paramref name="mirFunction"/> before use.
-    /// </summary>
+    private readonly Dictionary<MutBasicBlock, bool> _reachable;
+
+    private DefiniteReturnCheck(MutMirFunction function)
+    {
+        _reachable = function.BasicBlocks.ToDictionary(b => b, _ => false);
+        Visit(function.Entry);
+    }
+
     public static void Check(SourceFunDefinition funDefinition, MutMirFunction mirFunction, DiagnosticBag diagnosticBag)
     {
         // Suppress missing return if return type is an error.
         if (mirFunction.Return.Type is ErrorTypeSymbol)
             return;
 
-        // Note: Cleanup after lowering removes unreachable blocks.
+        if (!new DefiniteReturnCheck(mirFunction).IsMissingReturnReachable())
+            return;
 
-        var missingReturnReachable = mirFunction.BasicBlocks.Any(b => b.Terminator is Terminator.MissingReturn);
-
-        if (missingReturnReachable)
+        if (funDefinition.DeclarationSyntax is null)
         {
-            if (funDefinition.DeclarationSyntax is null)
-            {
-                throw new ArgumentException("The given function is synthetic and not all code paths return a value.",
-                    nameof(mirFunction));
-            }
-
-            diagnosticBag.ReportError(new Diagnostic.MissingReturn(funDefinition));
+            throw new ArgumentException("The given function is synthetic and not all code paths return a value.",
+                nameof(mirFunction));
         }
+
+        diagnosticBag.ReportError(new Diagnostic.MissingReturn(funDefinition));
+    }
+
+    private bool IsMissingReturnReachable()
+        => _reachable.Any(kvp => kvp.Value && kvp.Key.Terminator is Terminator.MissingReturn);
+    
+    private Void Visit(MutBasicBlock block)
+    {
+        // If the block is already reachable, dont visit again.
+        if (_reachable[block])
+            return new Void();
+        _reachable[block] = true;
+
+        return block.Terminator switch
+        {
+            Terminator.Goto @goto => Visit(@goto.Block),
+            Terminator.Branch branch => VisitBranch(branch),
+            Terminator.SwitchEnum switchEnum => VisitSwitchEnum(switchEnum),
+            
+            Terminator.Unreachable or Terminator.Return or Terminator.MissingReturn or null
+                => new Void(),
+        };
+    }
+
+    private Void VisitBranch(Terminator.Branch branch)
+    {
+        if (branch.Condition is Operand.Const { Value: true })
+            return Visit(branch.True);
+        if (branch.Condition is Operand.Const { Value: false })
+            return Visit(branch.False);
+
+        Visit(branch.True);
+        Visit(branch.False);
+        return new Void();
+    }
+
+    private Void VisitSwitchEnum(Terminator.SwitchEnum switchEnum)
+    {
+        if (switchEnum.Operand is Operand.Const { Value: ConstVariantValue { Variant: var variant } })
+            return Visit(switchEnum.JumpPairs.First(pair => pair.Item1 == variant).Item2);
+
+        foreach (var pair in switchEnum.JumpPairs)
+            Visit(pair.Item2);
+        return new Void();
     }
 }
