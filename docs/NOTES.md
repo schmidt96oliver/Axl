@@ -8,11 +8,6 @@
   * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
   * Even if lookup options sees them, they would not pass speculative binding
 
-* Janitor beefup:
-  * Merge block into its predecessor - when - predecessor has only this block as successor and block
-    has only that succesor.
-  * Remove empty blocks that only jump, copy terminator into predecessor
-  * Merge identical return blocks (i.e. `return Unit`?)
 
 # Questions / Little ones
 

@@ -73,8 +73,6 @@ public sealed class Janitor
         foreach (var param in _function.Parameters)
             _usedLocals.Add(param);
         
-        CalculatePredecessors();
-        
         // The entry block must follow trampolines, because it might one itself.
         _function.Entry = FollowTrampolines(_function.Entry);
         
@@ -91,13 +89,18 @@ public sealed class Janitor
         return _function.Version != previousVersion;
     }
 
-    private Dictionary<MutBasicBlock, HashSet<MutBasicBlock>> CalculatePredecessors()
+    /// <summary>
+    /// Returns all predecessors. <c>null</c> as a predecessor means, that
+    /// the block is an entry.
+    /// </summary>
+    private Dictionary<MutBasicBlock, HashSet<MutBasicBlock?>> CalculatePredecessors()
     {
-        var predecessors = _function.BasicBlocks.ToDictionary(b => b, _ => new HashSet<MutBasicBlock>());
-        
+        var predecessors = _function.BasicBlocks.ToDictionary(b => b, _ => new HashSet<MutBasicBlock?>());
         foreach (var block in _function.BasicBlocks)
         foreach (var successor in block.Terminator?.Successors ?? [])
             predecessors[successor].Add(block);
+
+        predecessors[_function.Entry].Add(null);
 
         return predecessors;
     }
@@ -113,6 +116,14 @@ public sealed class Janitor
         {
             if (block.Terminator is Terminator.Goto { Block: var next } && predecessors[next].Count == 1)
             {
+                if (next == block)
+                {
+                    // The block has the form
+                    //  bb0: ... goto bb0
+                    // So we don't do anything here.
+                    continue;
+                }
+                
                 // We are it's predecessor
                 Debug.Assert(predecessors[next].First() == block);
 
@@ -226,15 +237,17 @@ public sealed class Janitor
         // A trampoline is a block that just jumps. It is of the form
         //  bb0:
         //    goto bb1
+
+        var seen = new HashSet<MutBasicBlock>();
         
         var current = start;
         while (true)
         {
             if (current.Instructions.Count == 0 && current.Terminator is Terminator.Goto @goto)
             {
-                // If we ever see start again, stop one short of it.
+                // If we happen upon a cycle, stop one short of it.
                 // This happens for while (true) { } for example.
-                if (@goto.Block == start)
+                if (!seen.Add(current))
                     return current;
                 current = @goto.Block;
             }

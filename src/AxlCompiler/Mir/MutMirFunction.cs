@@ -108,7 +108,8 @@ public sealed class MutMirFunction
 
     public void RemoveBasicBlock(MutBasicBlock block)
     {
-        _basicBlocks.Remove(block);
+        if (_basicBlocks.Remove(block))
+            CfgVersion++;
     }
 
     public LocalDef AddLocal(TypeSymbol type, string? name, LocalKind kind, SyntaxNode? syntax = null)

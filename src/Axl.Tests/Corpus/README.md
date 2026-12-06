@@ -1,7 +1,7 @@
 
 **Folder names** The feature likely at fault, when the test fails
 **Names**
-* @check, @build: `<DiagnosticID>[_<Case>]`
+* @check, @build: `<DiagnosticID>[_<Case>]`, except when they have no expected diagnostics
 * @run:           `<Construct>_<Behaviour>`
 
 **Conventions**

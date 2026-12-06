@@ -19,8 +19,14 @@ public class MirFormatter
         
         _localIds = Enumerable.Range(0, function.Locals.Count)
             .ToDictionary(i => function.Locals[i], i => i);
-        _blockIds = Enumerable.Range(0, function.BasicBlocks.Count)
-            .ToDictionary(i => function.BasicBlocks[i], i => i);
+        
+        // The entry block might not be the first block, since the
+        // property is unordered, but we want it as bb0.
+        _blockIds = OrderBlocks().Index().ToDictionary(pair => pair.Item, pair => pair.Index);
+        return;
+        
+        IEnumerable<MutBasicBlock> OrderBlocks()
+            => [function.Entry, .. function.BasicBlocks.Except([function.Entry])];
     }
 
     public static string Format(MirProgram program) =>

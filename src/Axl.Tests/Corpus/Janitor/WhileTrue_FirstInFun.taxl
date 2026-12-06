@@ -1,0 +1,33 @@
+//@build
+
+// Fixed:
+// Without the janitor, Spin becomes
+//   bb0: 
+//     goto bb1
+
+//   bb1:
+//     goto bb2
+
+//   bb2:
+//     goto bb1
+
+//   bb3:
+//     _0[ret] = const struct Base.Unit()
+//     return
+
+// It contains a cycle (bb0 -> bb1 -> bb2 -> bb1) which does not name
+// bb0 and crashed trampoline following in the janitor before.
+// Additionally, after trampoline following and merging, what's left is
+//   bb0:
+//     goto bb0
+// Which tried to merge itself into itself and deleted itself while doing
+// so. The world got destroyed ... and it crashed :D.
+
+// It crashed during build, because that is when the janitor runs. No 
+// run test, because it runs forever.
+
+Spin();
+
+fun Spin() {
+    while (true) { }
+}
