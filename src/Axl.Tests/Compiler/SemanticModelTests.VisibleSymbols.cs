@@ -118,7 +118,7 @@ public sealed partial class SemanticModelTests
                 Require (fun Base.Require(condition: Base.Bool))
                 Assert (fun Base.Assert(condition: Base.Bool))
                 Unreachable (fun Base.Unreachable())
-                Never (struct Base.Never)
+                Never (enum Base.Never)
                 Unit (struct Base.Unit)
                 Bool (struct Base.Bool)
                 U8 (struct Base.U8)

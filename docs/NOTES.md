@@ -27,7 +27,7 @@
 * Enums without payloads
   * exhaustive switch
   * `.Variant` target-typed shorthand
-  * Use for `IoError` and `Never`
+  * Use for `IoError`
 * Enums with single anonymous payload `Thing(String)`
   * Struct layout check
   * `x is Variant v` with v narrowed to type

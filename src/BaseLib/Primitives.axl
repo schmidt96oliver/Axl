@@ -1,7 +1,6 @@
 namespace Base;
 
-//! Memory layout is handled by the compiler !
-struct Never;   //TODO: Implement as empty enum
+enum Never {}
 
 struct Unit
 {
