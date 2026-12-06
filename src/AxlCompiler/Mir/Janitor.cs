@@ -73,6 +73,9 @@ public sealed class Janitor
         foreach (var param in _function.Parameters)
             _usedLocals.Add(param);
         
+        // The entry block must follow trampolines, because it might one itself.
+        _function.Entry = FollowTrampolines(_function.Entry);
+        
         VisitBlock(_function.Entry);
 
         // Remove blocks and locals which have not been seen
@@ -98,6 +101,8 @@ public sealed class Janitor
         block.Terminator = FoldTerminator(block.Terminator);
         if (block.Terminator is null)
             return;
+
+        block.Terminator = block.Terminator.ReplaceSuccessors(FollowTrampolines);
         
         foreach (var usedLocal in block.Terminator.Operands.SelectMany(GetUsedLocals))
             _usedLocals.Add(usedLocal.Def);
@@ -152,6 +157,28 @@ public sealed class Janitor
 
         _ => terminator,
     };
+
+    private MutBasicBlock FollowTrampolines(MutBasicBlock start)
+    {
+        // A trampoline is a block that just jumps. It is of the form
+        //  bb0:
+        //    goto bb1
+        
+        var current = start;
+        while (true)
+        {
+            if (current.Instructions.Count == 0 && current.Terminator is Terminator.Goto @goto)
+            {
+                // If we ever see start again, stop one short of it.
+                // This happens for while (true) { } for example.
+                if (@goto.Block == start)
+                    return current;
+                current = @goto.Block;
+            }
+            else
+                return current;
+        }
+    }
     
     
     private IEnumerable<Place.Local> GetUsedLocals(Instruction instruction)

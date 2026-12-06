@@ -16,6 +16,8 @@ public closed record Terminator(SyntaxNode? Syntax)
 
     public abstract ImmutableArray<Operand> Operands { get; }
 
+    public abstract Terminator ReplaceSuccessors(Func<MutBasicBlock, MutBasicBlock> replace);
+    
     public sealed record Goto(MutBasicBlock Block, SyntaxNode? Syntax = null)
         : Terminator(Syntax)
     {
@@ -24,6 +26,15 @@ public closed record Terminator(SyntaxNode? Syntax)
 
         /// <inheritdoc />
         public override ImmutableArray<Operand> Operands => [];
+
+        /// <inheritdoc />
+        public override Terminator ReplaceSuccessors(Func<MutBasicBlock, MutBasicBlock> replace)
+        {
+            var replaced = replace(Block);
+            if (replaced != Block)
+                return new Goto(replaced, Syntax);
+            return this;
+        }
     }
 
     public sealed record Branch(Operand Condition, MutBasicBlock True, MutBasicBlock False, SyntaxNode? Syntax = null)
@@ -34,6 +45,16 @@ public closed record Terminator(SyntaxNode? Syntax)
 
         /// <inheritdoc />
         public override ImmutableArray<Operand> Operands => [Condition];
+
+        /// <inheritdoc />
+        public override Terminator ReplaceSuccessors(Func<MutBasicBlock, MutBasicBlock> replace)
+        {
+            var replacedTrue = replace(True);
+            var replacedFalse = replace(False);
+            if (replacedTrue != True || replacedFalse != False)
+                return new Branch(Condition, replacedTrue, replacedFalse, Syntax);
+            return this;
+        }
     }
 
     public sealed record SwitchEnum : Terminator
@@ -68,6 +89,24 @@ public closed record Terminator(SyntaxNode? Syntax)
 
         public Operand Operand { get; }
         public ImmutableArray<(VariantSymbol, MutBasicBlock)> JumpPairs { get; }
+
+        /// <inheritdoc />
+        public override Terminator ReplaceSuccessors(Func<MutBasicBlock, MutBasicBlock> replace)
+        {
+            var replacedPairs = ImmutableArray.CreateBuilder<(VariantSymbol, MutBasicBlock)>(JumpPairs.Length);
+            var hasChanged = false;
+            foreach (var pair in JumpPairs)
+            {
+                var replaced = replace(pair.Item2);
+                if (replaced != pair.Item2)
+                    hasChanged = true;
+                replacedPairs.Add((pair.Item1, replaced));
+            }
+            
+            if (hasChanged)
+                return new SwitchEnum(Operand, replacedPairs.MoveToImmutable(), Syntax);
+            return this;
+        }
     }
     
     public sealed record Return(SyntaxNode? Syntax = null)
@@ -78,6 +117,10 @@ public closed record Terminator(SyntaxNode? Syntax)
 
         /// <inheritdoc />
         public override ImmutableArray<Operand> Operands => [];
+
+        /// <inheritdoc />
+        public override Terminator ReplaceSuccessors(Func<MutBasicBlock, MutBasicBlock> replace)
+            => this;
     }
 
     public sealed record MissingReturn() : Terminator(Syntax: null)
@@ -87,6 +130,10 @@ public closed record Terminator(SyntaxNode? Syntax)
 
         /// <inheritdoc />
         public override ImmutableArray<Operand> Operands => [];
+
+        /// <inheritdoc />
+        public override Terminator ReplaceSuccessors(Func<MutBasicBlock, MutBasicBlock> replace)
+            => this;
     }
     
     public sealed record Unreachable(SyntaxNode? Syntax = null)
@@ -97,5 +144,9 @@ public closed record Terminator(SyntaxNode? Syntax)
 
         /// <inheritdoc />
         public override ImmutableArray<Operand> Operands => [];
+
+        /// <inheritdoc />
+        public override Terminator ReplaceSuccessors(Func<MutBasicBlock, MutBasicBlock> replace)
+            => this;
     }
 }

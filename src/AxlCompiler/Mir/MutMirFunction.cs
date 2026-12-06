@@ -43,7 +43,16 @@ public sealed class MutMirFunction
 
     public IReadOnlyList<MutBasicBlock> BasicBlocks => _basicBlocks.AsReadOnly();
 
-    public MutBasicBlock Entry => BasicBlocks[0];
+    public MutBasicBlock Entry
+    {
+        get;
+        set
+        {
+            if (field != value)
+                CfgVersion++;
+            field = value;
+        }
+    }
 
 
     public MutMirFunction(string displayName, LocalDef @return, ImmutableArray<LocalDef> parameters)
@@ -64,7 +73,7 @@ public sealed class MutMirFunction
         Debug.Assert(locals.Skip(1 + Parameters.Length).All(l => l.Kind is not (LocalKind.Return or LocalKind.Parameter)));
 
         _locals = [.. locals];
-        AddBasicBlock();
+        Entry = AddBasicBlock();
     }
 
     /// <summary>
