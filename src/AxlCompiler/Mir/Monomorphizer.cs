@@ -46,7 +46,7 @@ public class Monomorphizer
                 return null;
         }
 
-        return new MirProgram(monomorphizer._instantiatedMirFuns[entry], monomorphizer._instantiatedMirFuns);
+        return new MirProgram(entry, monomorphizer._instantiatedMirFuns);
     }
 
     private void AddToWorklist(BodyOwner instance)

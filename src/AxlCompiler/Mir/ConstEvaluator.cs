@@ -26,7 +26,6 @@ public sealed class ConstEvaluator
         var evaluator = new ConstEvaluator(program, compilation, diagnosticBag);
         foreach (var function in program.MirFunctions)
             evaluator.Evaluate(function);
-        program.RemoveUnusedFunctions();
     }
 
     private ConstValue? EvaluateConst(ConstSymbol symbol)

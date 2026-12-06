@@ -1,4 +1,5 @@
-﻿using AxlCompiler.Diagnostics;
+﻿using AxlCompiler;
+using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 using AxlLsp.Projects;
@@ -12,7 +13,8 @@ namespace AxlLsp.Handlers;
 public enum ShowMirKind
 {
     Lowered,
-    Built,
+    BuiltNoCleanup,
+    BuiltCleaned,
 }
 
 [Method("axl/mir")]
@@ -32,7 +34,8 @@ public class ShowMirHandler : IShowMirHandler
         return request.Kind switch
         {
             ShowMirKind.Lowered => Task.FromResult(LoweredMirAt(axlLocation)),
-            ShowMirKind.Built => Task.FromResult(BuiltMirAt(axlLocation)),
+            ShowMirKind.BuiltNoCleanup => Task.FromResult(BuiltMirAt(axlLocation, new BuildOptions(RunJanitor: false))),
+            ShowMirKind.BuiltCleaned => Task.FromResult(BuiltMirAt(axlLocation, new BuildOptions(RunJanitor: true))),
         };
     }
 
@@ -46,14 +49,14 @@ public class ShowMirHandler : IShowMirHandler
         return null;
     }
 
-    private static string? BuiltMirAt(ProjectLocation location)
+    private static string? BuiltMirAt(ProjectLocation location, BuildOptions buildOptions)
     {
         if (BuildableScriptAt(location) is not { } script)
             return null;
 
         try
         {
-            var result = location.Compilation.Build(script);
+            var result = location.Compilation.Build(script, buildOptions);
             if (!result.IsSuccessful || result.Program is null)
             {
                 var testFile = (location.Project as TaxlProject)?.TaxlFile;

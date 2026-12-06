@@ -1,36 +1,67 @@
-﻿namespace AxlCompiler.Mir;
+﻿using System.Net.Http.Headers;
+using AxlCompiler.Symbols;
+
+namespace AxlCompiler.Mir;
 
 /// <summary>
-/// Performs basic cleanup: Removes unreachable blocks, simplifies constant branches and removes locals
-/// that are never seen.
+/// Performs basic cleanup on a <see cref="MirProgram"/>.
 /// </summary>
 public sealed class Janitor
 {
+    // A single Janitor instance runs on the function. Whole program cleanup is
+    // done by static methods, but they only remove unused functions.
+    
+    private readonly MutMirFunction _function;
     private readonly HashSet<MutBasicBlock> _reachableBlocks = [];
     private readonly HashSet<LocalDef> _usedLocals = [];
+    private readonly HashSet<BodyOwner> _seenCalls;
 
-    private Janitor()
+    private Janitor(MutMirFunction function, HashSet<BodyOwner> seenCalls)
     {
-
+        _function = function;
+        _seenCalls = seenCalls;
     }
 
-    public static void Clean(MutMirFunction mirFunction)
+    public static void Clean(MirProgram program)
     {
-        var janitor = new Janitor();
-        janitor.CleanFunction(mirFunction);
+        var hasChanges = true;
+        while (hasChanges)
+        {
+            hasChanges = false;
+            HashSet<BodyOwner> seenCalls = [program.EntryOwner];
+            foreach (var function in program.MirFunctions)
+            {
+                var janitor = new Janitor(function, seenCalls);
+                if (janitor.CleanFunction())
+                    hasChanges = true;
+            }
+            
+            // Remove unused functions
+            var unusedFunctions = program.BodyOwners.Except(seenCalls).ToArray();
+            foreach (var unusedFunction in unusedFunctions)
+                program.Remove(unusedFunction);
+        }
     }
-
-    private void CleanFunction(MutMirFunction mirFunction)
+    
+    /// <summary>
+    /// Returns whether anything has changed.
+    /// </summary>
+    private bool CleanFunction()
     {
+        var previousVersion = _function.Version;
+        
         // Return place and parameter must not be removed
-        _usedLocals.Add(mirFunction.Return);
-        foreach (var param in mirFunction.Parameters)
+        _usedLocals.Add(_function.Return);
+        foreach (var param in _function.Parameters)
             _usedLocals.Add(param);
         
-        VisitBlock(mirFunction.Entry);
+        VisitBlock(_function.Entry);
 
-        mirFunction.RemoveAllBasicBlocks(block => !_reachableBlocks.Contains(block));
-        mirFunction.RemoveAllLocals(local => !_usedLocals.Contains(local));
+        // Remove blocks and locals which have not been seen
+        _function.RemoveAllBasicBlocks(block => !_reachableBlocks.Contains(block));
+        _function.RemoveAllLocals(local => !_usedLocals.Contains(local));
+
+        return _function.Version != previousVersion;
     }
 
     private void VisitBlock(MutBasicBlock block)
@@ -39,8 +70,18 @@ public sealed class Janitor
             return;
 
         foreach (var instruction in block.Instructions)
-        foreach (var local in GetUsedLocals(instruction))
-            _usedLocals.Add(local.Def);
+        {
+            if (instruction is Instruction.Call { Fun: var fun })
+                _seenCalls.Add(fun);
+            
+            // Add constevals to seen calls as well, although at this stage,
+            // they should not be in the mir. Just for resilience :).
+            foreach (var constEval in instruction.Operands.OfType<Operand.ConstEval>())
+                _seenCalls.Add(constEval.ConstSymbol);
+            
+            foreach (var local in GetUsedLocals(instruction))
+                _usedLocals.Add(local.Def);
+        }
         
         switch (block.Terminator)
         {

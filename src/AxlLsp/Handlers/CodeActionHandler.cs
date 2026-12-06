@@ -1,7 +1,5 @@
 ﻿using AxlCompiler.Mir;
-using AxlCompiler.Symbols;
 using AxlLsp.Projects;
-using OmniSharp.Extensions.LanguageServer.Protocol.Client;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -59,9 +57,20 @@ public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandler
                 [
                     lspLocation.Uri.ToString(),
                     lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
-                    (int)ShowMirKind.Built
+                    (int)ShowMirKind.BuiltNoCleanup
                 ],
-                Title = "Show Mir: Built from this script"
+                Title = "Show Mir: Built (no cleanup)",
+            };
+            yield return new Command
+            {
+                Name = "axl.showMir",
+                Arguments =
+                [
+                    lspLocation.Uri.ToString(),
+                    lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
+                    (int)ShowMirKind.BuiltCleaned
+                ],
+                Title = "Show Mir: Built clean",
             };
         }
     }

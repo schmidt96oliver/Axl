@@ -12,8 +12,6 @@
 * feat Janitor: Fold constant `switchenum` and run after ConstEval
 
 * Janitor beefup:
-  * Remove unused functions
-  * Remove unreachable blocks
   * Merge block into its predecessor - when - predecessor has only this block as successor and block
     has only that succesor.
   * Remove empty blocks that only jump, copy terminator into predecessor

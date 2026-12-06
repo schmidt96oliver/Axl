@@ -16,6 +16,15 @@ namespace AxlCompiler;
 
 public sealed record LoweredBody(MutMirFunction MirFunction, ImmutableArray<Diagnostic> Diagnostics);
 
+/// <param name="RunJanitor">
+/// Decides whether mir is cleaned after constant evaluation and after every
+/// optimization pass that wants it.
+/// </param>
+public record BuildOptions(bool RunJanitor)
+{
+    public static readonly BuildOptions Default = new(RunJanitor: true);
+}
+
 public class Compilation
 {
     private readonly Dictionary<BodyOwner, LoweredBody> _loweredBodies = [];
@@ -260,11 +269,13 @@ public class Compilation
         return loweredBody;
     }
 
-    public BuildResult Build(ScriptSymbol entryScript)
+    public BuildResult Build(ScriptSymbol entryScript, BuildOptions? options = null)
     {
         if (entryScript.Compilation != this || !Scripts.Contains(entryScript))
             throw new ArgumentException("The given script is not part of this compilation.", nameof(entryScript));
-
+        options ??= BuildOptions.Default;
+        
+        // --- Complete this and referenced compilations
         var globalSideEffects = new BinderSideEffects();
 
         foreach (var referencedCompilation in ReferencedCompilations)
@@ -274,14 +285,19 @@ public class Compilation
         if (globalSideEffects.DiagnosticBag.HasError)
             return new BuildResult(null, globalSideEffects.DiagnosticBag.Drain());
 
+        // --- Monomorphize and evaluate constants
         var program = Monomorphizer.TryMonomorphize(entryScript.Fun,
             body => LoweredBodyFor(body).MirFunction,
             globalSideEffects.DiagnosticBag);
 
-        if (program is not null) ConstEvaluator.EvaluateAll(program, this, globalSideEffects.DiagnosticBag);
+        if (program is not null)
+        {
+            ConstEvaluator.EvaluateAll(program, this, globalSideEffects.DiagnosticBag);
+            if (options.RunJanitor) Janitor.Clean(program);
+        }
 
+        // --- Conclude
         var diagnostics = globalSideEffects.DiagnosticBag.Drain();
-
         return new BuildResult(diagnostics.HasError ? null : program, diagnostics);
     }
 
