@@ -70,8 +70,6 @@ public sealed class SourceNamespaceSymbol(
 
             _isBindingMembers = false;
 
-            // The following checks accesses members, so they need to run
-            // after binding is done.
             binder.CheckDuplicateDeclarations(field);
 
             return field;

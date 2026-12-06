@@ -3,7 +3,7 @@
 namespace AxlCompiler.Syntax.Tree;
 
 public sealed class InitDeclSyntax(ImmutableArray<SyntaxElement> children)
-    : SyntaxNode(SyntaxKind.InitDecl, children)
+    : MemberDeclSyntax(SyntaxKind.InitDecl, children)
 {
     public Token InitToken => Children.FirstNonTriviaToken();
 

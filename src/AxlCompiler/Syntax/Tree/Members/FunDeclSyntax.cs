@@ -3,7 +3,7 @@
 namespace AxlCompiler.Syntax.Tree;
 
 public sealed class FunDeclSyntax(ImmutableArray<SyntaxElement> children)
-    : SyntaxNode(SyntaxKind.FunDecl, children)
+    : MemberDeclSyntax(SyntaxKind.FunDecl, children)
 {
     public Token? StaticKw 
         => Children.OfType<Token>().FirstOrDefault(child => child is { Kind: TokenKind.StaticKw });

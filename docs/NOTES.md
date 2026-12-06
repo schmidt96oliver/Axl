@@ -5,13 +5,8 @@
 # Now
 
 * fix: Completion on lhs after `is`
-  * Lookupoptions in `ResolveProbe` dont adjust to being a possible lhs
-  * Lookupoptions a flag; probe: combine lhs with normal
-  * General diagnostic `WrongKind`
-  * different name? SymbolKind?
-  * `Callabe = Fun | Type | Variant` Any = `...`
-
-* refactor Binder: single `BinderMembers(IEnumable<MemberDeclSyntax>)`, add `MemberDeclSyntax` use from everywhere
+  * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
+  * Even if lookup options sees them, they would not pass speculative binding
 
 * refactor: Remove LocalId and BlockId
   * MirPrinter counts itself
@@ -20,15 +15,10 @@
 
 * feat Janitor: Fold constant `switchenum` and run after ConstEval
 
-* Review: `TerminateWithPattern` and `TerminateWithCondition`
 * test: `is` in if, while, &&, || and as variable
 * test: NotAVariant, PatternTypeMismatch
 
 
-* later: Offer intrinsic `@_Intrinsic fun _RawValue(): I32` on any enum
-
-* Payloads
-  * Struct Layout check 
 
 # Questions / Little ones
 
@@ -43,6 +33,7 @@
   * exhaustive switch, switch mir terminator
   * `.Variant` target-typed shorthand
   * Use for `IoError` and `Never`
+  * Struct layout check
 * Enums with single anonymous payload `Thing(String)`
   * `x is Variant v` with v narrowed to type
   * Generics
@@ -143,6 +134,9 @@ Smaller gaps
 * LSP: Rename (useful!)
 * LSP: Signature help
 * LSP: folding ranges
+
+* ?? Enums: Offer intrinsic `@_Intrinsic fun _RawValue(): I32`
+
 
 * Janitor beefup:
   * Maayybe DefiniteReturnCheck should not rely on Janitor and have general `Reachability`

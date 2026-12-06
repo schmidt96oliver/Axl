@@ -75,23 +75,9 @@ public sealed class EnumDefinition(EnumDeclSyntax declarationSyntax, Scope enclo
 
                 var binder = new Binder(new MemberScope(enclosingScope, Identity), _sideEffects);
 
-                field =
-                [
-                    .. DeclarationSyntax.Body.SyntaxNodes()
-                        .Select(syntax => syntax switch
-                        {
-                            FunDeclSyntax funDecl => binder.BindSourceFunDeclaration(funDecl),
-                            ConstDeclSyntax constDecl => binder.BindConstDeclaration(constDecl),
-                            VariantDeclSyntax variantDecl => binder.BindVariantDeclaration(variantDecl),
-                            _ => throw new UnreachableException($"Unknown type member syntax {syntax.GetType().Name}"),
-                        }),
-                ];
-
+                field = binder.BindAndCheckMemberDeclarations(DeclarationSyntax.Body.SyntaxNodes().OfType<MemberDeclSyntax>(),
+                    TypeParameters);
                 _isBindingMembers = false;
-
-                // The following checks accesses members, so they need to run
-                // after binding is done.
-                binder.CheckDuplicateDeclarations([.. field, .. TypeParameters]);
             }
 
             return field;

@@ -45,8 +45,6 @@ public class ScriptSymbol(SyntaxTree syntax, Scope enclosingScope)
                 field = binder.BindScriptMembers(syntax.FileSyntax, out _lazyUsingsScope);
 
                 _isBindingMembers = false;
-
-                binder.CheckDuplicateDeclarations(field);
             }
 
             return field;

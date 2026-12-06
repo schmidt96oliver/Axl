@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 namespace AxlCompiler.Syntax.Tree;
 
 public sealed class ConstDeclSyntax(ImmutableArray<SyntaxElement> children)
-    : SyntaxNode(SyntaxKind.ConstDecl, children)
+    : MemberDeclSyntax(SyntaxKind.ConstDecl, children)
 {
     public IEnumerable<AnnotationSyntax> Annotations => Children.OfType<AnnotationSyntax>();
     

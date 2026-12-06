@@ -25,9 +25,11 @@ public sealed class SyntheticInitFunDefinition(
             return field;
         }
     }
-    
+
     /// <inheritdoc />
-    public override int Arity => Fields.Length;
+    public override int Arity => (DeclarationSyntax.Parent as StructOrClassBodySyntax)?
+                                 .Children.OfType<FieldDeclSyntax>().Count()
+                                 ?? throw new InvalidOperationException();
 
     /// <inheritdoc />
     public override ImmutableArray<AnnotationSymbol> Annotations => [];

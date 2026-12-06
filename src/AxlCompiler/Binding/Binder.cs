@@ -504,13 +504,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         usingsScope = new LazyUsingsScope(Scope, [.. syntax.UsingDirectives]);
         var usingsBinder = WithScope(usingsScope);
 
-        return
-        [
-            .. syntax.Children.OfType<StructOrClassDeclSyntax>().Select(usingsBinder.BindStructOrClassDeclaration),
-            .. syntax.Children.OfType<FunDeclSyntax>().Select(usingsBinder.BindSourceFunDeclaration),
-            .. syntax.Children.OfType<ConstDeclSyntax>().Select(usingsBinder.BindConstDeclaration),
-            .. syntax.Children.OfType<EnumDeclSyntax>().Select(usingsBinder.BindEnumDeclaration),
-        ];
+        return usingsBinder.BindAndCheckMemberDeclarations(syntax.Children.OfType<MemberDeclSyntax>(), typeParameters: []);
     }
 
     public NamespaceSymbol BindNamespaceDeclaration(NamespaceDeclaration declaration)
@@ -539,40 +533,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         usingsScope = new LazyUsingsScope(Scope, [.. memberRoot.UsingDirectives]);
         var usingsBinder = WithScope(usingsScope);
 
-        // Declarations
-        var symbols = ImmutableArray.CreateBuilder<Symbol>();
-        foreach (var node in memberRoot.SyntaxNodes())
-            switch (node)
-            {
-                case FunDeclSyntax funDecl:
-                    symbols.Add(usingsBinder.BindSourceFunDeclaration(funDecl));
-                    break;
-
-                case StructOrClassDeclSyntax structDecl:
-                    symbols.Add(usingsBinder.BindStructOrClassDeclaration(structDecl));
-                    break;
-
-                case ConstDeclSyntax constDecl:
-                    symbols.Add(usingsBinder.BindConstDeclaration(constDecl));
-                    break;
-                
-                case EnumDeclSyntax enumDecl:
-                    symbols.Add(usingsBinder.BindEnumDeclaration(enumDecl));
-                    break;
-
-                case NamespaceDeclSyntax:
-                case UsingDirectiveSyntax:
-                    break;
-
-                case StmtSyntax:
-                    throw new UnreachableException($"{nameof(StmtSyntax)} cannot be inside a namespace file.");
-
-                default:
-                    SideEffects.ReportError(new Diagnostic.UnsupportedFeature(node));
-                    break;
-            }
-
-        return symbols.DrainToImmutable();
+        // Do not check members yet. The symbol needs to do this, when it has collected all members
+        // across multiple files.
+        return usingsBinder.BindMemberDeclarations(memberRoot.SyntaxNodes().OfType<MemberDeclSyntax>());
     }
 
     private NamespaceSymbol? BindUsingDirective(UsingDirectiveSyntax syntax)
@@ -618,7 +581,29 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     #region Declarations
 
-    public FunSymbol BindSourceFunDeclaration(FunDeclSyntax syntax)
+    public ImmutableArray<Symbol> BindMemberDeclarations(IEnumerable<MemberDeclSyntax> syntax) =>
+    [
+        .. syntax.Select(memberSyntax => memberSyntax switch
+        {
+            FunDeclSyntax funDecl => BindSourceFunDeclaration(funDecl),
+            InitDeclSyntax initDecl => BindInitDeclaration(initDecl),
+            StructOrClassDeclSyntax structOrClass => BindStructOrClassDeclaration(structOrClass),
+            EnumDeclSyntax enumDecl => BindEnumDeclaration(enumDecl),
+            ConstDeclSyntax constDecl => BindConstDeclaration(constDecl),
+
+            FieldDeclSyntax fieldDecl => BindFieldDeclaration(fieldDecl),
+            VariantDeclSyntax variantDecl => BindVariantDeclaration(variantDecl),
+        })
+    ];
+    
+    public ImmutableArray<Symbol> BindAndCheckMemberDeclarations(IEnumerable<MemberDeclSyntax> syntax, ImmutableArray<TypeParameterSymbol> typeParameters)
+    {
+        var members = BindMemberDeclarations(syntax);
+        CheckDuplicateDeclarations([.. members, .. typeParameters]);
+        return members;
+    }
+
+    private FunSymbol BindSourceFunDeclaration(FunDeclSyntax syntax)
     {
         Debug.Assert(Scope.Owner is TypeSymbol or NamespaceSymbol);
 
@@ -672,14 +657,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             : null;
     }
 
-    public TypeSymbol BindStructOrClassDeclaration(StructOrClassDeclSyntax syntax)
+    private TypeSymbol BindStructOrClassDeclaration(StructOrClassDeclSyntax syntax)
     {
         return syntax.StructOrClassKw.Kind is TokenKind.ClassKw
             ? new ClassDefinition(syntax, Scope).Identity
             : new StructDefinition(syntax, Scope).Identity;
     }
 
-    public FieldSymbol BindFieldDeclaration(FieldDeclSyntax syntax)
+    private FieldSymbol BindFieldDeclaration(FieldDeclSyntax syntax)
     {
         if (Scope.Owner is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
             throw new InvalidOperationException("Can only bind fields inside structs/classes.");
@@ -688,7 +673,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new FieldDefinition(syntax, Scope, typeOwner).Identity;
     }
 
-    public Symbol BindConstDeclaration(ConstDeclSyntax constDecl)
+    private Symbol BindConstDeclaration(ConstDeclSyntax constDecl)
     {
         return new ConstDefinition(constDecl, Scope, Scope.Owner).Identity;
     }
@@ -761,8 +746,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return true;
     }
 
-    
-    public FunSymbol BindInitDeclaration(InitDeclSyntax initDecl)
+
+    private FunSymbol BindInitDeclaration(InitDeclSyntax initDecl)
     {
         return initDecl.Body is not null
             ? new SourceInitFunDefinition(Scope, initDecl).Identity
@@ -770,12 +755,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
 
-    public TypeSymbol BindEnumDeclaration(EnumDeclSyntax syntax)
+    private TypeSymbol BindEnumDeclaration(EnumDeclSyntax syntax)
     {
         return new EnumDefinition(syntax, Scope).Identity;
     }
 
-    public VariantSymbol BindVariantDeclaration(VariantDeclSyntax syntax)
+    private VariantSymbol BindVariantDeclaration(VariantDeclSyntax syntax)
     {
         Guard.MustBe(Scope.OwnerAsType is NamedTypeSymbol { Definition: EnumDefinition });
         return new VariantDefinition(syntax, Scope, Scope.OwnerAsType).Identity;

@@ -3,7 +3,7 @@
 namespace AxlCompiler.Syntax.Tree;
 
 public sealed class EnumDeclSyntax(ImmutableArray<SyntaxElement> children)
-    : SyntaxNode(SyntaxKind.EnumDecl, children)
+    : MemberDeclSyntax(SyntaxKind.EnumDecl, children)
 {
     public IEnumerable<AnnotationSyntax> Annotations => Children.OfType<AnnotationSyntax>();
     
