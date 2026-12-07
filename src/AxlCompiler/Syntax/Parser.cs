@@ -76,15 +76,13 @@ public partial class Parser
                 hi = pivot - 1;
         }
 
-        // If the probe is at the end of an identifier or keyword,
+        // If the probe is at the end of a word,
         // snap it before that token, so that completion sees the
         // keyword as well. E.g. "12 abc|" => "12 |abc".
         var probeIndex = hi;
-        var isAtEndOfIdToken = hi > 0 &&
-                                (tokens[hi - 1].Kind is TokenKind.Identifier ||
-                                 SyntaxFacts.IsKeyword(tokens[hi - 1].Kind)) &&
+        var isAtEndOfWordToken = hi > 0 && SyntaxFacts.IsWord(tokens[hi - 1].Kind) &&
                                 position == tokens[hi - 1].FullRange.End;
-        if (isAtEndOfIdToken)
+        if (isAtEndOfWordToken)
             probeIndex--;
 
         return tokens.Insert(probeIndex, Token.MakeSimple(

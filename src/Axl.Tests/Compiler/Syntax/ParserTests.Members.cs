@@ -9,39 +9,6 @@ public partial class ParserTests
         [Fact]
         public void Annotations_Alone_1()
             => InlineSnapshot.Validate(Tree("""
-                                            @
-                                            """), """
-                ERROR MissingToken@[1, 1): Expected an identifier.
-
-
-                Garbage
-                · Annotation
-                · · '@'
-                · · NameRef
-                · · · ??ID
-                """);
-        [Fact]
-        public void Annotations_Alone_2()
-            => InlineSnapshot.Validate(Tree("""
-                                            @ @
-                                            """), """
-                ERROR MissingToken@[1, 1): Expected an identifier.
-                ERROR MissingToken@[3, 3): Expected an identifier.
-
-
-                Garbage
-                · Annotation
-                · · '@'
-                · · NameRef
-                · · · ??ID
-                · Annotation
-                · · '@'
-                · · NameRef
-                · · · ??ID
-                """);
-        [Fact]
-        public void Annotations_Alone_3()
-            => InlineSnapshot.Validate(Tree("""
                                             @ID
                                             """), """
                 ERROR MissingToken@[3, 3): Expected a member.
@@ -49,11 +16,10 @@ public partial class ParserTests
 
                 Garbage
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 """);
         [Fact]
-        public void Annotations_Alone_4()
+        public void Annotations_Alone_2()
             => InlineSnapshot.Validate(Tree("""
                                             @ID @ID2
                                             """), """
@@ -62,11 +28,9 @@ public partial class ParserTests
 
                 Garbage
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 · Annotation
-                · · '@'
-                · · NameRef 'ID2'
+                · · NameRef '@ID2'
                 """);
         [Fact]
         public void Annotations_Fun_1()
@@ -75,8 +39,7 @@ public partial class ParserTests
                                             """), """
                 FunDecl
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 · 'fun'
                 · FunName 'A'
                 · ParamList '(' ')'
@@ -90,11 +53,9 @@ public partial class ParserTests
                                             """), """
                 FunDecl
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 · 'fun'
                 · FunName 'A'
                 · ParamList '(' ')'
@@ -108,8 +69,7 @@ public partial class ParserTests
                                             """), """
                 FunDecl
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 · 'static'
                 · 'fun'
                 · FunName 'A'
@@ -124,8 +84,7 @@ public partial class ParserTests
                                             """), """
                 FunDecl
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 · 'mut'
                 · 'fun'
                 · FunName 'A'
@@ -140,8 +99,7 @@ public partial class ParserTests
                                             """), """
                 StructOrClassDecl
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 · 'struct'
                 · 'T'
                 · ';'
@@ -153,11 +111,9 @@ public partial class ParserTests
                                             """), """
                 StructOrClassDecl
                 · Annotation
-                · · '@'
-                · · NameRef 'ID'
+                · · NameRef '@ID'
                 · Annotation
-                · · '@'
-                · · NameRef 'ID2'
+                · · NameRef '@ID2'
                 · 'struct'
                 · 'T'
                 · ';'

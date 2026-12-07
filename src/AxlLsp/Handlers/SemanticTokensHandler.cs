@@ -104,6 +104,7 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
                 => SingleTaxlComment(token, testFile),
             TokenKind.Comment => [(token.Location, SemanticTokenType.Comment, [])],
             TokenKind.Identifier => SingleIdentifier(token, project),
+            TokenKind.MagicIdentifier => [(token.Location, SemanticTokenType.Decorator, [])],
 
             TokenKind.StringStart or TokenKind.StringEnd => [(token.Location, SemanticTokenType.String, [])],
             TokenKind.StringText => SingleStringText(token),
@@ -144,9 +145,6 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
 
     private static IEnumerable<(SourceLocation, SemanticTokenType, SemanticTokenModifier[])> SingleIdentifier(Token token, IProject project)
     {
-        if (token.Parent?.Parent is AnnotationSyntax)
-            return [(token.Parent.Parent.Location, SemanticTokenType.Decorator, [])];
-
         if (token.Kind is not TokenKind.Identifier)
             return [];
         

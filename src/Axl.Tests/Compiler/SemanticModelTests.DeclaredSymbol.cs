@@ -15,7 +15,7 @@ public partial class SemanticModelTests
         {
             var compilation = Compilation.From(file).WithBaseLibrary();
             var tokens = compilation.SyntaxTrees
-                .SelectMany(tree => tree.FileSyntax.Traverse().OfType<IdentifierToken>())
+                .SelectMany(tree => tree.FileSyntax.Traverse().OfType<Token>().Where(t => t.Kind is TokenKind.Identifier or TokenKind.MagicIdentifier))
                 .Where(token => token.Parent is not NameRefSyntax)
                 .ToList();
 

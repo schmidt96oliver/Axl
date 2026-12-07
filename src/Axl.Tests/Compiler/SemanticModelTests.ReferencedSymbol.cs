@@ -1,5 +1,6 @@
 using AxlCompiler;
 using AxlCompiler.Symbols;
+using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 using AxlCompiler.Taxl;
 using AxlCompiler.Text;
@@ -75,7 +76,13 @@ public partial class SemanticModelTests
                 SymbolReference.Resolved(var s, _, _) => [s],
                 SymbolReference.Unresolved(var c, _) => c
             };
-            var wrongName = symbols.Where(s => s.Name != nameRef.Text.ToString()).ToList();
+            
+            // Magic identifier (currently) bind only the identifier part
+            var expectedName = nameRef.Token.Kind is TokenKind.MagicIdentifier
+                ? nameRef.Text[1..].ToString()
+                : nameRef.Text.ToString();
+            
+            var wrongName = symbols.Where(s => s.Name != expectedName).ToList();
             if (wrongName.Count > 0)
                 return "Unexpected name on " + string.Join(", ", wrongName.Select(s => s.ShortDisplayText));
 

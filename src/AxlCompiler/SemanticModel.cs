@@ -428,12 +428,15 @@ public sealed class SemanticModel(Compilation compilation)
             if (child.Range is null) continue;
             if (!child.Range.Value.Contains(position))
                 continue;
-            if (child is IdentifierToken idToken &&
+            
+            // Probe might be after `@` which makes it a magic identifier
+            if (child is Token { Kind: TokenKind.Identifier or TokenKind.MagicIdentifier } idToken &&
                 idToken.Text.Contains(probeText, StringComparison.InvariantCulture))
+            {
                 return idToken;
+            }
 
-            if (child is SyntaxNode childNode &&
-                TryFindProbeToken(childNode, position, probeText) is { } probeToken)
+            if (child is SyntaxNode childNode && TryFindProbeToken(childNode, position, probeText) is { } probeToken)
                 return probeToken;
         }
 

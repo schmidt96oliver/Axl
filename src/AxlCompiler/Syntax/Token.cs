@@ -12,9 +12,7 @@ public class Token : SyntaxElement
 
     /// <summary>
     /// Some tokens carry a value and must be constructed as a derived type
-    /// like <see cref="IdentifierToken"/>, <see cref="NumberLiteralToken"/>, <see cref="StringTextToken"/>.
-    /// Thus, construction must go through dedicated static methods below, so that
-    /// <see cref="TokenKind.Identifier"/> always is a <see cref="IdentifierToken"/> and so on.
+    /// <see cref="NumberLiteralToken"/>, <see cref="StringTextToken"/>.
     /// </summary>
     protected Token(SourceRange range, TokenKind kind, bool isMissing = false)
     {
@@ -60,8 +58,6 @@ public class Token : SyntaxElement
 
         switch (kind)
         {
-            case TokenKind.Identifier:
-                return new IdentifierToken(range, string.Empty);
             case TokenKind.NumberLiteral:
                 return new NumberLiteralToken(range, NumberLiteralBase.Decimal, body: string.Empty, NumberLiteralSuffix.None);
             case TokenKind.StringText:
@@ -72,9 +68,6 @@ public class Token : SyntaxElement
         }
     }
     
-    public static IdentifierToken MakeIdentifier(SourceRange range, string identifier)
-        => new(range, identifier);
-
     public static NumberLiteralToken MakeNumberLiteral(SourceRange range, NumberLiteralBase @base, string body, NumberLiteralSuffix suffix)
         => new(range, @base, body, suffix);
 

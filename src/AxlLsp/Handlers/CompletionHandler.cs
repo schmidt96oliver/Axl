@@ -65,7 +65,7 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         if (context.IsInsideComment || context.IsInsideString)
             yield break;
 
-        if (context.Continuations.Contains(TokenKind.Identifier))
+        if (context.Continuations.Contains(TokenKind.Identifier) || context.Continuations.Contains(TokenKind.MagicIdentifier))
         {
             if (context.TargetToken?.Parent is ArgListSyntax argList)
             {
@@ -86,6 +86,10 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
                     yield return item;
             }
         }
+
+        // Magic identifier don't contribute keywords
+        if (context.IsInMagicIdentifier)
+            yield break;
 
         foreach (var kw in context.Continuations.GetKinds().Where(SyntaxFacts.IsKeyword))
         {
@@ -173,6 +177,14 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
     private static CompletionItem? MaybeMake(string name, ImmutableArray<Symbol> symbols, SyntaxContext context,
         bool isRider)
     {
+        // Magic identifiers only return annotations
+        if (context.IsInMagicIdentifier)
+        {
+            return symbols is [AnnotationSymbol]
+                ? MakeAnnotationItem(name)
+                : null;
+        }
+        
         if (symbols.All(s => s is FunSymbol))
             return MakeFunItem(name, [.. symbols.Cast<FunSymbol>()]);
         if (symbols.All(s => s is TypeSymbol))
@@ -186,13 +198,13 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
             LocalSymbol local => MakeLocalItem(name, local, isRider),
             ConstSymbol constSymbol => MakeConstItem(name, constSymbol),
             NamespaceSymbol => MakeNamespaceItem(name, isRider),
-            AnnotationSymbol => MakeAnnotationItem(name),
             VariantSymbol => new CompletionItem
             {
                 Label = name,
                 Kind = CompletionItemKind.EnumMember,
             },
 
+            AnnotationSymbol => null,   // Annotation only, when we are in a magic identifier
             TypeSymbol => null,
             FunSymbol => null
         };

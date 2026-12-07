@@ -715,11 +715,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundError(ErrorType, syntax);
         }
         
-        if (syntax.NameRef.Text is "")
+        // Nameref will be a magic identifier, so we need to strip it
+        if (syntax.NameRef.Text is { Length: < 2 } or not ['@', ..])
             return new BoundLookupError([], ErrorType, syntax);
 
         var annotation = Base.DeclaredAnnotations.FirstOrDefault(a =>
-            a.IsVisibleFrom(Scope.Compilation) && a.Name == syntax.NameRef.Text.ToString());
+            a.IsVisibleFrom(Scope.Compilation) && a.Name == syntax.NameRef.Text[1..].ToString());
         
         if (annotation is null)
         {
@@ -895,7 +896,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             throw new InvalidOperationException($"{nameof(BindParameter)} only valid on funs.");
 
         var type = BindType(syntax.TypeAnnotation, TypeUsage.Signature).Type;
-        return new ParameterDefinition(syntax.Name.Identifier,
+        return new ParameterDefinition(syntax.Name.Text.ToString(),
             Scope.OwnerAsFun!,
             type,
             syntax.MutKw is not null,
@@ -1025,7 +1026,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         }
 
         var variable = new VariableSymbol(
-            syntax.Name.Identifier,
+            syntax.Name.Text.ToString(),
             Scope.Owner,
             syntax.VarOrLetKwToken.Kind is TokenKind.LetKw ? VariableKind.Let : VariableKind.Var,
             variableType,
@@ -1626,7 +1627,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var binder = WithSideEffects(new BinderSideEffects());
         foreach (var symbol in visible)
         {
-            if (!SyntaxFacts.IsIdentifier(symbol.Name))
+            if (!SyntaxFacts.IsIdentifierOrMagicIdentifier(symbol.Name))
                 continue;
             if (GetViability(symbol, lookupOptions) < LookupViability.Viable)
                 continue;
@@ -1738,7 +1739,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundError(ErrorType, syntax);
         }
 
-        var lookupResult = LookupName(syntax.Token.Identifier, lookupOptions);
+        var lookupResult = LookupName(syntax.Token.Text.ToString(), lookupOptions);
         return BindLookupResult(lookupResult, null, syntax);
     }
 

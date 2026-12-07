@@ -20,7 +20,7 @@ public sealed record NamespaceDeclaration(
     ImmutableArray<NamespaceDeclaration> Children,
     ImmutableArray<FileSyntax> MemberRoots,
     ImmutableArray<SyntaxTree> SyntaxTrees,
-    ImmutableArray<IdentifierToken> NameTokens)
+    ImmutableArray<Token> NameTokens)
 {
     public ImmutableArray<NamespaceDeclSyntax> NamespaceDeclSyntaxes =>
     [
@@ -33,7 +33,7 @@ public sealed class NamespaceDeclarationBuilder(string name)
     public string Name { get; } = name;
     private readonly List<NamespaceDeclarationBuilder> _children = [];
     private readonly List<SyntaxTree> _syntaxTrees = [];
-    private readonly List<IdentifierToken> _nameTokens = [];
+    private readonly List<Token> _nameTokens = [];
     private readonly List<FileSyntax> _memberRoots = [];
 
     public NamespaceDeclarationBuilder AddChild(string name)
@@ -46,7 +46,7 @@ public sealed class NamespaceDeclarationBuilder(string name)
     public NamespaceDeclarationBuilder? TryGetChild(string name)
         => _children.FirstOrDefault(c => c.Name == name);
     
-    public void AddSyntaxRef(SyntaxTree tree, IdentifierToken nameToken)
+    public void AddSyntaxRef(SyntaxTree tree, Token nameToken)
     {
         Guard.MustBe(nameToken.Tree == tree);
         Guard.MustBe(nameToken.Text.SequenceEqual(Name));

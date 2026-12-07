@@ -5,5 +5,5 @@ namespace AxlCompiler.Syntax.Tree;
 public sealed class NamespaceNameSyntax(ImmutableArray<SyntaxElement> children)
     : SyntaxNode(SyntaxKind.NamespaceName, children)
 {
-    public IEnumerable<IdentifierToken> Parts => Children.OfType<IdentifierToken>();
+    public IEnumerable<Token> Parts => Children.OfType<Token>().Where(t => t.Kind is TokenKind.Identifier);
 }

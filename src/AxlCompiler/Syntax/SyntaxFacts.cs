@@ -59,7 +59,6 @@ public static class SyntaxFacts
         TokenKind.DoubleAmpersand => "&&",
         TokenKind.DoubleVerticalBar => "||",
         TokenKind.Bang => "!",
-        TokenKind.At => "@",
 
         // --- Assignment Symbols
         TokenKind.Equal => "=",
@@ -88,7 +87,7 @@ public static class SyntaxFacts
         TokenKind.GreaterThan => ">",
         TokenKind.GreaterThanEqual => ">=",
 
-        TokenKind.Identifier or
+        TokenKind.Identifier or TokenKind.MagicIdentifier or
             TokenKind.Comment or
             TokenKind.Whitespace or
             TokenKind.UnknownCharacters or
@@ -146,7 +145,7 @@ public static class SyntaxFacts
         => GetText(kind) is { } text && GetKeywordKind(text) is not null;
 
     public static bool IsWord(TokenKind kind)
-        => kind is TokenKind.Identifier or TokenKind.NumberLiteral || IsKeyword(kind);
+        => kind is TokenKind.Identifier or TokenKind.MagicIdentifier || IsKeyword(kind);
 
     public static bool IsTrivia(TokenKind kind)
         => kind is TokenKind.Whitespace or TokenKind.Comment;
@@ -172,12 +171,16 @@ public static class SyntaxFacts
     {
         if (name.Length == 0) return false;
         if (!char.IsAsciiLetter(name[0]) && name[0] is not '_') return false;
+        
         foreach (var c in name)
             if (!char.IsAsciiLetterOrDigit(c) && c is not '_')
                 return false;
 
         return true;
     }
+
+    public static bool IsIdentifierOrMagicIdentifier(ReadOnlySpan<char> name)
+        => IsIdentifier(name) || name.Length > 0 && name[0] is '@' && IsIdentifier(name[1..]);
 
     public static readonly TokenSet PrefixOperators = TokenSet.Of(TokenKind.Minus, TokenKind.Bang);
 

@@ -260,9 +260,16 @@ public partial class Parser
     }
 
 
-    private MarkClose EnsureNameRef(ExpectedSyntax? expectedSyntax = null)
+    private MarkClose EnsureNameRef(ExpectedSyntax? expectedSyntax = null, bool allowMagic = false)
     {
         var nameRef = _scanner.Open();
+
+        if (allowMagic && _scanner.IsAt(TokenKind.MagicIdentifier))
+        {
+            _scanner.Eat();
+            return _scanner.Close(nameRef, SyntaxKind.NameRef);
+        }
+        
         EnsureToken(TokenKind.Identifier, expectedSyntax);
         return _scanner.Close(nameRef, SyntaxKind.NameRef);
     }

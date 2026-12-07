@@ -68,12 +68,43 @@ public partial class ParserTests
         [Fact]
         public void InsertProbe_Inside_4()
             => InlineSnapshot.Validate(TokenKinds("abc a|bc"), "Identifier Whitespace ContinuationProbe Identifier Eof");
+        
+        [Fact]
+        public void InsertProbe_MagicIdentifier_1()
+            => InlineSnapshot.Validate(TokenKinds("abc @|abc"), "Identifier Whitespace ContinuationProbe MagicIdentifier Eof");
+        [Fact]
+        public void InsertProbe_MagicIdentifier_2()
+            => InlineSnapshot.Validate(TokenKinds("abc |@abc"), "Identifier Whitespace ContinuationProbe MagicIdentifier Eof");
+        [Fact]
+        public void InsertProbe_MagicIdentifier_3()
+            => InlineSnapshot.Validate(TokenKinds("abc @a|bc"), "Identifier Whitespace ContinuationProbe MagicIdentifier Eof");
+        [Fact]
+        public void InsertProbe_MagicIdentifier_4()
+            => InlineSnapshot.Validate(TokenKinds("abc @abc|"), "Identifier Whitespace ContinuationProbe MagicIdentifier Eof");
 
 
+        
+        
         [Fact]
         public void Continuations_Empty()
             => InlineSnapshot.Validate(Continuations("|"), """
-                fun var let namespace return if while break continue using struct static self mut const class for enum true false Identifier NumberLiteral " ! @ ( { -
+                fun var let namespace return if while break continue using struct static self mut const class for enum true false Identifier MagicIdentifier NumberLiteral " ! ( { -
+                """);
+        
+        [Fact]
+        public void Continuations_MagicIdentifier_1()
+            => InlineSnapshot.Validate(Continuations("@|"), """
+                fun var let return if while break continue struct static self mut const class for enum true false Identifier MagicIdentifier NumberLiteral " ! ( { -
+                """);
+        [Fact]
+        public void Continuations_MagicIdentifier_2()
+            => InlineSnapshot.Validate(Continuations("@|ab"), """
+                fun var let namespace return if while break continue using struct static self mut const class for enum true false Identifier MagicIdentifier NumberLiteral " ! ( { -
+                """);
+        [Fact]
+        public void Continuations_MagicIdentifier_3()
+            => InlineSnapshot.Validate(Continuations("@ab|"), """
+                fun var let namespace return if while break continue using struct static self mut const class for enum true false Identifier MagicIdentifier NumberLiteral " ! ( { -
                 """);
 
         [Fact]
@@ -108,7 +139,7 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Members3()
-            => InlineSnapshot.Validate(Continuations("@foo |"), "fun struct static mut const class enum @");
+            => InlineSnapshot.Validate(Continuations("@foo |"), "fun struct static mut const class enum MagicIdentifier");
 
         [Fact]
         public void Continuations_Members4()
@@ -156,7 +187,7 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Struct2()
-            => InlineSnapshot.Validate(Continuations("struct S { | }"), "fun static mut const init _init Identifier @ }");
+            => InlineSnapshot.Validate(Continuations("struct S { | }"), "fun static mut const init _init Identifier MagicIdentifier }");
 
         [Fact]
         public void Continuations_If1()
@@ -179,17 +210,17 @@ public partial class ParserTests
         [Fact]
         public void Continuations_AfterError1()
             => InlineSnapshot.Validate(Continuations("## |"), """
-                fun var let return if while break continue struct static self mut const class for enum true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for enum true false Identifier MagicIdentifier NumberLiteral " ! ( { -
                 """);
         [Fact]
         public void Continuations_AfterError2()
             => InlineSnapshot.Validate(Continuations("## pu|b"), """
-                fun var let return if while break continue struct static self mut const class for enum true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for enum true false Identifier MagicIdentifier NumberLiteral " ! ( { -
                 """);
         [Fact]
         public void Continuations_AfterError3()
             => InlineSnapshot.Validate(Continuations("#|"), """
-                fun var let return if while break continue struct static self mut const class for enum true false Identifier NumberLiteral " ! @ ( { -
+                fun var let return if while break continue struct static self mut const class for enum true false Identifier MagicIdentifier NumberLiteral " ! ( { -
                 """);
     }
 }

@@ -3,6 +3,12 @@ namespace AxlCompiler.Syntax;
 public enum TokenKind
 {
     Identifier,
+    
+    /// <summary>
+    /// `@` followed by an identifier. Text will include `@`
+    /// </summary>
+    MagicIdentifier,
+    
     Comment,
     Whitespace,
     UnknownCharacters,
@@ -56,7 +62,6 @@ public enum TokenKind
     DoubleAmpersand,
     DoubleVerticalBar,
     Bang,
-    At,
     DoubleDot,
 
     // --- Assignment Symbols
@@ -93,7 +98,6 @@ public static class TokenKindExtensions
     {
         public bool IsTrivia => SyntaxFacts.IsTrivia(kind);
 
-        public bool HasValue =>
-            kind is TokenKind.Identifier or TokenKind.NumberLiteral or TokenKind.StringText;
+        public bool HasValue => kind is TokenKind.NumberLiteral or TokenKind.StringText;
     }
 }

@@ -27,6 +27,14 @@ public sealed class SyntaxContext
 
     public bool IsInsideComment
         => LeftToken?.Kind is TokenKind.Comment;
+
+    /// <summary>
+    /// Whether the cursor sits directly at or inside a magic identifier.
+    /// true for <c>@|</c>, <c>@a|b</c>. false for <c>|@</c>, <c>@ |</c>.
+    /// </summary>
+    public bool IsInMagicIdentifier
+        => LeftToken is { Kind: TokenKind.MagicIdentifier } or { Kind: TokenKind.UnknownCharacters, Text: "@" };
+    
     
     public Token? LeftToken
     {

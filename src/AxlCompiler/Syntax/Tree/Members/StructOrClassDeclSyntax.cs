@@ -12,7 +12,7 @@ public sealed class StructOrClassDeclSyntax(ImmutableArray<SyntaxElement> childr
     
     public TypeParamListSyntax? TypeParameterList => Children.FirstOfTypeOrNull<TypeParamListSyntax>();
     
-    public IdentifierToken Name => Children.FirstOfType<IdentifierToken>();
+    public Token Name => Children.OfType<Token>().First(t => t.Kind is TokenKind.Identifier);
     
     public StructOrClassBodySyntax? Body => Children.FirstOfTypeOrNull<StructOrClassBodySyntax>();
 }

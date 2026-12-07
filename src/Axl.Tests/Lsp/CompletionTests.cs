@@ -25,11 +25,13 @@ public sealed class CompletionTests
         return string.Join("\n", itemTexts);
     }
     
-    private static string ItemsWithBase(string input)
+    private static string ItemsWithBase(string input, bool internalsVisible = false)
     {
         input = input.RemoveCaret(out var caret);
         var sourceText = SourceText.From(input);
         var compilation = Compilation.From(sourceText).WithBaseLibrary();
+        if (internalsVisible)
+            compilation = compilation.WithVisibleInternals();
 
         var itemTexts = CompletionHandler
             .GetCompletionItems(SourceLocation.EmptyAt(sourceText, caret), compilation, excludeReferencedCompilations: false)
@@ -43,6 +45,13 @@ public sealed class CompletionTests
     public void Empty()
         => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const class for enum true false");
 
+    [Fact]
+    public void Annotation_1()
+        => InlineSnapshot.Validate(ItemsWithBase("let a = 1; @|", internalsVisible: true), "");
+    [Fact]
+    public void Annotation_2()
+        => InlineSnapshot.Validate(ItemsWithBase("let b = 1; @a| fun A() { }", internalsVisible: true), "_Intrinsic");
+    
     [Fact]
     public void Nothing_Comment1()
         => InlineSnapshot.Validate(ItemsWithBase("// p|"), "");

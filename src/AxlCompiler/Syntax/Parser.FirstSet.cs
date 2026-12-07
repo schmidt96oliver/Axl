@@ -30,7 +30,7 @@ public partial class Parser
 
         public static readonly TokenSet Var = TokenSet.Of(TokenKind.VarKw, TokenKind.LetKw);
 
-        public static readonly TokenSet Annotation = TokenSet.Of(TokenKind.At);
+        public static readonly TokenSet Annotation = TokenSet.Of(TokenKind.MagicIdentifier);
 
         public static readonly TokenSet NonExprStmt = Var | TokenKind.WhileKw | TokenKind.ForKw;
 

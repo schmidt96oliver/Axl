@@ -7,7 +7,7 @@ public sealed class EnumDeclSyntax(ImmutableArray<SyntaxElement> children)
 {
     public IEnumerable<AnnotationSyntax> Annotations => Children.OfType<AnnotationSyntax>();
     
-    public IdentifierToken Name => Children.FirstOfType<IdentifierToken>();
+    public Token Name => Children.OfType<Token>().First(t => t.Kind is TokenKind.Identifier);
 
     public TypeParamListSyntax? TypeParameterList => Children.FirstOfTypeOrNull<TypeParamListSyntax>();
     

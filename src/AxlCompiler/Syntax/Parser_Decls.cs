@@ -48,8 +48,7 @@ public partial class Parser
     private MarkClose EatAnnotation()
     {
         var annotation = _scanner.Open();
-        _scanner.EatKnown(TokenKind.At);
-        EnsureNameRef();
+        EnsureNameRef(allowMagic: true);
         return _scanner.Close(annotation, SyntaxKind.Annotation);
     }
 

@@ -16,7 +16,7 @@ public sealed class VarDeclSyntax(ImmutableArray<SyntaxElement> children)
         }
     }
     
-    public IdentifierToken Name => Children.FirstOfType<IdentifierToken>();
+    public Token Name => Children.OfType<Token>().First(t => t.Kind is TokenKind.Identifier);
 
     public ExprSyntax? TypeAnnotation => Children
         .FirstOfTypeOrNull<TypeAnnotationClauseSyntax>()?

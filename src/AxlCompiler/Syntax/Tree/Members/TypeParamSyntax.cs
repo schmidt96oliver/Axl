@@ -5,5 +5,5 @@ namespace AxlCompiler.Syntax.Tree;
 public sealed class TypeParamSyntax(ImmutableArray<SyntaxElement> children)
     : SyntaxNode(SyntaxKind.TypeParam, children)
 {
-    public IdentifierToken Name => Children.FirstOfType<IdentifierToken>();
+    public Token Name => Children.OfType<Token>().First(t => t.Kind is TokenKind.Identifier);
 }

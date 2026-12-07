@@ -5,7 +5,7 @@ namespace AxlCompiler.Syntax.Tree;
 public sealed class FieldDeclSyntax(ImmutableArray<SyntaxElement> children)
     : MemberDeclSyntax(SyntaxKind.FieldDecl, children)
 {
-    public IdentifierToken Name => Children.FirstOfType<IdentifierToken>();
+    public Token Name => Children.OfType<Token>().First(t => t.Kind is TokenKind.Identifier);
 
     public ExprSyntax TypeExpr => Children.FirstOfType<TypeAnnotationClauseSyntax>().TypeExpr;
 }

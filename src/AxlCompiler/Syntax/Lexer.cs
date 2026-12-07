@@ -96,14 +96,6 @@ public sealed class Lexer
             _start = _next;
         }
 
-        public void AddIdentifier()
-        {
-            Debug.Assert(_next > _start);
-            _tokens.Add(Token.MakeIdentifier(SourceRange.FromBounds(_start, _next),
-                SourceText[_start.._next].ToString()));
-            _start = _next;
-        }
-
         public void AddNumberLiteral(NumberLiteralBase @base, string body, NumberLiteralSuffix suffix)
         {
             Debug.Assert(_next > _start);
@@ -152,10 +144,14 @@ public sealed class Lexer
                 scanner.AddToken(TokenKind.Comment);
                 break;
 
-            // --- Identifier or Keyword
+            // --- (Magic) Identifier or Keyword
             case var c when char.IsAsciiLetter(c) || c is '_':
                 scanner.AdvanceWhile(cc => char.IsAsciiLetterOrDigit(cc) || cc is '_');
                 AddIdentifierOrKeyword(ref scanner);
+                break;
+            case '@' when scanner.Peek() is var n && char.IsAsciiLetter(n) || n is '_':
+                scanner.AdvanceWhile(cc => char.IsAsciiLetterOrDigit(cc) || cc is '_');
+                scanner.AddToken(TokenKind.MagicIdentifier);
                 break;
 
             // --- Numbers
@@ -244,10 +240,6 @@ public sealed class Lexer
                     : TokenKind.GreaterThan);
                 break;
             
-            case '@':
-                scanner.AddToken(TokenKind.At);
-                break;
-            
             default:
                 scanner.AddUnknownCharacter();
                 break;
@@ -261,7 +253,7 @@ public sealed class Lexer
         if (SyntaxFacts.GetKeywordKind(text) is TokenKind keywordKind)
             scanner.AddToken(keywordKind);
         else
-            scanner.AddIdentifier();
+            scanner.AddToken(TokenKind.Identifier);
     }
 
     private static void LexNumber(ref Scanner scanner)
