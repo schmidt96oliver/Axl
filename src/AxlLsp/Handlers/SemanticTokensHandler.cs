@@ -131,11 +131,10 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
         {
             yield return (annotation.Prefix, SemanticTokenType.Decorator, []);
 
-            if (annotation.Kind is AnnotationKind.ExpectOutput
-                && tokenLocationInTestFile.Contains(annotation.Text))
-            {
+            if (annotation.Kind is AnnotationKind.ExpectOutput && tokenLocationInTestFile.Contains(annotation.Text))
                 yield return (annotation.Text, SemanticTokenType.String, []);
-            }
+            if (annotation.Kind is AnnotationKind.ExpectPanic && tokenLocationInTestFile.Contains(annotation.Text))
+                yield return (annotation.Text, SemanticTokenType.String, []);
             
             yield break;
         }

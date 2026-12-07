@@ -5,6 +5,43 @@ namespace AxlCompiler.Diagnostics;
 
 public closed partial record Diagnostic
 {
+    public static ImmutableArray<string> AllErrorIds
+    {
+        get
+        {
+            if (field.IsDefault)
+            {
+                field =
+                [
+                    .. typeof(Diagnostic).Assembly.GetTypes()
+                        .Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(Error)))
+                        .Select(t => t.Name)
+                ];
+            }
+
+            return field;
+        }
+    }
+    
+    public static ImmutableArray<string> AllLintIds
+    {
+        get
+        {
+            if (field.IsDefault)
+            {
+                field =
+                [
+                    .. typeof(Diagnostic).Assembly.GetTypes()
+                        .Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(Lint)))
+                        .Select(t => t.Name)
+                ];
+            }
+
+            return field;
+        }
+    }
+    
+    
     public virtual string Id => GetType().Name;
 
     /// <summary>

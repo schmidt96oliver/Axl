@@ -23,7 +23,8 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
     {
         return new CompletionRegistrationOptions
         {
-            DocumentSelector = TextDocumentSelector.ForAxlAndTaxl
+            DocumentSelector = TextDocumentSelector.ForAxlAndTaxl,
+            TriggerCharacters = new Container<string>(".", "@", "~"),
         };
     }
 
@@ -34,7 +35,8 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         if (axlLocation is null)
             return Task.FromResult(new CompletionList([]));
 
-        var items = GetCompletionItems(axlLocation.Location, axlLocation.Compilation, isRider: IsRider);
+        var isTaxl = Path.GetExtension(request.TextDocument.Uri.GetFileSystemPath()) is ".taxl";
+        var items = GetCompletionItems(axlLocation.Location, axlLocation.Compilation, isRider: IsRider, isTaxl: isTaxl);
         return Task.FromResult(new CompletionList(items));
     }
 
@@ -49,10 +51,16 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
     ///     Used mainly for testing.
     /// </param>
     internal static IEnumerable<CompletionItem> GetCompletionItems(SourceLocation at, Compilation compilation,
-        bool excludeReferencedCompilations = false, bool isRider = false)
+        bool excludeReferencedCompilations = false, bool isRider = false, bool isTaxl = false)
     {
         var context = SyntaxContext.At(at, compilation);
 
+        if (context.IsInsideComment && isTaxl)
+        {
+            foreach (var item in TaxlComment(context))
+                yield return item;
+        }
+        
         // Nothing to show
         if (context.IsInsideComment || context.IsInsideString)
             yield break;
@@ -86,6 +94,43 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         }
     }
 
+
+    private static IEnumerable<CompletionItem> TaxlComment(SyntaxContext context)
+    {
+        // !!! Also update TaxlFile !!!
+
+        if (IsValidStart("//@"))
+        {
+            yield return new CompletionItem { Label = "run", Kind = CompletionItemKind.Keyword };
+            yield return new CompletionItem { Label = "check", Kind = CompletionItemKind.Keyword };
+            yield return new CompletionItem { Label = "build", Kind = CompletionItemKind.Keyword };
+            yield return new CompletionItem { Label = "ignore-global-diagnostics", Kind = CompletionItemKind.Keyword };
+            yield return new CompletionItem { Label = "internals-visible", Kind = CompletionItemKind.Keyword };
+            yield return new CompletionItem { Label = "panic ", Kind = CompletionItemKind.Keyword, };
+            yield return new CompletionItem { Label = "fuel ", Kind = CompletionItemKind.Keyword, };
+        }
+
+        if (IsValidStart("//~"))
+        {
+            yield return new CompletionItem { Label = "error ", Kind = CompletionItemKind.Keyword };
+            yield return new CompletionItem { Label = "lint ", Kind = CompletionItemKind.Keyword };
+        }
+
+        if (context.LeftToken is { } && context.LeftToken.Text.StartsWith("//~error "))
+        {
+            foreach (var errorId in AxlCompiler.Diagnostics.Diagnostic.AllErrorIds)
+                yield return new CompletionItem { Label = errorId, Kind = CompletionItemKind.EnumMember };
+        }
+        if (context.LeftToken is { } && context.LeftToken.Text.StartsWith("//~lint "))
+        {
+            foreach (var errorId in AxlCompiler.Diagnostics.Diagnostic.AllLintIds)
+                yield return new CompletionItem { Label = errorId, Kind = CompletionItemKind.EnumMember };
+        }
+
+        bool IsValidStart(string expectedStart)
+            => context.LeftToken is { } && context.LeftToken.Text.StartsWith(expectedStart)
+                                        && !context.LeftToken.Text.ContainsAnyWhiteSpace();
+    }
 
     private static IEnumerable<CompletionItem> NamedArgumentItems(SyntaxContext context, ArgListSyntax argListSyntax, out bool acceptOtherItems)
     {

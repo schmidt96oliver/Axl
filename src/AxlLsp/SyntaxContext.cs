@@ -28,7 +28,7 @@ public sealed class SyntaxContext
     public bool IsInsideComment
         => LeftToken?.Kind is TokenKind.Comment;
     
-    private Token? LeftToken
+    public Token? LeftToken
     {
         get
         {

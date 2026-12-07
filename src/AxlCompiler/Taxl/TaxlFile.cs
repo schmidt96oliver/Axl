@@ -223,6 +223,8 @@ public sealed class TaxlFile
 
     private static Annotation? ParseSingleAnnotation(SourceLocation location)
     {
+        // !!! Also update completion handler !!!
+        
         var isSingleLine = location.SourceText.Lines[location.StartLine].Start == location.Start
                            && location.StartLine == location.EndLine;
         var text = location.Text;
