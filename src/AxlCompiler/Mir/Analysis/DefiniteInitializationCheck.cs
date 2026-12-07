@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Numerics;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
@@ -11,9 +12,9 @@ public sealed class DefiniteInitializationCheck
     private readonly MutMirFunction _fun;
     private readonly DiagnosticBag _diagnosticBag;
     private readonly List<FieldSymbol> _fields;
-    private readonly ulong _allFields;
+    private readonly BigInteger _allFields;
     
-    private readonly Dictionary<MutBasicBlock, ulong> _inSets;
+    private readonly Dictionary<MutBasicBlock, BigInteger> _inSets;
 
     
     public static void Check(SourceInitFunDefinition initFun, MutMirFunction fun, DiagnosticBag bag)
@@ -33,19 +34,16 @@ public sealed class DefiniteInitializationCheck
         _diagnosticBag = diagnosticBag;
 
         _fields = [.. initFun.Owner.DeclaredMembers.OfType<FieldSymbol>()];
-        Guard.MustBe(_fields.Count <= 64, "Can only check up to 64 fields.");
 
         // For 4 fields, this is ...0001111, so the last
         // n = amount of fields bits are set.
-        _allFields = _fields.Count == 64 
-            ? ulong.MaxValue 
-            : (1uL << _fields.Count) - 1;
+        _allFields = (BigInteger.One << _fields.Count) - 1;
         
         // Start entry with no fields initialized,
         // all other blocks start fully initialized.
         _inSets = [];
         foreach (var block in fun.BasicBlocks)
-            _inSets.Add(block, block == fun.Entry ? 0L : ulong.MaxValue);
+            _inSets.Add(block, block == fun.Entry ? BigInteger.Zero : BigInteger.MinusOne);
     }
     
     private void CalculateInSets()
@@ -62,7 +60,7 @@ public sealed class DefiniteInitializationCheck
 
         return;
 
-        void Visit(MutBasicBlock block, ulong incoming)
+        void Visit(MutBasicBlock block, BigInteger incoming)
         {
             var inSet = _inSets[block];
             var newInSet = inSet & incoming;
@@ -74,9 +72,9 @@ public sealed class DefiniteInitializationCheck
         }
     }
 
-    private ulong AssignedIn(MutBasicBlock block)
+    private BigInteger AssignedIn(MutBasicBlock block)
     {
-        var fields = 0uL;
+        var fields = BigInteger.Zero;
 
         foreach (var instruction in block.Instructions)
             fields |= AssignedOn(instruction);
@@ -84,9 +82,9 @@ public sealed class DefiniteInitializationCheck
         return fields;
     }
 
-    private ulong AssignedOn(Instruction instruction)
+    private BigInteger AssignedOn(Instruction instruction)
     {
-        var assigned = 0uL;
+        var assigned = BigInteger.Zero;
 
         foreach (var target in instruction.Targets)
             assigned |= AssignedOn(target);
@@ -94,28 +92,28 @@ public sealed class DefiniteInitializationCheck
         return assigned;
     }
 
-    private ulong AssignedOn(Place target)
+    private BigInteger AssignedOn(Place target)
     {
         // Assignment to a mut self assigns all fields.
         if (target is Place.Deref { Reference: Place.Local derefLocal } && derefLocal.Def == _fun.Parameters[0])
             return _allFields;
 
         if (target is Place.Field { Receiver: var receiver, FieldSymbol: var field } && IsSelfReference(receiver))
-            return 1uL << _fields.IndexOf(field);
+            return BigInteger.One << _fields.IndexOf(field);
 
-        return 0uL;
+        return BigInteger.Zero;
     }
 
-    private (ulong Field, SyntaxNode? Syntax) ReferencedFieldOn(Place place)
+    private (BigInteger Field, SyntaxNode? Syntax) ReferencedFieldOn(Place place)
     {
         // This is slightly different from AssignedOn in that it
         // descends into nested fields. For self.A.B.C it returns self.A
         
         if (place is not Place.Field { Receiver: var receiver, FieldSymbol: var field })
-            return (0uL, null);
+            return (BigInteger.Zero, null);
 
         if (IsSelfReference(receiver))
-            return (1uL << _fields.IndexOf(field), place.Syntax);
+            return (BigInteger.One << _fields.IndexOf(field), place.Syntax);
 
         return ReferencedFieldOn(receiver);
     }
@@ -131,8 +129,8 @@ public sealed class DefiniteInitializationCheck
         => place is Place.Local local && local.Def == _fun.Parameters[0] ||
            place is Place.Deref { Reference: Place.Local derefLocal } && derefLocal.Def == _fun.Parameters[0];
     
-    private ImmutableArray<FieldSymbol> FieldSymbols(ulong fields) 
-        => [.. _fields.Where((_, i) => (fields & (1uL << i)) != 0)];
+    private ImmutableArray<FieldSymbol> FieldSymbols(BigInteger fields) 
+        => [.. _fields.Where((_, i) => (fields & (BigInteger.One << i)) != 0)];
 
     private void Check(MutBasicBlock block)
     {
@@ -164,7 +162,7 @@ public sealed class DefiniteInitializationCheck
             CheckReturn(returnTerminator.Syntax, assignedFields);
     }
 
-    private Void CheckOperand(Operand operand, ulong assignedFields, SyntaxNode? enclosingSyntax)
+    private Void CheckOperand(Operand operand, BigInteger assignedFields, SyntaxNode? enclosingSyntax)
     {
         if (IsSelfReference(operand))
         {
@@ -187,7 +185,7 @@ public sealed class DefiniteInitializationCheck
         };
     }
 
-    private Void CheckReferencedField(Place place, ulong assignedFields)
+    private Void CheckReferencedField(Place place, BigInteger assignedFields)
     {
         var referenced = ReferencedFieldOn(place);
         if (referenced.Field == 0 || (referenced.Field & assignedFields) != 0)
@@ -203,7 +201,7 @@ public sealed class DefiniteInitializationCheck
         return new Void();
     }
 
-    private void CheckReturn(SyntaxNode? syntax, ulong assignedFields)
+    private void CheckReturn(SyntaxNode? syntax, BigInteger assignedFields)
     {
         if ((assignedFields & _allFields) == _allFields)
             return;
