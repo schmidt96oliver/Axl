@@ -44,7 +44,7 @@ public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandler
                     lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
                     (int)ShowMirKind.Lowered
                 ],
-                Title = $"Show Mir: Lowered for '{MirFacts.MirFunName(body)}'"
+                Title = $"Show Mir 0: Lowered '{MirFacts.MirFunName(body)}'"
             };
         }
 
@@ -59,7 +59,7 @@ public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandler
                     lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
                     (int)ShowMirKind.BuiltNoCleanup
                 ],
-                Title = "Show Mir: Built (no cleanup)",
+                Title = "Show Mir 1: Built (no cleanup)",
             };
             yield return new Command
             {
@@ -70,7 +70,7 @@ public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandler
                     lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
                     (int)ShowMirKind.BuiltCleaned
                 ],
-                Title = "Show Mir: Built clean",
+                Title = "Show Mir 2: Built clean",
             };
         }
     }

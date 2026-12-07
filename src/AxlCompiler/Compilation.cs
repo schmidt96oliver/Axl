@@ -109,8 +109,6 @@ public class Compilation
         }
     }
 
-    public bool IsBaseLibCompilation => BaseLibrary.BaseNamespace.Compilation == this;
-
     /// <summary>
     ///     Enumerates all symbols contained in this compilation that have a body, excluding
     ///     those in <see cref="ReferencedCompilations" /> and excluding intrinsics.
@@ -131,10 +129,10 @@ public class Compilation
                         Intrinsic => []
                     },
                     FunSymbol => throw new UnreachableException("Specialized funs should not be on compilation."),
-                    ScriptSymbol script => [.. Inner(script.Fun), .. script.MembersVisibleFrom(this).SelectMany(Inner)],
+                    ScriptSymbol script => [.. Inner(script.Fun), .. script.DeclaredMembers.SelectMany(Inner)],
                     ConstSymbol @const => [@const],
 
-                    NamespaceSymbol or TypeSymbol => symbol.MembersVisibleFrom(this).SelectMany(Inner),
+                    NamespaceSymbol or TypeSymbol => symbol.DeclaredMembers.SelectMany(Inner),
                     LocalSymbol or FieldSymbol or AnnotationSymbol or VariantSymbol => []
                 };
             }

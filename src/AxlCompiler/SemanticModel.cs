@@ -32,10 +32,16 @@ public sealed class SemanticModel(Compilation compilation)
 
     public BodyOwner? BodyAt(SourceLocation location)
     {
+        // Comparing against syntax, leading and trailing trivia does not match,
+        // but for scripts, they should match.
+        var matchingOwners = compilation.BodyOwners.Where(owner => owner.Symbol.DeclarationContains(location));
+        if (compilation.FileSymbolFor(compilation.SyntaxTreeFor(location)) is ScriptSymbol script)
+            matchingOwners = matchingOwners.Concat([script.Fun]);
+        
         // Bodies might be overlapping when a script contains funs or whenever
         // I add local funs again or similar. In that case, take the most specific
         // one, i.e. the one with the smallest declaration.
-        return compilation.BodyOwners.Where(owner => owner.Symbol.DeclarationContains(location))
+        return matchingOwners
             .OrderBy(owner => owner.Symbol.DeclaringSyntax.Sum(s => s.Location.Length))
             .Select(BodyOwner? (owner) => owner)
             .FirstOrDefault();

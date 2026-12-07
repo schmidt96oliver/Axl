@@ -25,12 +25,14 @@ public partial class SemanticModelTests
 
         [Fact]
         public void Script()
-            => InlineSnapshot.Validate(At("let a =| 1; f|un A() { |} const Const: |I32|"), """
+            => InlineSnapshot.Validate(At("|//bla|bla\n let a =| 1; f|un A() { |} const Const: |I32|"), """
+                                                                                      <script>
+                                                                                      <script>
                                                                                       <script>
                                                                                       A
                                                                                       A
                                                                                       Const
-                                                                                      <null>
+                                                                                      <script>
                                                                                       """);
         
         [Fact]
@@ -39,7 +41,7 @@ public partial class SemanticModelTests
                                                                         <script>
                                                                         A
                                                                         A
-                                                                        <null>
+                                                                        <script>
                                                                         """);
     }
 }
