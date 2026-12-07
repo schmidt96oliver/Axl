@@ -18,7 +18,6 @@ public sealed partial class SemanticModelTests
             var exprs = tree.FileSyntax.Traverse()
                 .OfType<ExprSyntax>()
                 .Where(expr =>
-                    expr.Parent is not AnnotationSyntax && // Annotations and arg names don't produce bound nodes
                     !(expr.Parent is ArgSyntax arg && arg.Name == expr) &&
                     !(expr.Parent is MemberAccessExprSyntax memberAccess &&
                       memberAccess.Member == expr) && // member access left is bound through member access

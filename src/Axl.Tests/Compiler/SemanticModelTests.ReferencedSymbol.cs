@@ -78,13 +78,11 @@ public partial class SemanticModelTests
             };
             
             // Magic identifier (currently) bind only the identifier part
-            var expectedName = nameRef.Token.Kind is TokenKind.MagicIdentifier
-                ? nameRef.Text[1..].ToString()
-                : nameRef.Text.ToString();
+            var expectedName = nameRef.Text.ToString();
             
             var wrongName = symbols.Where(s => s.Name != expectedName).ToList();
             if (wrongName.Count > 0)
-                return "Unexpected name on " + string.Join(", ", wrongName.Select(s => s.ShortDisplayText));
+                return $"Expected name '{expectedName}', got " + string.Join(", ", wrongName.Select(s => $"'{s.Name}'"));
 
             return null;
         }
@@ -305,13 +303,13 @@ public partial class SemanticModelTests
                                          |Over(true);
                                          |Over(1, 2);
                                          """), """
-                'Over' Resolved: fun Over()
-                'Over' Resolved: fun Over(a: Base.String)
+                'Over' Resolved: fun Over(): Base.Unit
+                'Over' Resolved: fun Over(a: Base.String): Base.Unit
                 'Over' Unresolved:
-                   fun Over(a: Base.String)
+                   fun Over(a: Base.String): Base.Unit
                 'Over' Unresolved:
-                   fun Over()
-                   fun Over(a: Base.String)
+                   fun Over(): Base.Unit
+                   fun Over(a: Base.String): Base.Unit
                 """);
         }
 
@@ -325,12 +323,12 @@ public partial class SemanticModelTests
                                          |Id[I32, I32](1);    // Unresolved (NoApplicableOverload): Id[T]
                                          |Id();               // Unresolved (NoApplicableOverload): Id[T], nothing to infer from
                                          """), """
-                'Id' Resolved: fun Id[Base.I32](t: Base.I32)
-                'Id' Resolved: fun Id[Base.I32](t: Base.I32)
+                'Id' Resolved: fun Id[Base.I32](t: Base.I32): Base.I32
+                'Id' Resolved: fun Id[Base.I32](t: Base.I32): Base.I32
                 'Id' Unresolved:
-                   fun Id[T](t: T)
+                   fun Id[T](t: T): T
                 'Id' Unresolved:
-                   fun Id[T](t: T)
+                   fun Id[T](t: T): T
                 """);
         }
 
@@ -342,7 +340,7 @@ public partial class SemanticModelTests
                                          let f = |F;    // Unresolved (NotUsable): F, a fun used as a value
                                          """), """
                 'F' Unresolved:
-                   fun F()
+                   fun F(): Base.Unit
                 """);
         }
 
@@ -361,11 +359,11 @@ public partial class SemanticModelTests
                                          }
                                          """), """
                 'X' Resolved: field Q.X: Base.I32
-                'Len' Resolved: fun Q.Len()
+                'Len' Resolved: fun Q.Len(): Base.I32
                 'X' Unresolved:
                    field Q.X: Base.I32
                 'Len' Unresolved:
-                   fun Q.Len()
+                   fun Q.Len(): Base.I32
                 """);
         }
 
@@ -390,15 +388,15 @@ public partial class SemanticModelTests
                                          P.|X;          // Unresolved (NotUsable): X, instance field through type
                                          """), """
                 'P' Resolved: struct P
-                'Make' Resolved: fun P.Make()
-                'Len' Resolved: fun P.Len()
-                'Bump' Resolved: fun P.Bump()
+                'Make' Resolved: fun P.Make(): P
+                'Len' Resolved: fun P.Len(): Base.I32
+                'Bump' Resolved: fun P.Bump(): Base.Unit
                 'Make' Unresolved:
-                   fun P.Make()
+                   fun P.Make(): P
                 'Len' Unresolved:
-                   fun P.Len()
+                   fun P.Len(): Base.I32
                 'Bump' Unresolved:
-                   fun P.Bump()
+                   fun P.Bump(): Base.Unit
                 'X' Unresolved:
                    field P.X: Base.I32
                 """);
@@ -437,15 +435,15 @@ public partial class SemanticModelTests
                                              fun L(c: |Color) {}                // Resolved: struct Color
                                          }
                                          """), """
-                                               'Color' Resolved: field S.Color: Color
-                                               'R' Resolved: field Color.R: Base.I32
-                                               'Color' Resolved: struct Color
-                                               'Red' Resolved: fun Color.Red()
-                                               'Color' Resolved: field S.Color: Color
-                                               'Color' Resolved: struct Color
-                                               'Red' Resolved: fun Color.Red()
-                                               'Color' Resolved: struct Color
-                                               """);
+                'Color' Resolved: field S.Color: Color
+                'R' Resolved: field Color.R: Base.I32
+                'Color' Resolved: struct Color
+                'Red' Resolved: fun Color.Red(): Color
+                'Color' Resolved: field S.Color: Color
+                'Color' Resolved: struct Color
+                'Red' Resolved: fun Color.Red(): Color
+                'Color' Resolved: struct Color
+                """);
         }
 
 
@@ -462,7 +460,7 @@ public partial class SemanticModelTests
                                          """), """
                 'F' Unresolved:
                    struct F
-                   fun F()
+                   fun F(): Base.Unit
                 """);
         }
 

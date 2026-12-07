@@ -115,7 +115,7 @@ public closed class Symbol(Compilation compilation, string name, Symbol? owner)
     /// <summary>
     ///     Whether this symbol can only be accessed within the same compilation.
     /// </summary>
-    public virtual bool IsInternal => Name is ['_', ..] || Owner?.IsInternal == true;
+    public virtual bool IsInternal => Name is ['_', ..] or ['@', '_', ..] || Owner?.IsInternal == true;
 
     /// <summary>
     ///     All members that are declared on this symbol. They could not be visible.

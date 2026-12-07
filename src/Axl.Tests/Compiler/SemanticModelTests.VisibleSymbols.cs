@@ -96,15 +96,15 @@ public sealed partial class SemanticModelTests
                                                         let a = 10;
                                                         a.|
                                                         """, showBase: true), """
-                WrapToU8 (fun Base.I32.WrapToU8())
-                ToU8 (fun Base.I32.ToU8())
-                ToI64 (fun Base.I32.ToI64())
-                RoundToF32 (fun Base.I32.RoundToF32())
-                ToF64 (fun Base.I32.ToF64())
-                AddWrapped (fun Base.I32.AddWrapped(right: Base.I32))
-                SubWrapped (fun Base.I32.SubWrapped(right: Base.I32))
-                MulWrapped (fun Base.I32.MulWrapped(right: Base.I32))
-                ToString (fun Base.I32.ToString())
+                WrapToU8 (fun Base.I32.WrapToU8(): Base.U8)
+                ToU8 (fun Base.I32.ToU8(): Base.U8)
+                ToI64 (fun Base.I32.ToI64(): Base.I64)
+                RoundToF32 (fun Base.I32.RoundToF32(): Base.F32)
+                ToF64 (fun Base.I32.ToF64(): Base.F64)
+                AddWrapped (fun Base.I32.AddWrapped(right: Base.I32): Base.I32)
+                SubWrapped (fun Base.I32.SubWrapped(right: Base.I32): Base.I32)
+                MulWrapped (fun Base.I32.MulWrapped(right: Base.I32): Base.I32)
+                ToString (fun Base.I32.ToString(): Base.String)
                 """);
 
         [Fact]
@@ -113,11 +113,9 @@ public sealed partial class SemanticModelTests
                                                         Base.|
                                                         """, showBase: true), """
                 MutList (class Base.MutList[T])
-                Panic (fun Base.Panic(message: Base.String))
-                Panic (fun Base.Panic())
-                Require (fun Base.Require(condition: Base.Bool))
-                Assert (fun Base.Assert(condition: Base.Bool))
-                Unreachable (fun Base.Unreachable())
+                Panic (fun Base.Panic(message: Base.String): Base.Never)
+                Panic (fun Base.Panic(): Base.Never)
+                Unreachable (fun Base.Unreachable(): Base.Never)
                 Never (enum Base.Never)
                 Unit (struct Base.Unit)
                 Bool (struct Base.Bool)
@@ -126,9 +124,9 @@ public sealed partial class SemanticModelTests
                 I64 (struct Base.I64)
                 F32 (struct Base.F32)
                 F64 (struct Base.F64)
-                Print (fun Base.Print(string: Base.String))
-                PrintLine (fun Base.PrintLine())
-                PrintLine (fun Base.PrintLine(string: Base.String))
+                Print (fun Base.Print(string: Base.String): Base.Unit)
+                PrintLine (fun Base.PrintLine(): Base.Unit)
+                PrintLine (fun Base.PrintLine(string: Base.String): Base.Unit)
                 Range (struct Base.Range)
                 String (struct Base.String)
                 Io (namespace Base.Io)

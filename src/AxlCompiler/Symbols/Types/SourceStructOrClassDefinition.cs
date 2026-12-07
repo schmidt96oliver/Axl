@@ -1,5 +1,4 @@
 ﻿using System.Collections.Immutable;
-using System.Diagnostics;
 using AxlCompiler.Binding;
 using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
@@ -21,7 +20,6 @@ public closed class SourceStructOrClassDefinition(
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingMembers = false;
     private bool _isBindingTypeParameters = false;
-    private bool _isBindingAnnotations = false;
 
     public StructOrClassDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
@@ -57,29 +55,6 @@ public closed class SourceStructOrClassDefinition(
             return field;
         }
     }
-
-
-    /// <inheritdoc />
-    public override ImmutableArray<AnnotationSymbol> Annotations
-    {
-        get
-        {
-            if (field.IsDefault)
-            {
-                if (_isBindingAnnotations)
-                    throw new CycleException();
-                _isBindingAnnotations = true;
-
-                field = new Binder(new MemberScope(enclosingScope, Identity), _sideEffects)
-                    .BindAnnotations([.. DeclarationSyntax.Annotations]);
-
-                _isBindingAnnotations = false;
-            }
-
-            return field;
-        }
-    }
-
     
     public override ImmutableArray<Symbol> DeclaredMembers
     {
@@ -115,7 +90,6 @@ public closed class SourceStructOrClassDefinition(
     public override void Complete(BinderSideEffects sideEffects)
     {
         _ = TypeParameters;
-        _ = Annotations;
         foreach (var member in DeclaredMembers)
             member.Complete(sideEffects);
 

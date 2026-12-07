@@ -4,6 +4,8 @@
 
 # Now
 
+* Remove `FunBody` union, move body to specific fun definitions; Only magic carries intrinsic
+
 * fix: Completion on lhs after `is`
   * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
   * Even if lookup options sees them, they would not pass speculative binding
@@ -55,8 +57,7 @@ Classes
 `_` visibility
 
 * [ ] Base's `_` names invisible without `//@internals-visible`: `"x"._utf8` gives `UndefinedMember`
-* [ ] Same for `_Vm.BufferNew`: gives `UndefinedName`
-* [ ] `@_Intrinsic` in user code gives `UnknownAnnotation`
+* [ ] Same for `@_BufferNew`: gives `UndefinedName`
 * [ ] Members inherit internal-ness from their owner
 
 Target typing (negative rules)
@@ -121,7 +122,7 @@ Smaller gaps
 * LSP: Signature help
 * LSP: folding ranges
 
-* ?? Enums: Offer intrinsic `@_Intrinsic fun _RawValue(): I32`
+* ?? Enums: Offer intrinsic `@_RawValue/Flag/Discriminant`
 
 # Ideas
 

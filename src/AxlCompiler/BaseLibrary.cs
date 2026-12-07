@@ -59,85 +59,10 @@ public sealed class BaseLibrary(Compilation compilation)
         [KnownName.Never] = "Never",
         [KnownName.Unit] = "Unit",
         [KnownName.Range] = "Range",
-        [KnownName.UnsafeMutBuffer_T] = "UnsafeMutBuffer"
+        [KnownName.UnsafeMutBuffer_T] = "_UnsafeMutBuffer",
     }.ToFrozenDictionary();
 
-    public static readonly FrozenDictionary<string, Intrinsic> KnownIntrinsics = new Dictionary<string, Intrinsic>
-    {
-        ["Base.Panic"] = SpecialIntrinsic.Panic,
-        ["Base.Assert"] = SpecialIntrinsic.Assert,
-        ["Base.Require"] = SpecialIntrinsic.Require,
-        
-        ["Base._Vm.BufferNew[T]"] = VmCallKind.BufferNew,
-        ["Base._Vm.BufferAt[T]"] = VmCallKind.BufferAt,
-        ["Base._Vm.BufferLength[T]"] = VmCallKind.BufferLength,
-        ["Base._Vm.BufferCopy[T]"] = VmCallKind.BufferCopy,
-        ["Base._Vm.BufferFreeze[T]"] = VmCallKind.BufferFreeze,
-
-        ["Base._Vm.WriteFile"] = VmCallKind.WriteFile,
-        ["Base._Vm.ReadFile"] = VmCallKind.ReadFile,
-
-        ["Base._Vm.I32ToUtf8"] = VmCallKind.I32ToUtf8,
-        ["Base._Vm.I64ToUtf8"] = VmCallKind.I64ToUtf8,
-        ["Base._Vm.F32ToUtf8"] = VmCallKind.F32ToUtf8,
-        ["Base._Vm.F64ToUtf8"] = VmCallKind.F64ToUtf8,
-
-        ["Base.Bool.!"] = OperatorKind.NotBool,
-        ["Base.Bool.=="] = OperatorKind.EqualsBool,
-
-        ["Base.U8.ToI32"] = OperatorKind.U8ToI32,
-
-        ["Base.I32.+"] = OperatorWithOverflowKind.AddI32Ovf,
-        ["Base.I32.-"] = OperatorWithOverflowKind.SubI32Ovf,
-        ["Base.I32.*"] = OperatorWithOverflowKind.MulI32Ovf,
-        ["Base.I32.AddWrapped"] = OperatorKind.AddI32Wrap,
-        ["Base.I32.SubWrapped"] = OperatorKind.SubI32Wrap,
-        ["Base.I32.MulWrapped"] = OperatorKind.MulI32Wrap,
-        ["Base.I32._DivFloorUck"] = OperatorKind.DivFloorI32Uck,
-        ["Base.I32._ModFloorUck"] = OperatorKind.ModFloorI32Uck,
-        ["Base.I32.<"] = OperatorKind.LessThanI32,
-        ["Base.I32.=="] = OperatorKind.EqualsI32,
-        ["Base.I32.WrapToU8"] = OperatorKind.WrapI32ToU8,
-        ["Base.I32.ToF64"] = OperatorKind.I32ToF64,
-        ["Base.I32.ToI64"] = OperatorKind.I32ToI64,
-        
-        ["Base.I64.+"] = OperatorWithOverflowKind.AddI64Ovf,
-        ["Base.I64.-"] = OperatorWithOverflowKind.SubI64Ovf,
-        ["Base.I64.*"] = OperatorWithOverflowKind.MulI64Ovf,
-        ["Base.I64.AddWrapped"] = OperatorKind.AddI64Wrap,
-        ["Base.I64.SubWrapped"] = OperatorKind.SubI64Wrap,
-        ["Base.I64.MulWrapped"] = OperatorKind.MulI64Wrap,
-        ["Base.I64._DivFloorUck"] = OperatorKind.DivFloorI64Uck,
-        ["Base.I64._ModFloorUck"] = OperatorKind.ModFloorI64Uck,
-        ["Base.I64.<"] = OperatorKind.LessThanI64,
-        ["Base.I64.=="] = OperatorKind.EqualsI64,
-        ["Base.I64.RoundToF64"] = OperatorKind.RoundI64ToF64,
-        ["Base.I64.RoundToF32"] = OperatorKind.RoundI64ToF32,
-        ["Base.I64.WrapToI32"] = OperatorKind.WrapI64ToI32,
-
-        ["Base.F32.Negate"] = OperatorKind.NegF32,
-        ["Base.F32.+"] = OperatorKind.AddF32,
-        ["Base.F32.-"] = OperatorKind.SubF32,
-        ["Base.F32.*"] = OperatorKind.MulF32,
-        ["Base.F32./"] = OperatorKind.DivF32,
-        ["Base.F32.<"] = OperatorKind.LessThanF32,
-        ["Base.F32.=="] = OperatorKind.EqualsF32,
-
-        ["Base.F64.Negate"] = OperatorKind.NegF64,
-        ["Base.F64.+"] = OperatorKind.AddF64,
-        ["Base.F64.-"] = OperatorKind.SubF64,
-        ["Base.F64.*"] = OperatorKind.MulF64,
-        ["Base.F64./"] = OperatorKind.DivF64,
-        ["Base.F64.<"] = OperatorKind.LessThanF64,
-        ["Base.F64.=="] = OperatorKind.EqualsF64,
-        ["Base.F64.Floor"] = OperatorKind.FloorF64,
-        ["Base.F64.Ceil"] = OperatorKind.CeilF64,
-        ["Base.F64.Trunc"] = OperatorKind.TruncF64,
-        ["Base.F64.RoundTiesEven"] = OperatorKind.RoundTiesEvenF64,
-        ["Base.F64._TruncToI64Uck"] = OperatorKind.TruncF64ToI64Uck,
-    }.ToFrozenDictionary();
-
-
+    
     private readonly Dictionary<KnownName, TypeSymbol> _baseTypes = [];
     private readonly DiagnosticBag _diagnosticBag = new();
 
@@ -177,28 +102,224 @@ public sealed class BaseLibrary(Compilation compilation)
         }
     }
 
-
-    public AnnotationSymbol IntrinsicAnnotation
+    public ImmutableArray<FunSymbol> MagicFuns
     {
         get
         {
-            // Annotations must live on the base library of the actual base library
-            // compilation to keep identity.
-            
-            if (field is null)
-            {
-                if (BaseNamespace.Compilation == compilation)
-                    field = new AnnotationSymbol(owner: BaseNamespace, "_Intrinsic", AnnotationScope.Fun);
-                else
-                    field = BaseNamespace.Compilation.BaseLibrary.IntrinsicAnnotation;
-            }
+            if (!field.IsDefault)
+                return field;
 
+            if (BaseNamespace.Compilation != compilation)
+            {
+                field = BaseNamespace.Compilation.BaseLibrary.MagicFuns;
+                return field;
+            }
+            
+            field =
+            [
+                // --- Specials
+                MagicFunDefinition.SingleParam(compilation, "@Panic", LowererIntrinsic.Panic, "message", String, Never),
+                MagicFunDefinition.SingleParam(compilation, "@Assert", LowererIntrinsic.Assert, "condition", Bool, Unit),
+                MagicFunDefinition.SingleParam(compilation, "@Require", LowererIntrinsic.Require, "condition", Bool, Unit),
+                
+                MagicFunDefinition.SingleParam(compilation, "@TypeNameOf", BinderIntrinsic.TypeNameOf, "expression", new MagicTypeSymbol(compilation, "Any"), String),
+                
+                // --- Files and buffers
+                MakeWriteFile(),
+                MakeReadFile(),
+                MakeBufferNew(),
+                MakeBufferAt(),
+                MakeBufferLength(),
+                MakeBufferFreeze(),
+                MakeBufferCopy(),
+                
+                // --- Int/Float conversion
+                MagicFunDefinition.SingleParam(compilation, "@_U8ToI32", OperatorKind.U8ToI32, U8, returnType: I32),
+                
+                MagicFunDefinition.SingleParam(compilation, "@_WrapI32ToU8", OperatorKind.WrapI32ToU8, I32, returnType: U8),
+                MagicFunDefinition.SingleParam(compilation, "@_I32ToI64", OperatorKind.I32ToI64, I32, returnType: I64),
+                MagicFunDefinition.SingleParam(compilation, "@_I32ToF64", OperatorKind.I32ToF64, I32, returnType: F64),
+                
+                MagicFunDefinition.SingleParam(compilation, "@_WrapI64ToI32", OperatorKind.WrapI64ToI32, I64, returnType: I32),
+                MagicFunDefinition.SingleParam(compilation, "@_RoundI64ToF32", OperatorKind.RoundI64ToF32, I64, returnType: F32),
+                MagicFunDefinition.SingleParam(compilation, "@_RoundI64ToF64", OperatorKind.RoundI64ToF64, I64, returnType: F64),
+
+                MagicFunDefinition.SingleParam(compilation, "@_TruncF64ToI64Uck", OperatorKind.TruncF64ToI64Uck, F64, returnType: I64),
+                
+                // --- ToString conversion
+                MagicFunDefinition.SingleParam(compilation, "@_I32ToUtf8", VmCallKind.I32ToUtf8, I32, returnType: UnsafeMutBuffer(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_I64ToUtf8", VmCallKind.I64ToUtf8, I64, returnType: UnsafeMutBuffer(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_F32ToUtf8", VmCallKind.F32ToUtf8, F32, returnType: UnsafeMutBuffer(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_F64ToUtf8", VmCallKind.F64ToUtf8, F64, returnType: UnsafeMutBuffer(U8)),
+                
+                // --- Bool operators
+                MagicFunDefinition.Binary(compilation, "@_EqualsBool", OperatorKind.EqualsBool, Bool),
+                MagicFunDefinition.Unary(compilation, "@_NotBool", OperatorKind.NotBool, Bool),
+                
+                // --- I32 operators
+                MagicFunDefinition.Binary(compilation, "@_AddI32Ovf", OperatorWithOverflowKind.AddI32Ovf, I32),
+                MagicFunDefinition.Binary(compilation, "@_SubI32Ovf", OperatorWithOverflowKind.SubI32Ovf, I32),
+                MagicFunDefinition.Binary(compilation, "@_MulI32Ovf", OperatorWithOverflowKind.MulI32Ovf, I32),
+                
+                MagicFunDefinition.Binary(compilation, "@_AddI32Wrap", OperatorKind.AddI32Wrap, I32),
+                MagicFunDefinition.Binary(compilation, "@_SubI32Wrap", OperatorKind.SubI32Wrap, I32),
+                MagicFunDefinition.Binary(compilation, "@_MulI32Wrap", OperatorKind.MulI32Wrap, I32),
+                MagicFunDefinition.Binary(compilation, "@_DivFloorI32Uck", OperatorKind.DivFloorI32Uck, I32),
+                MagicFunDefinition.Binary(compilation, "@_ModFloorI32Uck", OperatorKind.ModFloorI32Uck, I32),
+                
+                MagicFunDefinition.Comparison(compilation, "@_LessThanI32", OperatorKind.LessThanI32, I32),
+                MagicFunDefinition.Comparison(compilation, "@_EqualsI32", OperatorKind.EqualsI32, I32),
+                
+                // --- I64 operators
+                MagicFunDefinition.Binary(compilation, "@_AddI64Ovf", OperatorWithOverflowKind.AddI64Ovf, I64),
+                MagicFunDefinition.Binary(compilation, "@_SubI64Ovf", OperatorWithOverflowKind.SubI64Ovf, I64),
+                MagicFunDefinition.Binary(compilation, "@_MulI64Ovf", OperatorWithOverflowKind.MulI64Ovf, I64),
+                
+                MagicFunDefinition.Binary(compilation, "@_AddI64Wrap", OperatorKind.AddI64Wrap, I64),
+                MagicFunDefinition.Binary(compilation, "@_SubI64Wrap", OperatorKind.SubI64Wrap, I64),
+                MagicFunDefinition.Binary(compilation, "@_MulI64Wrap", OperatorKind.MulI64Wrap, I64),
+                MagicFunDefinition.Binary(compilation, "@_DivFloorI64Uck", OperatorKind.DivFloorI64Uck, I64),
+                MagicFunDefinition.Binary(compilation, "@_ModFloorI64Uck", OperatorKind.ModFloorI64Uck, I64),
+                
+                MagicFunDefinition.Comparison(compilation, "@_LessThanI64", OperatorKind.LessThanI64, I64),
+                MagicFunDefinition.Comparison(compilation, "@_EqualsI64", OperatorKind.EqualsI64, I64),
+                
+                // --- F32 operators
+                MagicFunDefinition.Unary(compilation, "@_NegF32", OperatorKind.NegF32, F32),
+                MagicFunDefinition.Binary(compilation, "@_AddF32", OperatorKind.AddF32, F32),
+                MagicFunDefinition.Binary(compilation, "@_SubF32", OperatorKind.SubF32, F32),
+                MagicFunDefinition.Binary(compilation, "@_MulF32", OperatorKind.MulF32, F32),
+                MagicFunDefinition.Binary(compilation, "@_DivF32", OperatorKind.DivF32, F32),
+                
+                MagicFunDefinition.Comparison(compilation, "@_LessThanF32", OperatorKind.LessThanF32, F32),
+                MagicFunDefinition.Comparison(compilation, "@_EqualsF32", OperatorKind.EqualsF32, F32),
+                
+                // --- F64 operators
+                MagicFunDefinition.Unary(compilation, "@_NegF64", OperatorKind.NegF64, F64),
+                MagicFunDefinition.Binary(compilation, "@_AddF64", OperatorKind.AddF64, F64),
+                MagicFunDefinition.Binary(compilation, "@_SubF64", OperatorKind.SubF64, F64),
+                MagicFunDefinition.Binary(compilation, "@_MulF64", OperatorKind.MulF64, F64),
+                MagicFunDefinition.Binary(compilation, "@_DivF64", OperatorKind.DivF64, F64),
+                
+                MagicFunDefinition.Comparison(compilation, "@_LessThanF64", OperatorKind.LessThanF64, F64),
+                MagicFunDefinition.Comparison(compilation, "@_EqualsF64", OperatorKind.EqualsF64, F64),
+                
+                MagicFunDefinition.Unary(compilation, "@_FloorF64", OperatorKind.FloorF64, F64),
+                MagicFunDefinition.Unary(compilation, "@_CeilF64", OperatorKind.CeilF64, F64),
+                MagicFunDefinition.Unary(compilation, "@_TruncF64", OperatorKind.TruncF64, F64),
+                MagicFunDefinition.Unary(compilation, "@_RoundTiesEvenF64", OperatorKind.RoundTiesEvenF64, F64),
+            ];
             return field;
         }
     }
 
-    public ImmutableArray<AnnotationSymbol> DeclaredAnnotations
-        => [IntrinsicAnnotation];
+    private FunSymbol MakeWriteFile()
+    {
+        var definition = new MagicFunDefinition(compilation, "@_WriteFile", VmCallKind.WriteFile);
+        definition.SetTypeParameters([]);
+        definition.SetSignature([
+            new ParameterDefinition("handle", definition.Identity, I32).Identity,
+            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(U8)).Identity,
+            new ParameterDefinition("start", definition.Identity, I32).Identity,
+            new ParameterDefinition("length", definition.Identity, I32).Identity,
+        ], returnType: I32);
+
+        return definition.Identity;
+    }
+    
+    private FunSymbol MakeReadFile()
+    {
+        var definition = new MagicFunDefinition(compilation, "@_ReadFile", VmCallKind.ReadFile);
+        definition.SetTypeParameters([]);
+        definition.SetSignature([
+            new ParameterDefinition("handle", definition.Identity, I32).Identity,
+            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(U8)).Identity,
+            new ParameterDefinition("offset", definition.Identity, I32).Identity,
+            new ParameterDefinition("count", definition.Identity, I32).Identity,
+        ], returnType: I32);
+
+        return definition.Identity;
+    }
+
+    private FunSymbol MakeBufferNew()
+    {
+        // fun BufferNew[T](length: I32): UnsafeMutBuffer[T];
+        
+        var definition = new MagicFunDefinition(compilation, "@_BufferNew", VmCallKind.BufferNew);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        
+        definition.SetTypeParameters([T]);
+        definition.SetSignature([
+            new ParameterDefinition("length", definition.Identity, I32).Identity,
+        ], returnType: UnsafeMutBuffer(T));
+
+        return definition.Identity;
+    }
+    
+    private FunSymbol MakeBufferAt()
+    {
+        // fun BufferAt[T](buffer: UnsafeMutBuffer[T], index: I32): mut T;
+        
+        var definition = new MagicFunDefinition(compilation, "@_BufferAt", VmCallKind.BufferAt);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        
+        definition.SetTypeParameters([T]);
+        definition.SetSignature([
+            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
+            new ParameterDefinition("index", definition.Identity, I32).Identity,
+        ], returnType: T, isMutReturn: true);
+
+        return definition.Identity;
+    }
+    
+    private FunSymbol MakeBufferLength()
+    {
+        // fun BufferLength[T](buffer: UnsafeMutBuffer[T]): I32;
+        
+        var definition = new MagicFunDefinition(compilation, "@_BufferLength", VmCallKind.BufferLength);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        
+        definition.SetTypeParameters([T]);
+        definition.SetSignature([
+            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
+        ], returnType: I32);
+
+        return definition.Identity;
+    }
+    
+    private FunSymbol MakeBufferFreeze()
+    {
+        // fun BufferFreeze[T](buffer: UnsafeMutBuffer[T]);
+        
+        var definition = new MagicFunDefinition(compilation, "@_BufferFreeze", VmCallKind.BufferFreeze);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        
+        definition.SetTypeParameters([T]);
+        definition.SetSignature([
+            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
+        ], returnType: Unit);
+
+        return definition.Identity;
+    }
+    
+    private FunSymbol MakeBufferCopy()
+    {
+        // fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
+        
+        var definition = new MagicFunDefinition(compilation, "@_BufferCopy", VmCallKind.BufferCopy);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        
+        definition.SetTypeParameters([T]);
+        definition.SetSignature([
+            new ParameterDefinition("source", definition.Identity, UnsafeMutBuffer(T)).Identity,
+            new ParameterDefinition("sourceStart", definition.Identity, I32).Identity,
+            new ParameterDefinition("target", definition.Identity, UnsafeMutBuffer(T)).Identity,
+            new ParameterDefinition("targetStart", definition.Identity, I32).Identity,
+            new ParameterDefinition("length", definition.Identity, I32).Identity,
+        ], returnType: Unit);
+
+        return definition.Identity;
+    }
     
     
     public TypeSymbol U8 => Get(KnownName.U8);
@@ -213,28 +334,19 @@ public sealed class BaseLibrary(Compilation compilation)
 
     public TypeSymbol Range => Get(KnownName.Range);
 
-    public TypeSymbol UnsafeMutBufferU8
+    public TypeSymbol UnsafeMutBuffer(TypeSymbol itemType)
     {
-        get
+        var buffer = Get(KnownName.UnsafeMutBuffer_T);
+        if (buffer.TypeParameters.Length != 1)
         {
-            if (field is null)
-            {
-                var buffer = Get(KnownName.UnsafeMutBuffer_T);
-                if (buffer.TypeParameters.Length != 1)
-                {
-                    _diagnosticBag.ReportError(
-                        new Diagnostic.CannotFindBaseType(KnownName.UnsafeMutBuffer_T));
-                    field = Error;
-                    return field;
-                }
-
-                field = buffer.Specialize([U8]);
-            }
-
-            return field;
+            _diagnosticBag.ReportError(
+                new Diagnostic.CannotFindBaseType(KnownName.UnsafeMutBuffer_T));
+            return Error;
         }
-    }
 
+        return buffer.Specialize([itemType]);
+    }
+    
     public RangeTypeInfo? RangeInfo
     {
         get
@@ -281,7 +393,7 @@ public sealed class BaseLibrary(Compilation compilation)
             }
 
             if (String.DeclaredMembers.OfType<FieldSymbol>().ToArray() is not [{ Name: "_utf8" } utf8Field] ||
-                utf8Field.Type != UnsafeMutBufferU8)
+                utf8Field.Type != UnsafeMutBuffer(U8))
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.String));
                 field = null;
@@ -322,9 +434,6 @@ public sealed class BaseLibrary(Compilation compilation)
 
         var name = KnownNames[kind];
         var lookupResult = BaseNamespace.DeclaredMembers.Where(s => s.Name == name).ToImmutableArray();
-        if (lookupResult is [] && BaseNamespace.DeclaredMembers.Where(s => s.Name is "_Vm").ToImmutableArray() is [NamespaceSymbol vmNs])
-            lookupResult = vmNs.DeclaredMembers.Where(s => s.Name == name).ToImmutableArray();
-
         if (lookupResult is not [TypeSymbol type])
         {
             if (BaseNamespace is not MissingBaseNamespaceSymbol)

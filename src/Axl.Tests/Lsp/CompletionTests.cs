@@ -46,11 +46,11 @@ public sealed class CompletionTests
         => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const class for enum true false");
 
     [Fact]
-    public void Annotation_1()
-        => InlineSnapshot.Validate(ItemsWithBase("let a = 1; @|", internalsVisible: true), "");
+    public void MagicFun_1()
+        => InlineSnapshot.Validate(ItemsWithBase("let b = @|"), "Panic Assert Require TypeNameOf");
     [Fact]
-    public void Annotation_2()
-        => InlineSnapshot.Validate(ItemsWithBase("let b = 1; @a| fun A() { }", internalsVisible: true), "_Intrinsic");
+    public void MagicFun_2()
+        => InlineSnapshot.Validate(ItemsWithBase("let b = @_A|"), "Panic Assert Require TypeNameOf");
     
     [Fact]
     public void Nothing_Comment1()

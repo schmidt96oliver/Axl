@@ -1,0 +1,18 @@
+//@run
+//@internals-visible
+
+let buffer = @_BufferNew[Item](10);
+@_BufferAt(buffer, 3) = Item(0, 0);
+@_BufferAt(buffer, 3).A = 2;
+Print("{@_BufferAt(buffer, 3)}");
+//= 2 0
+
+struct Item
+{
+    A: I32;
+    B: I32;
+    init;
+
+    fun ToString(): String
+        = "{A} {B}";
+}

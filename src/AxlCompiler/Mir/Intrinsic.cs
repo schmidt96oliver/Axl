@@ -1,8 +1,13 @@
 ﻿namespace AxlCompiler.Mir;
 
-public union Intrinsic(SpecialIntrinsic, OperatorKind, OperatorWithOverflowKind, VmCallKind);
+public union Intrinsic(BinderIntrinsic, LowererIntrinsic, OperatorKind, OperatorWithOverflowKind, VmCallKind);
 
-public enum SpecialIntrinsic
+public enum BinderIntrinsic
+{
+    TypeNameOf,
+}
+
+public enum LowererIntrinsic
 {
     Panic,
     Assert,

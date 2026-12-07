@@ -1,0 +1,7 @@
+//@run
+//@internals-visible
+//@panic frozen memory
+
+let frozen = @_BufferNew[U8](1);
+@_BufferFreeze(frozen);
+@_ReadFile(0, frozen, 0, 1);

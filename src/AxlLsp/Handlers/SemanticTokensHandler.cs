@@ -1,6 +1,5 @@
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
-using AxlCompiler.Syntax.Tree;
 using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 using AxlLsp.Projects;
@@ -32,7 +31,6 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
                     SemanticTokenType.Comment,
                     SemanticTokenType.String,
                     SemanticTokenType.Keyword,
-                    SemanticTokenType.Decorator,
                     SemanticTokenType.Regexp,
                     SemanticTokenType.Namespace,
                     SemanticTokenType.Variable,
@@ -44,7 +42,9 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
                     SemanticTokenType.Class,
                     SemanticTokenType.Enum,
                     SemanticTokenType.TypeParameter,
-                    SemanticTokenType.Method),
+                    SemanticTokenType.Method,
+                    SemanticTokenType.Function,
+                    SemanticTokenType.Decorator),
                 TokenModifiers = new Container<SemanticTokenModifier>(SemanticTokenModifier.Readonly),
             },
             Full = true
@@ -104,7 +104,7 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
                 => SingleTaxlComment(token, testFile),
             TokenKind.Comment => [(token.Location, SemanticTokenType.Comment, [])],
             TokenKind.Identifier => SingleIdentifier(token, project),
-            TokenKind.MagicIdentifier => [(token.Location, SemanticTokenType.Decorator, [])],
+            TokenKind.MagicIdentifier => [(token.Location, SemanticTokenType.Function, [])],
 
             TokenKind.StringStart or TokenKind.StringEnd => [(token.Location, SemanticTokenType.String, [])],
             TokenKind.StringText => SingleStringText(token),

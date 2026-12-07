@@ -2,4 +2,4 @@
 //@internals-visible
 //@panic frozen memory
 
-_Vm.BufferAt("Hello"._utf8, 0) = 0xFFu8;
+@_BufferAt("Hello"._utf8, 0) = 0xFFu8;

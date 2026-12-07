@@ -1,21 +1,11 @@
 ﻿namespace Base;
 
-@_Intrinsic
-fun Panic(message: String): Never;
+fun Panic(message: String): Never
+    = @Panic(message);
 
 fun Panic(): Never
     = Panic("");
 
-/// Ensures that an argument has the correct shape.
-/// Panics otherwise.
-@_Intrinsic
-fun Require(condition: Bool);
-
-/// Ensure that a condition holds true. Used for 
-/// testing only.
-@_Intrinsic
-fun Assert(condition: Bool);
-    
 /// Ensures that a call to this function is never reached.
 /// Panics otherwise.
 fun Unreachable(): Never

@@ -32,9 +32,6 @@ public sealed class SyntheticInitFunDefinition(
                                  ?? throw new InvalidOperationException();
 
     /// <inheritdoc />
-    public override ImmutableArray<AnnotationSymbol> Annotations => [];
-    
-    /// <inheritdoc />
     public override ImmutableArray<ParameterSymbol> Parameters
     {
         get

@@ -125,12 +125,12 @@ public partial class ParserTests
         
         [Fact]
         public void Continuations_Var4()
-            => InlineSnapshot.Validate(Continuations("let a: |"), "Identifier");
+            => InlineSnapshot.Validate(Continuations("let a: |"), "Identifier MagicIdentifier");
         
         [Fact]
         public void Continuations_Var5()
             => InlineSnapshot.Validate(Continuations("let a = |"), """
-                return if break continue self true false Identifier NumberLiteral " ! ( { -
+                return if break continue self true false Identifier MagicIdentifier NumberLiteral " ! ( { -
                 """);
 
         [Fact]
@@ -138,12 +138,8 @@ public partial class ParserTests
             => InlineSnapshot.Validate(Continuations("static |"), "fun mut");
 
         [Fact]
-        public void Continuations_Members3()
-            => InlineSnapshot.Validate(Continuations("@foo |"), "fun struct static mut const class enum MagicIdentifier");
-
-        [Fact]
         public void Continuations_Members4()
-            => InlineSnapshot.Validate(Continuations("using |"), "Identifier");
+            => InlineSnapshot.Validate(Continuations("using |"), "Identifier MagicIdentifier");
 
         [Fact]
         public void Continuations_Members5()
@@ -163,7 +159,7 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Fun4()
-            => InlineSnapshot.Validate(Continuations("fun foo(a: |"), "Identifier");
+            => InlineSnapshot.Validate(Continuations("fun foo(a: |"), "Identifier MagicIdentifier");
 
         [Fact]
         public void Continuations_Fun5()
@@ -171,7 +167,7 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Fun6()
-            => InlineSnapshot.Validate(Continuations("fun foo(a: i32): |"), "mut Identifier");
+            => InlineSnapshot.Validate(Continuations("fun foo(a: i32): |"), "mut Identifier MagicIdentifier");
 
         [Fact]
         public void Continuations_Fun7()
@@ -187,24 +183,24 @@ public partial class ParserTests
 
         [Fact]
         public void Continuations_Struct2()
-            => InlineSnapshot.Validate(Continuations("struct S { | }"), "fun static mut const init _init Identifier MagicIdentifier }");
+            => InlineSnapshot.Validate(Continuations("struct S { | }"), "fun static mut const init _init Identifier }");
 
         [Fact]
         public void Continuations_If1()
             => InlineSnapshot.Validate(Continuations("fun main() { if (x) {} | }"), """
-                var let return if else while break continue self for div mod is true false Identifier NumberLiteral " . ; && || ! .. = += -= *= /= ( { } [ + - * / == != < <= > >=
+                var let return if else while break continue self for div mod is true false Identifier MagicIdentifier NumberLiteral " . ; && || ! .. = += -= *= /= ( { } [ + - * / == != < <= > >=
                 """);
 
         [Fact]
         public void Continuations_If2()
             => InlineSnapshot.Validate(Continuations("fun main() { if (| }"), """
-                return if break continue self true false Identifier NumberLiteral " ! ( { -
+                return if break continue self true false Identifier MagicIdentifier NumberLiteral " ! ( { -
                 """);
 
         [Fact]
         public void Continuations_If3()
             => InlineSnapshot.Validate(Continuations("fun main() { if (x) {} el| }"), """
-                var let return if else while break continue self for div mod is true false Identifier NumberLiteral " . ; && || ! .. = += -= *= /= ( { } [ + - * / == != < <= > >=
+                var let return if else while break continue self for div mod is true false Identifier MagicIdentifier NumberLiteral " . ; && || ! .. = += -= *= /= ( { } [ + - * / == != < <= > >=
                 """);
 
         [Fact]

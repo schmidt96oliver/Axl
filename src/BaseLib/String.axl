@@ -2,39 +2,39 @@
 
 struct String
 { 
-    _utf8: _Vm.UnsafeMutBuffer[U8];
+    _utf8: _UnsafeMutBuffer[U8];
 
-    _init(utf8: _Vm.UnsafeMutBuffer[U8])
+    _init(utf8: _UnsafeMutBuffer[U8])
     {
-        _Vm.BufferFreeze(utf8);
+        @_BufferFreeze(utf8);
         _utf8 = utf8;
     }
 
     fun Concat(right: String): String
     {
-        let thisLength = _Vm.BufferLength(_utf8);
-        let rightLength = _Vm.BufferLength(right._utf8);
-        let concatBuffer = _Vm.BufferNew[U8](thisLength + rightLength);
+        let thisLength = @_BufferLength(_utf8);
+        let rightLength = @_BufferLength(right._utf8);
+        let concatBuffer = @_BufferNew[U8](thisLength + rightLength);
 
-        _Vm.BufferCopy(_utf8, 0, concatBuffer, 0, thisLength);
-        _Vm.BufferCopy(right._utf8, 0, concatBuffer, thisLength, rightLength);
-        _Vm.BufferFreeze(concatBuffer);
+        @_BufferCopy(_utf8, 0, concatBuffer, 0, thisLength);
+        @_BufferCopy(right._utf8, 0, concatBuffer, thisLength, rightLength);
+        @_BufferFreeze(concatBuffer);
 
         return String(concatBuffer);
     }
 
     fun Length(): I32
-        = _Vm.BufferLength(_utf8);
+        = @_BufferLength(_utf8);
 
     fun ==(right: String): Bool
     {
-        let length = _Vm.BufferLength(_utf8);
-        if (length != _Vm.BufferLength(right._utf8))
+        let length = @_BufferLength(_utf8);
+        if (length != @_BufferLength(right._utf8))
             return false;
         
         for (i in 0..length)
         {
-            if (_Vm.BufferAt(_utf8, i) != _Vm.BufferAt(right._utf8, i))
+            if (@_BufferAt(_utf8, i) != @_BufferAt(right._utf8, i))
                 return false;
         }
         return true;

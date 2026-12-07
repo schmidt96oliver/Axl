@@ -4,10 +4,10 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypeParamSyntax declarationSyntax)
+public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypeParamSyntax? declarationSyntax)
     : TypeSymbol(owner.Compilation, name, owner)
 {
-    public TypeParamSyntax DeclarationSyntax { get; } = declarationSyntax;
+    public TypeParamSyntax? DeclarationSyntax { get; } = declarationSyntax;
 
     public int Ordinal { get; } = ordinal;
 
@@ -18,10 +18,10 @@ public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypePar
     public override bool CanBeReferencedByName => true;
 
     /// <inheritdoc />
-    public override ImmutableArray<SyntaxNode> DeclaringSyntax => [DeclarationSyntax];
+    public override ImmutableArray<SyntaxNode> DeclaringSyntax => DeclarationSyntax is { } ? [DeclarationSyntax] : [];
 
     /// <inheritdoc />
-    public override ImmutableArray<Token> NameSyntax => [DeclarationSyntax.Name];
+    public override ImmutableArray<Token> NameSyntax => DeclarationSyntax is { } ? [DeclarationSyntax.Name] : [];
 
     /// <inheritdoc />
     public override bool IsConcrete => false;

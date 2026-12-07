@@ -133,7 +133,7 @@ public class Compilation
                     ConstSymbol @const => [@const],
 
                     NamespaceSymbol or TypeSymbol => symbol.DeclaredMembers.SelectMany(Inner),
-                    LocalSymbol or FieldSymbol or AnnotationSymbol or VariantSymbol => []
+                    LocalSymbol or FieldSymbol  or VariantSymbol => []
                 };
             }
         }

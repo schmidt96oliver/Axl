@@ -8,53 +8,40 @@ namespace AxlCompiler.Syntax;
 
 public partial class Parser
 {
-    private MarkClose EatMember(Anchor anchor, TokenSet allowedAfterHeader)
+
+    private bool IsAtMember(params ReadOnlySpan<SyntaxKind> allowedDeclarations)
     {
-        Debug.Assert(_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.FieldDecl |
-                                   FirstSet.ConstDecl | FirstSet.EnumDecl));
-
-        var common = _scanner.Open();
-
-        // Annotations
-        foreach (var _ in _scanner.MustEatEachIteration())
-        {
-            if (_scanner.IsAt(FirstSet.Annotation))
-                EatAnnotation();
-            else
-                break;
-        }
-
-        if (!_scanner.IsAt(allowedAfterHeader))
-        {
-            _scanner.ReportMissingTokenHere(ExpectedSyntax.Member);
-            return _scanner.Close(common, SyntaxKind.Garbage);
-        }
-
-        if (_scanner.IsAt(FirstSet.FunDeclAfterHeader))
-            return ContinueEatFunDecl(anchor, common);
-        if (_scanner.IsAt(FirstSet.StructOrClassDeclAfterHeader))
-            return ContinueEatStructOrClassDecl(anchor, common);
-        if (_scanner.IsAt(FirstSet.FieldDeclAfterHeader))
-            return ContinueEatFieldDecl(anchor, common);
-        if (_scanner.IsAt(FirstSet.ConstDeclAfterHeader))
-            return ContinueEatConstDecl(anchor, common);
-        if (_scanner.IsAt(FirstSet.EnumDeclAfterHeader))
-            return ContinueEatEnumDecl(anchor, common);
-
-        _scanner.ReportMissingTokenHere(ExpectedSyntax.Member);
-        return _scanner.Close(common, SyntaxKind.Garbage);
+        var isAt = false;
+        isAt |= allowedDeclarations.Contains(SyntaxKind.FunDecl) && _scanner.IsAt(FirstSet.FunDecl);
+        isAt |= allowedDeclarations.Contains(SyntaxKind.StructOrClassDecl) && _scanner.IsAt(FirstSet.StructOrClassDecl);
+        isAt |= allowedDeclarations.Contains(SyntaxKind.FieldDecl) && _scanner.IsAt(FirstSet.FieldDecl);
+        isAt |= allowedDeclarations.Contains(SyntaxKind.ConstDecl) && _scanner.IsAt(FirstSet.ConstDecl);
+        isAt |= allowedDeclarations.Contains(SyntaxKind.EnumDecl) && _scanner.IsAt(FirstSet.EnumDecl);
+        return isAt;
     }
-
-    private MarkClose EatAnnotation()
+    
+    private MarkClose EatMember(Anchor anchor, params ReadOnlySpan<SyntaxKind> allowedDeclarations)
     {
-        var annotation = _scanner.Open();
-        EnsureNameRef(allowMagic: true);
-        return _scanner.Close(annotation, SyntaxKind.Annotation);
+        Debug.Assert(IsAtMember(allowedDeclarations));
+
+        if (_scanner.IsAt(FirstSet.FunDecl) && allowedDeclarations.Contains(SyntaxKind.FunDecl))
+            return EatFunDecl(anchor);
+        if (_scanner.IsAt(FirstSet.StructOrClassDecl) && allowedDeclarations.Contains(SyntaxKind.StructOrClassDecl))
+            return EatStructOrClassDecl(anchor);
+        if (_scanner.IsAt(FirstSet.FieldDecl) && allowedDeclarations.Contains(SyntaxKind.FieldDecl))
+            return EatFieldDecl(anchor);
+        if (_scanner.IsAt(FirstSet.ConstDecl) && allowedDeclarations.Contains(SyntaxKind.ConstDecl))
+            return EatConstDecl(anchor);
+        if (_scanner.IsAt(FirstSet.EnumDecl) && allowedDeclarations.Contains(SyntaxKind.EnumDecl))
+            return EatEnumDecl(anchor);
+
+        throw new UnreachableException();
     }
 
 
-    private MarkClose ContinueEatEnumDecl(Anchor anchor, MarkOpen commonHeader)
+    private MarkClose EatEnumDecl(Anchor anchor)
     {
+        var decl = _scanner.Open();
         _scanner.EatKnown(TokenKind.EnumKw);
 
         EnsureToken(TokenKind.Identifier);
@@ -67,7 +54,7 @@ public partial class Parser
         else
             EnsureEnumBody(anchor);
 
-        return _scanner.Close(commonHeader, SyntaxKind.EnumDecl);
+        return _scanner.Close(decl, SyntaxKind.EnumDecl);
     }
 
     private MarkClose EnsureEnumBody(Anchor anchor)
@@ -80,11 +67,8 @@ public partial class Parser
 
         foreach (var _ in _scanner.MustEatEachIteration())
         {
-            if (_scanner.IsAt(FirstSet.FunDecl | FirstSet.ConstDecl))
-            {
-                EatMember(bodyAnchor, allowedAfterHeader: FirstSet.FunDeclAfterHeader |
-                                                          FirstSet.ConstDeclAfterHeader);
-            }
+            if (IsAtMember(SyntaxKind.FunDecl, SyntaxKind.ConstDecl))
+                EatMember(bodyAnchor, SyntaxKind.FunDecl, SyntaxKind.ConstDecl);
 
             else if (_scanner.IsAt(TokenKind.Identifier))
                 EatVariantDecl();
@@ -124,9 +108,11 @@ public partial class Parser
         return _scanner.Close(variant, SyntaxKind.VariantDecl);
     }
 
-    private MarkClose ContinueEatStructOrClassDecl(Anchor anchor, MarkOpen commonHeader)
+    private MarkClose EatStructOrClassDecl(Anchor anchor)
     {
         Debug.Assert(_scanner.IsAt(TokenKind.ClassKw) || _scanner.IsAt(TokenKind.StructKw));
+
+        var decl = _scanner.Open();
         _scanner.Eat();
 
         EnsureToken(TokenKind.Identifier);
@@ -139,7 +125,7 @@ public partial class Parser
         else
             EnsureStructOrClassBody(anchor);
 
-        return _scanner.Close(commonHeader, SyntaxKind.StructOrClassDecl);
+        return _scanner.Close(decl, SyntaxKind.StructOrClassDecl);
     }
 
     private MarkClose EnsureStructOrClassBody(Anchor anchor)
@@ -151,12 +137,8 @@ public partial class Parser
 
         foreach (var _ in _scanner.MustEatEachIteration())
         {
-            if (_scanner.IsAt(FirstSet.FunDecl | FirstSet.FieldDecl | FirstSet.ConstDecl))
-            {
-                EatMember(bodyAnchor, allowedAfterHeader: FirstSet.FunDeclAfterHeader |
-                                                          FirstSet.FieldDeclAfterHeader |
-                                                          FirstSet.ConstDeclAfterHeader);
-            }
+            if (IsAtMember(SyntaxKind.FunDecl, SyntaxKind.FieldDecl, SyntaxKind.ConstDecl))
+                EatMember(bodyAnchor, SyntaxKind.FunDecl, SyntaxKind.FieldDecl, SyntaxKind.ConstDecl);
 
             else if (_scanner.IsAt(FirstSet.InitDecl))
                 EatInitDecl(bodyAnchor);
@@ -205,10 +187,12 @@ public partial class Parser
         return _scanner.Close(initDecl, SyntaxKind.InitDecl);
     }
 
-    private MarkClose ContinueEatConstDecl(Anchor anchor, MarkOpen commonHeader)
+    private MarkClose EatConstDecl(Anchor anchor)
     {
-        Debug.Assert(_scanner.IsAt(FirstSet.ConstDeclAfterHeader));
+        Debug.Assert(_scanner.IsAt(FirstSet.ConstDecl));
 
+        var decl = _scanner.Open();
+        
         _scanner.EatKnown(TokenKind.ConstKw);
         EnsureToken(TokenKind.Identifier);
         EnsureTypeAnnotation(anchor | TokenKind.Semicolon);
@@ -216,17 +200,19 @@ public partial class Parser
         EnsureExpr(anchor | TokenKind.Semicolon);
         EnsureToken(TokenKind.Semicolon);
 
-        return _scanner.Close(commonHeader, SyntaxKind.ConstDecl);
+        return _scanner.Close(decl, SyntaxKind.ConstDecl);
     }
 
-    private MarkClose ContinueEatFieldDecl(Anchor anchor, MarkOpen commonHeader)
+    private MarkClose EatFieldDecl(Anchor anchor)
     {
-        Debug.Assert(_scanner.IsAt(FirstSet.FieldDeclAfterHeader));
+        Debug.Assert(_scanner.IsAt(FirstSet.FieldDecl));
 
-        EnsureToken(TokenKind.Identifier);
+        var decl = _scanner.Open();
+        _scanner.EatKnown(TokenKind.Identifier);
+        
         EnsureTypeAnnotation(anchor | TokenKind.Semicolon);
         EnsureToken(TokenKind.Semicolon);
-        return _scanner.Close(commonHeader, SyntaxKind.FieldDecl);
+        return _scanner.Close(decl, SyntaxKind.FieldDecl);
     }
 
     private MarkClose EnsureNamespaceName()
@@ -259,17 +245,19 @@ public partial class Parser
         return _scanner.Close(namespaceDecl, SyntaxKind.NamespaceDecl);
     }
 
-    private MarkClose ContinueEatFunDecl(Anchor anchor, MarkOpen commonHeader)
+    private MarkClose EatFunDecl(Anchor anchor)
     {
-        Debug.Assert(_scanner.IsAt(FirstSet.FunDeclAfterHeader));
+        Debug.Assert(_scanner.IsAt(FirstSet.FunDecl));
 
+        var decl = _scanner.Open();
+        
         _scanner.EatIfPresent(TokenKind.StaticKw);
         _scanner.EatIfPresent(TokenKind.MutKw);
 
         if (!_scanner.IsAt(TokenKind.FunKw))
         {
             _scanner.ReportMissingTokenHere(TokenKind.FunKw);
-            return _scanner.Close(commonHeader, SyntaxKind.Garbage);
+            return _scanner.Close(decl, SyntaxKind.Garbage);
         }
 
         _scanner.EatKnown(TokenKind.FunKw);
@@ -286,7 +274,7 @@ public partial class Parser
 
         EnsureFunBody(anchor);
 
-        return _scanner.Close(commonHeader, SyntaxKind.FunDecl);
+        return _scanner.Close(decl, SyntaxKind.FunDecl);
     }
 
     private MarkClose EatReturnTypeAnnotation(Anchor anchor)

@@ -9,5 +9,5 @@ enum Maybe[T] { None; Some; }
 fun IsNone[T](m: Maybe[T]): Bool 
     = m is Maybe[T].None;
 
-Assert(IsNone(Maybe[I32].None));
-Assert(!IsNone(Maybe[I32].Some));
+@Assert(IsNone(Maybe[I32].None));
+@Assert(!IsNone(Maybe[I32].Some));

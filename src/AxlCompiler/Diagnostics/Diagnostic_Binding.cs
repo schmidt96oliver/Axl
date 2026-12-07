@@ -120,7 +120,6 @@ public partial record Diagnostic
                 },
                 BoundFunGroup => "it is a fun",
                 BoundNamespaceRef => "it is a namespace",
-                BoundAnnotation => "it is an annotation",
                 
                 BoundTypeRef or BoundUnspecializedTypeRef => "it is a type",
                 BoundPattern => "it is a pattern",
@@ -224,18 +223,18 @@ public partial record Diagnostic
             => [SyntaxLocations.InsideArgList(Syntax)];
 
         public override string Message => (Candidates[0].Role, Candidates.Length) switch
-        {
-            (FunRole.Init, 1) =>
-                $"Initializer of ‘{Candidates[0].FullName}‘ takes {GetArgCountText(Candidates[0].Parameters.Length)}, but {ArgCountWasOrWere(ArgumentCount)} given.",
+            {
+                (FunRole.Init, 1) =>
+                    $"Initializer of ‘{Candidates[0].FullName}‘ takes {GetArgCountText(Candidates[0].Parameters.Length)}, but {ArgCountWasOrWere(ArgumentCount)} given.",
 
-            (FunRole.Init, _) =>
-                $"No initializer for ‘{Candidates[0].FullName}‘ takes {GetArgCountText(ArgumentCount)}.",
+                (FunRole.Init, _) =>
+                    $"No initializer for ‘{Candidates[0].FullName}‘ takes {GetArgCountText(ArgumentCount)}.",
 
-            (_, 1) =>
-                $"‘{Candidates[0].FullName}‘ takes {GetArgCountText(Candidates[0].Parameters.Length)}, but {ArgCountWasOrWere(ArgumentCount)} given.",
+                (_, 1) =>
+                    $"‘{Candidates[0].FullName}‘ takes {GetArgCountText(Candidates[0].Parameters.Length)}, but {ArgCountWasOrWere(ArgumentCount)} given.",
 
-            (_, _) => $"No overload of ‘{Candidates[0].FullName}‘ takes {GetArgCountText(ArgumentCount)}.",
-        };
+                (_, _) => $"No overload of ‘{Candidates[0].FullName}‘ takes {GetArgCountText(ArgumentCount)}.",
+            };
 
         private static string GetArgCountText(int number)
         {
@@ -402,7 +401,6 @@ public partial record Diagnostic
             BoundTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
             BoundUnspecializedTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
             BoundNamespaceRef ns => $"‘{ns.Namespace.FullName}‘ is a namespace, not a value.",
-            BoundAnnotation annotation => $"‘{annotation.Annotation.FullName}‘ is an annotation, not a value.",
             BoundFunGroup funGroup =>
                 $"‘{funGroup.Candidates[0].FullNameWithoutOwnTypeArgs}‘ is a fun, not a value. Did you mean to call it?",
 
@@ -727,43 +725,7 @@ public partial record Diagnostic
         /// <inheritdoc />
         public override string Message => "The using directive is not necessary and can safely be removed.";
     }
-
-    public sealed record UnknownAnnotation(SyntaxNode Syntax) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"Unknown annotation '{Syntax.Text}'.";
-    }
-
-    public sealed record InvalidAnnotation(BoundAnnotation Annotation, Symbol Scope) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Annotation.Syntax!.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"Annotation '{Annotation.Syntax!.Text}' is not valid on a {Scope.KindName}";
-    }
-
-    public sealed record UnknownIntrinsic(SourceFunDefinition Fun) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Fun.DeclarationSyntax.Name.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"Unknown intrinsic '{Fun.Identity.FullName}'.";
-    }
-
-    public sealed record IntrinsicFunWithBody(FunSymbol Fun, FunBodySyntax Syntax) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"{Fun.ShortDisplayText} cannot declare a body, because it is intrinsic.";
-    }
-
+    
     public record MissingFunBody(FunSymbol Fun, FunDeclSyntax Syntax) : Error
     {
         /// <inheritdoc />
@@ -879,7 +841,7 @@ public partial record Diagnostic
     public sealed record TypeParameterHasOwnerName(TypeParameterSymbol TypeParameter, Symbol Owner) : Error
     {
         /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [TypeParameter.DeclarationSyntax.Name.Location];
+        public override ImmutableArray<SourceLocation> Locations => [TypeParameter.DeclarationSyntax!.Name.Location];
 
         /// <inheritdoc />
         public override string Message =>
@@ -892,7 +854,7 @@ public partial record Diagnostic
         public override DiagnosticSeverity DefaultSeverity => DiagnosticSeverity.Warning;
 
         /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [TypeParameter.DeclarationSyntax.Name.Location];
+        public override ImmutableArray<SourceLocation> Locations => [TypeParameter.DeclarationSyntax!.Name.Location];
 
         /// <inheritdoc />
         public override string Message => $"Type parameter ‘{TypeParameter.Name}‘ hides the type ‘{Type.Name}‘.";

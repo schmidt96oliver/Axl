@@ -9,7 +9,7 @@ let t1 = Test.Item1;
 let t2 = Test.Item2;
 
 // --- As value
-Assert(t1 is Test.Item1);
+@Assert(t1 is Test.Item1);
 
 // --- Plain if
 if (t1 is Test.Item1) PrintLine("Yes");

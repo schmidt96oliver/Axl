@@ -11,8 +11,6 @@ public sealed class FunDeclSyntax(ImmutableArray<SyntaxElement> children)
     public Token? MutKw 
         => Children.OfType<Token>().FirstOrDefault(child => child is { Kind: TokenKind.MutKw });
     
-    public IEnumerable<AnnotationSyntax> Annotations => Children.OfType<AnnotationSyntax>();
-    
     public FunNameSyntax Name => Children.FirstOfType<FunNameSyntax>();
 
     public TypeParamListSyntax? TypeParameterList => Children.FirstOfTypeOrNull<TypeParamListSyntax>();

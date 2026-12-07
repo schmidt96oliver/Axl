@@ -55,7 +55,7 @@ public partial class SemanticModelTests
                                             let s: |String = "";    // struct String
                                             """), """
                 'p' let p: Geo.Point
-                'Move' fun Move(p: Geo.Point, by: I32)
+                'Move' fun Move(p: Geo.Point, by: I32): Geo.Point
                 'String' struct String
                 """);
 
@@ -87,7 +87,7 @@ public partial class SemanticModelTests
                                             }
                                             """), """
                 'list' let list: MutList[I32]
-                'Add' fun MutList[I32].Add(item: I32)
+                'Add' fun MutList[I32].Add(item: I32): Unit
                 'b' parameter b: I32
                 """);
 
@@ -105,7 +105,7 @@ public partial class SemanticModelTests
                                             c.|Value;               // field Counter.Value: I32
                                             """), """
                 'Value' field Value: I32
-                'Inc' fun Inc()
+                'Inc' fun Inc(): I32
                 'Value' field Counter.Value: I32
                 """);
     }

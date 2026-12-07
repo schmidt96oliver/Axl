@@ -1,0 +1,6 @@
+//@run
+//=
+
+@Assert(@TypeNameOf(1) == @TypeNameOf(I32));
+
+@Assert(@TypeNameOf(1.1) == @TypeNameOf(F64));

@@ -1,0 +1,11 @@
+//@run
+//@internals-visible
+//@panic frozen memory
+
+let frozen = @_BufferNew[I32](1);
+@_BufferFreeze(frozen);
+
+let source = @_BufferNew[I32](1);
+@_BufferAt(source, 0) = 1;
+
+@_BufferCopy(source, 0, frozen, 0, 1);

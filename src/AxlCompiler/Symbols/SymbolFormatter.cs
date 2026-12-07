@@ -28,6 +28,7 @@ public static class SymbolFormatter
                 FunRole.Init => fun.Definition is InitFunDefinition initFun
                     ? initFun.DeclarationSyntax.InitToken.Text.ToString()
                     : "init",
+                FunRole.Magic => "magic",
             },
 
             TypeSymbol type => type switch
@@ -42,11 +43,11 @@ public static class SymbolFormatter
                 TypeParameterSymbol => "type parameter",
                 ErrorTypeSymbol => "error",
                 RefTypeSymbol refType => $"ref {refType.Inner.KindName}",
+                MagicTypeSymbol => type.Name,
             },
 
             ScriptSymbol => "script",
             NamespaceSymbol => "namespace",
-            AnnotationSymbol => "annotation",
         };
 
         /// <summary>
@@ -58,7 +59,7 @@ public static class SymbolFormatter
             get
             {
                 if (symbol is ErrorTypeSymbol) return "???";
-                if (symbol is TypeParameterSymbol) return symbol.Name;
+                if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
                 return string.Join(".", symbol.SelfAndOwners()
                     .Where(s => s.CanBeReferencedByName)
                     .Reverse()
@@ -80,7 +81,7 @@ public static class SymbolFormatter
             get
             {
                 if (symbol is ErrorTypeSymbol) return "???";
-                if (symbol is TypeParameterSymbol) return symbol.Name;
+                if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
                 return string.Join(".", symbol.SelfAndOwners()
                     .Reverse()
                     .Skip(1)        // First symbol is always root or script
@@ -101,7 +102,7 @@ public static class SymbolFormatter
             get
             {
                 if (symbol is ErrorTypeSymbol) return "???";
-                if (symbol is TypeParameterSymbol) return symbol.Name;
+                if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
                 return string.Join(".", symbol.Owners()
                     .Where(s => s.CanBeReferencedByName)
                     .Reverse()
@@ -121,6 +122,7 @@ public static class SymbolFormatter
         public string ShortDisplayText => symbol switch
         {
             ErrorTypeSymbol => "error",
+            MagicTypeSymbol => symbol.Name,
             ParameterSymbol parameter => $"parameter {parameter.Name}",
             VariableSymbol { Kind: VariableKind.Var } variable => $"var {variable.Name}",
             VariableSymbol { Kind: VariableKind.Let } variable => $"let {variable.Name}",
@@ -129,6 +131,8 @@ public static class SymbolFormatter
 
         public string FullDisplayText => symbol switch
         {
+            MagicTypeSymbol => symbol.Name,
+            
             ParameterSymbol parameter => $"parameter {parameter.Name}: {parameter.ParameterTypeFullDisplayText}",
             VariableSymbol { Kind: VariableKind.Var } variable => $"var {variable.Name}: {variable.Type.FullName}",
             VariableSymbol variable => $"let {variable.Name}: {variable.Type.FullName}",
@@ -136,14 +140,16 @@ public static class SymbolFormatter
             ConstSymbol constSymbol => $"const {constSymbol.FullName}: {constSymbol.Type.FullName}",
             FieldSymbol fieldSymbol => $"field {fieldSymbol.FullName}: {fieldSymbol.Type.FullName}",
             
-            NamespaceSymbol or TypeSymbol or AnnotationSymbol or VariantSymbol 
+            NamespaceSymbol or TypeSymbol or VariantSymbol 
                 => $"{symbol.KindName} {symbol.FullName}",
             
-            FunSymbol fun => $"{fun.KindName} {fun.FullName}{ fun.FullParameterDisplayText }",
+            FunSymbol fun => $"{fun.KindName} {fun.FullName}{ fun.FullParameterDisplayText }: {fun.FullReturnTypeDisplayText}",
         };
 
         public string MinimalDisplayText(SemanticModel model, SourceLocation location) => symbol switch
         {
+            MagicTypeSymbol => symbol.Name,
+            
             ParameterSymbol parameter => $"parameter {parameter.Name}: {parameter.ParameterTypeMinimalDisplayText(model, location)}",
             VariableSymbol { Kind: VariableKind.Var } variable => $"var {variable.Name}: {variable.Type.MinimalDisplayName(model, location)}",
             VariableSymbol variable => $"let {variable.Name}: {variable.Type.MinimalDisplayName(model, location)}",
@@ -151,16 +157,17 @@ public static class SymbolFormatter
             ConstSymbol constSymbol => $"const {constSymbol.MinimalDisplayName(model, location)}: {constSymbol.Type.MinimalDisplayName(model, location)}",
             FieldSymbol fieldSymbol => $"field {fieldSymbol.MinimalDisplayName(model, location)}: {fieldSymbol.Type.MinimalDisplayName(model, location)}",
 
-            NamespaceSymbol or TypeSymbol or AnnotationSymbol or VariantSymbol 
+            NamespaceSymbol or TypeSymbol or VariantSymbol 
                 => $"{symbol.KindName} {symbol.MinimalDisplayName(model, location)}",
 
-            FunSymbol fun => $"{fun.KindName} {fun.MinimalDisplayName(model, location)}{fun.MinimalParameterDisplayText(model, location)}",
+            FunSymbol fun => $"{fun.KindName} {fun.MinimalDisplayName(model, location)}{
+                fun.MinimalParameterDisplayText(model, location)}: {fun.MinimalReturnTypeDisplayText(model, location)}",
         };
         
         public string MinimalDisplayName(SemanticModel semanticModel, SourceLocation location)
         {
             if (symbol is ErrorTypeSymbol) return "???";
-            if (symbol is TypeParameterSymbol) return symbol.Name;
+            if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
 
             if (semanticModel.TryScopeAtUnmapped(location) is not { } unmappedScope)
                 return symbol.FullName;
@@ -223,6 +230,11 @@ public static class SymbolFormatter
             => $"({string.Join(", ", fun.Parameters.Select(p => $"{p.Name}: {p.ParameterTypeFullDisplayText}"))})";
         private string MinimalParameterDisplayText(SemanticModel model, SourceLocation location)
             => $"({string.Join(", ", fun.Parameters.Select(p => $"{p.Name}: {p.ParameterTypeMinimalDisplayText(model, location)}"))})";
+
+        private string FullReturnTypeDisplayText
+            => (fun.IsReturnMut ? "mut " : "") + fun.ReturnType.FullName;
+        private string MinimalReturnTypeDisplayText(SemanticModel model, SourceLocation location)
+            => (fun.IsReturnMut ? "mut " : "") + fun.ReturnType.MinimalDisplayName(model, location);
     }
 
     extension(ImmutableArray<TypeSymbol> typeList)

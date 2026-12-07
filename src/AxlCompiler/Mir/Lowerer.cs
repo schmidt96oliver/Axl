@@ -564,12 +564,17 @@ public class Lowerer
     
     private void LowerCallInstruction(BoundCall call, Place target)
     {
+        
+        
         var arguments = LowerArguments(call.ReceiverAndArguments, call.Fun.SelfAndParameters);
         LowerCallTo(call.Fun, target, arguments, call.Syntax);
     }
 
     private void LowerCallTo(FunSymbol fun, Place target, ImmutableArray<Operand> arguments, SyntaxNode? syntax)
     {
+        if (TryLowerInlinedCall(fun, target, arguments, syntax))
+            return;
+        
         if (fun.Definition.Body is Intrinsic intrinsic)
             LowerIntrinsic(intrinsic, target, arguments, syntax);
         else
@@ -577,6 +582,34 @@ public class Lowerer
 
         if (fun.ReturnType == Never)
             Terminate(new Terminator.Unreachable());
+    }
+
+    private bool TryLowerInlinedCall(FunSymbol fun, Place target, ImmutableArray<Operand> arguments,
+        SyntaxNode? syntax)
+    {
+        // Fun must only call one operator.
+        // Parameters must match 1:1 to arguments given to the inner call.
+        // fun A(a, b) = @A(a, b) is valid
+        // fun A(b, a) = @A(a, b) is not
+        // fun A(mut a, b) = @A(a,b) is not
+        
+        if (fun.Definition.Body is not BoundBlock
+            { Stmts: [BoundReturn { Value: BoundCall { Fun.Definition.Body: Intrinsic and (OperatorKind or OperatorWithOverflowKind) } magicCall }] })
+        {
+            return false;
+        }
+
+        if (!magicCall.ReceiverAndArguments.Select(a => a.Value is BoundLocal { Local: ParameterSymbol p } ? p : null)
+                .SequenceEqual(fun.SelfAndParameters))
+        {
+            return false;
+        }
+
+        if (fun.Parameters.Any(p => p.IsMut) || magicCall.Arguments.Any(a => a.IsMut))
+            return false;
+
+        LowerCallTo(magicCall.Fun, target, arguments, syntax);
+        return true;
     }
 
     private ImmutableArray<Operand> LowerArguments(ImmutableArray<BoundArgument> boundArguments,
@@ -628,18 +661,20 @@ public class Lowerer
     {
         OperatorKind op => Emit(new Instruction.Operator(op, target, arguments, syntax)),
         VmCallKind vmCall => Emit(new Instruction.VmCall(vmCall, target, arguments, syntax)),
-        SpecialIntrinsic special => LowerSpecialIntrinsic(special, target, arguments, syntax),
+        LowererIntrinsic lowererIntrinsic => LowerIntrinsic(lowererIntrinsic, target, arguments, syntax),
         OperatorWithOverflowKind opWithOvf => LowerOperatorWithOverflow(opWithOvf, target, arguments, syntax),
+        
+        BinderIntrinsic => throw new UnreachableException(),
     };
-    
-    private Void LowerSpecialIntrinsic(SpecialIntrinsic intrinsic, Place target, ImmutableArray<Operand> arguments,
+
+    private Void LowerIntrinsic(LowererIntrinsic intrinsic, Place target, ImmutableArray<Operand> arguments,
         SyntaxNode? syntax)
     {
         return intrinsic switch
         {
-            SpecialIntrinsic.Panic => LowerPanic(),
-            SpecialIntrinsic.Assert => LowerAssertOrRequire(isAssert: true),
-            SpecialIntrinsic.Require => LowerAssertOrRequire(isAssert: false),
+            LowererIntrinsic.Panic => LowerPanic(),
+            LowererIntrinsic.Assert => LowerAssertOrRequire(isAssert: true),
+            LowererIntrinsic.Require => LowerAssertOrRequire(isAssert: false),
         };
 
         Void LowerPanic()
@@ -676,10 +711,14 @@ public class Lowerer
                 condition = new Operand.Copy(notCondition);
             }
 
-            Emit(new Instruction.PanicIf(
-                Condition: condition,
-                Message: new Operand.Const(_baseLibrary.StringInfo!.MakeConst(message), _baseLibrary.String),
-                syntax));
+            if (_baseLibrary.StringInfo is {})
+            {
+                Emit(new Instruction.PanicIf(
+                    Condition: condition,
+                    Message: new Operand.Const(_baseLibrary.StringInfo.MakeConst(message), _baseLibrary.String),
+                    syntax));
+            }
+            
             Emit(new Instruction.Assign(target, new Operand.Const(UnitValue, Unit)));
             return new Void();
         }
@@ -696,11 +735,14 @@ public class Lowerer
             OverflowTarget: ovfTarget,
             Left: arguments[0],
             Right: arguments[1], syntax));
-        Emit(new Instruction.PanicIf(
-            Condition: new Operand.Copy(ovfTarget),
-            Message: new Operand.Const(_baseLibrary.StringInfo!.MakeConst("Integer overflow."),
-                _baseLibrary.String),
-            syntax));
+        if (_baseLibrary.StringInfo is {})
+        {
+            Emit(new Instruction.PanicIf(
+                Condition: new Operand.Copy(ovfTarget),
+                Message: new Operand.Const(_baseLibrary.StringInfo.MakeConst("Integer overflow."),
+                    _baseLibrary.String),
+                syntax));
+        }
         return new Void();
     }
 

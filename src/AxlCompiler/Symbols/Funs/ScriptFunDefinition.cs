@@ -35,9 +35,6 @@ public sealed class ScriptFunDefinition(
     /// <inheritdoc />
     public override bool IsReturnMut => false;
 
-    /// <inheritdoc />
-    public override ImmutableArray<AnnotationSymbol> Annotations => [];
-
     public override FunBody Body
     {
         get

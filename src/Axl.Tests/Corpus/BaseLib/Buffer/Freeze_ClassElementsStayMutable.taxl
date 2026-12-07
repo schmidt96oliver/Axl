@@ -1,0 +1,14 @@
+//@run
+//@internals-visible
+
+// A class through a frozen buffer can be mutated normally.
+
+let buffer = @_BufferNew[Item](1);
+@_BufferAt(buffer, 0) = Item(0);
+@_BufferFreeze(buffer);
+
+@_BufferAt(buffer, 0).Field = 1;
+Print("{@_BufferAt(buffer, 0).Field}");
+//= 1
+
+class Item { Field: I32; init; }

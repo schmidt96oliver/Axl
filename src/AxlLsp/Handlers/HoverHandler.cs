@@ -27,7 +27,7 @@ public class HoverHandler : HoverHandlerBase
         var context = SyntaxContext.At(axlLocation);
 
         var word = context.TouchingWord;
-        if (word?.Kind is not TokenKind.Identifier) 
+        if (word?.Kind is not (TokenKind.Identifier or TokenKind.MagicIdentifier)) 
             return Task.FromResult<Hover?>(null);
 
         var symbol = axlLocation.Compilation.SemanticModel.SymbolFor(word);

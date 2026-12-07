@@ -174,48 +174,39 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
             });
     }
     
-    private static CompletionItem? MaybeMake(string name, ImmutableArray<Symbol> symbols, SyntaxContext context,
+    private static CompletionItem? MaybeMake(string label, ImmutableArray<Symbol> symbols, SyntaxContext context,
         bool isRider)
     {
-        // Magic identifiers only return annotations
-        if (context.IsInMagicIdentifier)
-        {
-            return symbols is [AnnotationSymbol]
-                ? MakeAnnotationItem(name)
-                : null;
-        }
+        // Magic symbols start with `@` and the editor will not replace or see them
+        // automatically. That means for those symbols, we need to filter them ourselves
+        // and present them without the `@` to the editor.
+        var isMagic = label.Length > 0 && label[0] is '@';
+        if (context.IsInMagicIdentifier != isMagic)
+            return null;
+        if (isMagic)
+            label = label[1..];
         
         if (symbols.All(s => s is FunSymbol))
-            return MakeFunItem(name, [.. symbols.Cast<FunSymbol>()]);
+            return MakeFunItem(label, [.. symbols.Cast<FunSymbol>()]);
         if (symbols.All(s => s is TypeSymbol))
-            return MakeTypeItem(name, [.. symbols.Cast<TypeSymbol>()], context, isRider);
+            return MakeTypeItem(label, [.. symbols.Cast<TypeSymbol>()], context, isRider);
 
         if (symbols.Length != 1) return null;
 
         return symbols[0] switch
         {
-            FieldSymbol field => MakeFieldItem(name, field),
-            LocalSymbol local => MakeLocalItem(name, local, isRider),
-            ConstSymbol constSymbol => MakeConstItem(name, constSymbol),
-            NamespaceSymbol => MakeNamespaceItem(name, isRider),
+            FieldSymbol field => MakeFieldItem(label, field),
+            LocalSymbol local => MakeLocalItem(label, local, isRider),
+            ConstSymbol constSymbol => MakeConstItem(label, constSymbol),
+            NamespaceSymbol => MakeNamespaceItem(label, isRider),
             VariantSymbol => new CompletionItem
             {
-                Label = name,
+                Label = label,
                 Kind = CompletionItemKind.EnumMember,
             },
 
-            AnnotationSymbol => null,   // Annotation only, when we are in a magic identifier
             TypeSymbol => null,
             FunSymbol => null
-        };
-    }
-
-    private static CompletionItem MakeAnnotationItem(string name)
-    {
-        return new CompletionItem
-        {
-            Label = name,
-            Kind = CompletionItemKind.Value,
         };
     }
 

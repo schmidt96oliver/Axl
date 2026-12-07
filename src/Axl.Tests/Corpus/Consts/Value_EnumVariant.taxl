@@ -18,4 +18,4 @@ enum Color {
 Print("{Color.Default}");
 //= Green
 
-Assert(Color.IsDefaultGreen);
+@Assert(Color.IsDefaultGreen);

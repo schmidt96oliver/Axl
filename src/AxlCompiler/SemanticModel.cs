@@ -69,7 +69,7 @@ public sealed class SemanticModel(Compilation compilation)
 
     public SymbolReference SymbolFor(Token idToken)
     {
-        if (idToken.Kind is not TokenKind.Identifier || idToken.Text is "")
+        if (idToken.Kind is not (TokenKind.Identifier or TokenKind.MagicIdentifier) || idToken.Text is "")
             return new SymbolReference.Unresolved([], idToken.Location);
 
         if (idToken.Parent is NameRefSyntax nameRef)
@@ -97,9 +97,6 @@ public sealed class SemanticModel(Compilation compilation)
         {
             MemberAccessExprSyntax memberAccess when memberAccess.Member == syntax
                 => memberAccess,
-
-            AnnotationSyntax annotation when annotation.NameRef == syntax
-                => annotation,
 
             _ => syntax
         };
@@ -160,9 +157,11 @@ public sealed class SemanticModel(Compilation compilation)
                 => new SymbolReference.Resolved(boundCall.Fun, IsDeclaration: false, nameSyntax.Location),
             BoundCallError error
                 => new SymbolReference.Unresolved(error.Candidates.CastArray<Symbol>(), nameSyntax.Location),
-
-            // Otherwise, just return everything the fun group had.
-            _ => new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(), nameSyntax.Location)
+            
+            _ when funGroup.Candidates.Length == 1
+                => new SymbolReference.Resolved(funGroup.Candidates[0], IsDeclaration: false, nameSyntax.Location),
+            
+            _ => new SymbolReference.Unresolved(funGroup.Candidates.CastArray<Symbol>(), nameSyntax.Location),
         };
     }
 

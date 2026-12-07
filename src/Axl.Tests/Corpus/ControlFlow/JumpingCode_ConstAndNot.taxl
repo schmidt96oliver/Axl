@@ -4,7 +4,7 @@
 // for those.
 
 // --- True/False 
-Assert(true);
+@Assert(true);
 
 if (true)   PrintLine("Yes");
 else        PrintLine("Nope");
@@ -22,8 +22,8 @@ while(false) { PrintLine("Nope"); }
 
 // --- Boolean not
 let t = true;
-Assert(t);
-Assert(!!t);
+@Assert(t);
+@Assert(!!t);
 
 if (!t) PrintLine("Nope");
 else    PrintLine("Yes");
@@ -34,7 +34,7 @@ else     PrintLine("Nope");
 //= Yes
 
 let f = false;
-Assert(!f);
+@Assert(!f);
 if (!f) PrintLine("Yes");
 else    PrintLine("Nope");
 //= Yes

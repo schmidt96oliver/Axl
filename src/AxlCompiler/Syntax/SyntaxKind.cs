@@ -85,6 +85,5 @@ public enum SyntaxKind
     Self,
     FunName,
     NamespaceName,
-    Annotation,
     SubscriptArgList,
 }

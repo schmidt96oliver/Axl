@@ -132,13 +132,8 @@ public partial class Parser
 
         foreach (var _ in _scanner.MustEatEachIteration())
         {
-            if (_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.ConstDecl | FirstSet.EnumDecl))
-            {
-                EatMember(fileAnchor, allowedAfterHeader: FirstSet.StructOrClassDeclAfterHeader |
-                                                          FirstSet.FunDeclAfterHeader |
-                                                          FirstSet.ConstDeclAfterHeader |
-                                                          FirstSet.EnumDeclAfterHeader);
-            }
+            if (IsAtMember(SyntaxKind.StructOrClassDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl))
+                EatMember(fileAnchor, SyntaxKind.StructOrClassDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl);
             else
                 RecoverToAndReport(fileAnchor | FirstSet.FunDecl, ExpectedSyntax.Member);
         }
@@ -154,12 +149,8 @@ public partial class Parser
         {
             if (_scanner.IsAt(FirstSet.Stmt))
                 EatStmt(fileAnchor | TokenKind.Semicolon);
-            else if (_scanner.IsAt(FirstSet.StructOrClassDecl | FirstSet.FunDecl | FirstSet.ConstDecl |
-                                   FirstSet.EnumDecl))
-                EatMember(fileAnchor, allowedAfterHeader: FirstSet.StructOrClassDeclAfterHeader | 
-                                                          FirstSet.FunDeclAfterHeader |
-                                                          FirstSet.ConstDeclAfterHeader |
-                                                          FirstSet.EnumDeclAfterHeader);
+            else if (IsAtMember(SyntaxKind.StructOrClassDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl))
+                EatMember(fileAnchor, SyntaxKind.StructOrClassDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl);
             else
             {
                 // Recover to the next Stmt start, which includes Expr.

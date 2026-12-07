@@ -6,5 +6,5 @@ Test(1);    // panics
 
 fun Test(a: I32)
 {
-    Require(a > 1);
+    @Require(a > 1);
 }

@@ -1,5 +1,0 @@
-//@check
-//@internals-visible
-
-@_Intrinsic
-fun Nope();     //~error UnknownIntrinsic

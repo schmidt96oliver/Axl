@@ -16,11 +16,11 @@ struct Bool
 {
     //! Memory layout is handled by the compiler
 
-    @_Intrinsic
-    fun !(): Bool;
+    fun !(): Bool
+        = @_NotBool(self);
     
-    @_Intrinsic
-    fun ==(right: Bool): Bool;
+    fun ==(right: Bool): Bool
+        = @_EqualsBool(self, right);
     
     fun !=(right: Bool): Bool
         = !(self == right);
@@ -36,8 +36,8 @@ struct U8
     const Min: U8 = 0;
     const Max: U8 = 255;
 
-    @_Intrinsic
-    fun ToI32(): I32;
+    fun ToI32(): I32
+        = @_U8ToI32(self);
 
     fun ToI64(): I64
         = ToI32().ToI64();
@@ -62,36 +62,36 @@ struct I32
     const Min: I32 = -2147483648;
     const Max: I32 = 2147483647;
 
-    @_Intrinsic
-    fun WrapToU8(): U8;
+    fun WrapToU8(): U8
+        = @_WrapI32ToU8(self);
 
     fun ToU8(): U8
     {
-        Require(self >= U8.Min.ToI32() && self <= U8.Max.ToI32());
+        @Require(self >= U8.Min.ToI32() && self <= U8.Max.ToI32());
         return WrapToU8();
     }
 
-    @_Intrinsic
-    fun ToI64(): I64;
+    fun ToI64(): I64
+        = @_I32ToI64(self);
 
     fun RoundToF32(): F32
         = ToI64().RoundToF32();
 
-    @_Intrinsic
-    fun ToF64(): F64;
+    fun ToF64(): F64
+        = @_I32ToF64(self);
 
 
-    @_Intrinsic
-    fun AddWrapped(right: I32): I32;
+    fun AddWrapped(right: I32): I32
+        = @_AddI32Wrap(self, right);
 
-    @_Intrinsic
-    fun +(right: I32): I32;
+    fun +(right: I32): I32
+        = @_AddI32Ovf(self, right);
 
-    @_Intrinsic
-    fun SubWrapped(right: I32): I32;
+    fun SubWrapped(right: I32): I32
+        = @_SubI32Wrap(self, right);
 
-    @_Intrinsic
-    fun -(right: I32): I32;
+    fun -(right: I32): I32
+        = @_SubI32Ovf(self, right);
 
     fun -(): I32
     {
@@ -100,11 +100,11 @@ struct I32
         return 0.SubWrapped(self);
     }
 
-    @_Intrinsic
-    fun MulWrapped(right: I32): I32;
+    fun MulWrapped(right: I32): I32
+        = @_MulI32Wrap(self, right);
 
-    @_Intrinsic
-    fun *(right: I32): I32;
+    fun *(right: I32): I32
+        = @_MulI32Ovf(self, right);
 
     fun /(right: I32): F64 
     {
@@ -112,47 +112,41 @@ struct I32
         return ToF64() / right.ToF64();
     }
 
-    @_Intrinsic
-    fun _DivFloorUck(right: I32): I32;
-
-    @_Intrinsic
-    fun _ModFloorUck(right: I32): I32;
-
     fun div(right: I32): I32
     {
         if (right == 0)
             Panic("Division by zero.");
         if (self == Min && right == -1)
             Panic("Integer overflow.");
-        return _DivFloorUck(right);
+        return @_DivFloorI32Uck(self, right);
     }
 
     fun mod(right: I32): I32
     {
-        Require(right > 0);
-        return _ModFloorUck(right);
+        @Require(right > 0);
+        return @_ModFloorI32Uck(self, right);
     }
 
-    @_Intrinsic
-    fun <(right: I32): Bool;
+    fun <(right: I32): Bool
+        = @_LessThanI32(self, right);
     
     fun <=(right: I32): Bool
-        = self < right || self == right;
+        = @_LessThanI32(self, right) || @_EqualsI32(self, right);
         
     fun >(right: I32): Bool
-        = right < self;
+        = @_LessThanI32(right, self);
         
     fun >=(right: I32): Bool
-        = self > right || self == right;
+        = @_LessThanI32(right, self) || @_EqualsI32(self, right);
         
-    @_Intrinsic
-    fun ==(right: I32): Bool;
+    fun ==(right: I32): Bool
+        = @_EqualsI32(self, right);
     
     fun !=(right: I32): Bool
-        = !(self == right);
+        = !@_EqualsI32(self, right);
 
     fun ToString(): String
-        = String(_Vm.I32ToUtf8(self));
+        = String(@_I32ToUtf8(self));
 }
 
 struct I64
@@ -162,32 +156,32 @@ struct I64
     const Min: I64 = -9223372036854775808;
     const Max: I64 = 9223372036854775807;
 
-    @_Intrinsic
-    fun RoundToF32(): F32;
+    fun RoundToF32(): F32
+        = @_RoundI64ToF32(self);
 
-    @_Intrinsic
-    fun RoundToF64(): F64;
+    fun RoundToF64(): F64
+        = @_RoundI64ToF64(self);
 
-    @_Intrinsic
-    fun WrapToI32(): I32;
+    fun WrapToI32(): I32
+        = @_WrapI64ToI32(self);
 
     fun ToI32(): I32
     {
-        Require(self >= I32.Min.ToI64() && self <= I32.Max.ToI64());
+        @Require(self >= I32.Min.ToI64() && self <= I32.Max.ToI64());
         return WrapToI32();
     }
 
-    @_Intrinsic
-    fun AddWrapped(right: I64): I64;
+    fun AddWrapped(right: I64): I64
+        = @_AddI64Wrap(self, right);
 
-    @_Intrinsic
-    fun +(right: I64): I64;
+    fun +(right: I64): I64
+        = @_AddI64Ovf(self, right);
 
-    @_Intrinsic
-    fun SubWrapped(right: I64): I64;
+    fun SubWrapped(right: I64): I64
+        = @_SubI64Wrap(self, right);
 
-    @_Intrinsic
-    fun -(right: I64): I64;
+    fun -(right: I64): I64
+        = @_SubI64Ovf(self, right);
 
     fun -(): I64
     {
@@ -196,11 +190,11 @@ struct I64
         return 0i64.SubWrapped(self);
     }
 
-    @_Intrinsic
-    fun MulWrapped(right: I64): I64;
+    fun MulWrapped(right: I64): I64
+        = @_MulI64Wrap(self, right);
 
-    @_Intrinsic
-    fun *(right: I64): I64;
+    fun *(right: I64): I64
+        = @_MulI64Ovf(self, right);
 
     fun /(right: I64): F64 
     {
@@ -208,49 +202,42 @@ struct I64
         return RoundToF64() / right.RoundToF64();
     }
 
-    @_Intrinsic
-    fun _DivFloorUck(right: I64): I64;
-
-    @_Intrinsic
-    fun _ModFloorUck(right: I64): I64;
-
     fun div(right: I64): I64
     {
         if (right == 0)
             Panic("Division by zero.");
         if (self == Min && right == -1)
             Panic("Integer overflow.");
-        return _DivFloorUck(right);
+        return @_DivFloorI64Uck(self, right);
     }
 
     fun mod(right: I64): I64
     {
-        Require(right > 0);
-        return _ModFloorUck(right);
+        @Require(right > 0);
+        return @_ModFloorI64Uck(self, right);
     }
     
 
-
-    @_Intrinsic
-    fun <(right: I64): Bool;
+    fun <(right: I64): Bool
+        = @_LessThanI64(self, right);
     
     fun <=(right: I64): Bool
-        = self < right || self == right;
+        = @_LessThanI64(self, right) || @_EqualsI64(self, right);
         
     fun >(right: I64): Bool
-        = right < self;
+        = @_LessThanI64(right, self);
         
     fun >=(right: I64): Bool
-        = self > right || self == right;
+        = @_LessThanI64(right, self) || @_EqualsI64(self, right);
         
-    @_Intrinsic
-    fun ==(right: I64): Bool;
+    fun ==(right: I64): Bool
+        = @_EqualsI64(self, right);
     
     fun !=(right: I64): Bool
-        = !(self == right);
+        = !@_EqualsI64(self, right);
 
     fun ToString(): String
-        = String(_Vm.I64ToUtf8(self));
+        = String(@_I64ToUtf8(self));
 }
 
 
@@ -258,113 +245,108 @@ struct F32
 {
     //! Memory layout is handled by the compiler
 
-    @_Intrinsic
-    fun +(right: F32): F32;
-    @_Intrinsic
-    fun -(right: F32): F32;
+    fun +(right: F32): F32
+        = @_AddF32(self, right);
 
-    @_Intrinsic
-    fun Negate(): F32;
+    fun -(right: F32): F32
+        = @_SubF32(self, right);
 
     fun -(): F32
-        = Negate();
+        = @_NegF32(self);
 
-    @_Intrinsic
-    fun *(right: F32): F32;
-    @_Intrinsic
-    fun /(right: F32): F32;
+    fun *(right: F32): F32
+        = @_MulF32(self, right);
+
+    fun /(right: F32): F32
+        = @_DivF32(self, right);
     
-    @_Intrinsic
-    fun <(right: F32): Bool;
+    fun <(right: F32): Bool
+        = @_LessThanF32(self, right);
     
     fun <=(right: F32): Bool
-        = self < right || self == right;
+        = @_LessThanF32(self, right) || @_EqualsF32(self, right);
         
     fun >(right: F32): Bool
-        = right < self;
+        = @_LessThanF32(right, self);
         
     fun >=(right: F32): Bool
-        = self > right || self == right;
+        = @_LessThanF32(right, self) || @_EqualsF32(self, right);
         
-    @_Intrinsic
-    fun ==(right: F32): Bool;
+    fun ==(right: F32): Bool
+        = @_EqualsF32(self, right);
     
     fun !=(right: F32): Bool
-        = !(self == right);
+        = !@_EqualsF32(self, right);
 
     fun ToString(): String
-        = String(_Vm.F32ToUtf8(self));
+        = String(@_F32ToUtf8(self));
 }
 
 struct F64
 {
     //! Memory layout is handled by the compiler
     
-    @_Intrinsic
-    fun Floor(): F64;
+    fun Floor(): F64
+        = @_FloorF64(self);
 
-    @_Intrinsic
-    fun Ceil(): F64;
+    fun Ceil(): F64
+        = @_CeilF64(self);
 
-    @_Intrinsic
-    fun Trunc(): F64;
+    fun Trunc(): F64
+        = @_TruncF64(self);
 
-    @_Intrinsic
-    fun RoundTiesEven(): F64;
-
-    @_Intrinsic
-    fun _TruncToI64Uck(): I64;
+    fun RoundTiesEven(): F64
+        = @_RoundTiesEvenF64(self);
 
     fun TruncToI32(): I32
     {
         // (-2^31 - 1) and 2^31 are both exactly representable
         // NaN fails both comparisons.
-        Require(self > -2147483649.0 && self < 2147483648.0);
-        return _TruncToI64Uck().WrapToI32();
+        @Require(self > -2147483649.0 && self < 2147483648.0);
+        return @_TruncF64ToI64Uck(self).WrapToI32();
     }
 
     fun TruncToI64(): I64
     {
         // -2^63 and 2^63 are both exactly representable
         // NaN fails both comparisons.
-        Require(self >= -9223372036854775808.0 && self < 9223372036854775808.0);
-        return _TruncToI64Uck();
+        @Require(self >= -9223372036854775808.0 && self < 9223372036854775808.0);
+        return @_TruncF64ToI64Uck(self);
     }
 
-    @_Intrinsic
-    fun +(right: F64): F64;
-    @_Intrinsic
-    fun -(right: F64): F64;
+    fun +(right: F64): F64
+        = @_AddF64(self, right);
 
-    @_Intrinsic
-    fun Negate(): F64;
+    fun -(right: F64): F64
+        = @_SubF64(self, right);
 
     fun -(): F64
-        = Negate();
+        = @_NegF64(self);
 
-    @_Intrinsic
-    fun *(right: F64): F64;
-    @_Intrinsic
-    fun /(right: F64): F64;
+    fun *(right: F64): F64
+        = @_MulF64(self, right);
+
+    fun /(right: F64): F64
+        = @_DivF64(self, right);
     
-    @_Intrinsic
-    fun <(right: F64): Bool;
+    fun <(right: F64): Bool
+        = @_LessThanF64(self, right);
     
     fun <=(right: F64): Bool
-        = self < right || self == right;
+        = @_LessThanF64(self, right) || @_EqualsF64(self, right);
         
     fun >(right: F64): Bool
-        = right < self;
+        = @_LessThanF64(right, self);
         
     fun >=(right: F64): Bool
-        = self > right || self == right;
+        = @_LessThanF64(right, self) || @_EqualsF64(self, right);
         
-    @_Intrinsic
-    fun ==(right: F64): Bool;
+    fun ==(right: F64): Bool
+        = @_EqualsF64(self, right);
     
     fun !=(right: F64): Bool
-        = !(self == right);
+        = !@_EqualsF64(self, right);
 
     fun ToString(): String
-        = String(_Vm.F64ToUtf8(self));
+        = String(@_F64ToUtf8(self));
 }

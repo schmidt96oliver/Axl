@@ -62,7 +62,7 @@ public sealed class TypeMap
                 TypeSymbol type => (type.TypeParameters, type.TypeArguments),
                 FunSymbol fun => (fun.TypeParameters, fun.TypeArguments),
 
-                NamespaceSymbol or LocalSymbol or FieldSymbol or ConstSymbol or AnnotationSymbol or VariantSymbol
+                NamespaceSymbol or LocalSymbol or FieldSymbol or ConstSymbol or VariantSymbol
                     => ([], []),
             });
         }

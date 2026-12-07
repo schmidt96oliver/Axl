@@ -5,6 +5,7 @@ using System.Numerics;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Diagnostics;
+using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
@@ -113,6 +114,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     
     private bool IsAssignableTo(TypeSymbol source, TypeSymbol target)
     {
+        if (source is MagicTypeSymbol || target is MagicTypeSymbol)
+            throw new UnreachableException("Magic types should be handled separately!");
+        
         // Errors are silent
         if (source is ErrorTypeSymbol || target is ErrorTypeSymbol) return true;
 
@@ -151,7 +155,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SelfSyntax selfSyntax => BindSelf(selfSyntax),
             CallExprSyntax callExprSyntax => BindCall(callExprSyntax),
             SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, lookupOptions),
-            AnnotationSyntax annotationSyntax => BindAnnotation(annotationSyntax),
             
             // Patterns
             IsPatternExprSyntax isPatternSyntax => BindIsPattern(isPatternSyntax),
@@ -418,7 +421,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             }
         }
 
-        return [.. lookupByName.SelectMany(kvp => kvp.Value.Symbols)];
+        return [.. lookupByName.SelectMany(kvp => kvp.Value.Symbols), .. Base.MagicFuns.Where(f => f.IsVisibleFrom(Scope.Compilation))];
     }
 
     public LookupResult LookupMembers(Symbol parent, string name, LookupOptions options)
@@ -690,63 +693,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return value;
     }
 
-    
-    public ImmutableArray<AnnotationSymbol> BindAnnotations(ImmutableArray<AnnotationSyntax> syntax)
-    {
-        var annotations = ImmutableArray.CreateBuilder<AnnotationSymbol>();
-        foreach (var annotationSyntax in syntax)
-        {
-            if (BindExpr(annotationSyntax, LookupOptions.Any) is BoundAnnotation boundAnnotation &&
-                CheckAnnotation(boundAnnotation))
-            {
-                annotations.Add(boundAnnotation.Annotation);
-            }
-        }
-
-        return annotations.DrainToImmutable();
-    }
-    
-    public BoundNode BindAnnotation(AnnotationSyntax syntax)
-    {
-        if (syntax.NameRef.Token == Scope.Compilation.Probe)
-        {
-            ResolveProbe(Base.DeclaredAnnotations.Where(a => a.IsVisibleFrom(Scope.Compilation)), 
-                null, LookupOptions.Any, syntax);
-            return new BoundError(ErrorType, syntax);
-        }
-        
-        // Nameref will be a magic identifier, so we need to strip it
-        if (syntax.NameRef.Text is { Length: < 2 } or not ['@', ..])
-            return new BoundLookupError([], ErrorType, syntax);
-
-        var annotation = Base.DeclaredAnnotations.FirstOrDefault(a =>
-            a.IsVisibleFrom(Scope.Compilation) && a.Name == syntax.NameRef.Text[1..].ToString());
-        
-        if (annotation is null)
-        {
-            SideEffects.ReportError(new Diagnostic.UnknownAnnotation(syntax));
-            return new BoundLookupError([], ErrorType, syntax);
-        }
-
-        return new BoundAnnotation(annotation, syntax);
-    }
-
-    private bool CheckAnnotation(BoundAnnotation annotation)
-    {
-        var scopeValid = annotation.Annotation.Scope switch
-        {
-            AnnotationScope.Fun => Scope.Owner is FunSymbol
-        };
-
-        if (!scopeValid)
-        {
-            SideEffects.ReportError(new Diagnostic.InvalidAnnotation(annotation, Scope.Owner));
-            return false;
-        }
-
-        return true;
-    }
-
 
     private FunSymbol BindInitDeclaration(InitDeclSyntax initDecl)
     {
@@ -844,23 +790,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // --- Block body
         Debug.Assert(syntax.Expr is BlockExprSyntax);
         return bodyBinder.BindBlock((BlockExprSyntax)syntax.Expr);
-    }
-
-    public FunBody BindIntrinsicFunBody(FunBodySyntax syntax)
-    {
-        if (Scope.OwnerAsFun is not { Definition: SourceFunDefinition definition } fun)
-            throw new InvalidOperationException($"{nameof(BindSourceFunBody)} only valid on funs.");
-
-        if (syntax.IsExpressionBodied || syntax.Expr is not null)
-            SideEffects.DiagnosticBag.ReportError(new Diagnostic.IntrinsicFunWithBody(fun, syntax));
-
-        if (!BaseLibrary.KnownIntrinsics.TryGetValue(fun.FullName, out var intrinsic))
-        {
-            SideEffects.DiagnosticBag.ReportError(new Diagnostic.UnknownIntrinsic(definition));
-            return new BoundBlock([], Unit);
-        }
-
-        return intrinsic;
     }
 
     public (TypeSymbol Type, bool IsMut) BindFunReturnType(ReturnTypeAnnotationSyntax? returnTypeAnnotation)
@@ -1632,15 +1561,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             if (GetViability(symbol, lookupOptions) < LookupViability.Viable)
                 continue;
 
-            // Special case annotations, because these don't go through normal
-            // member lookup.
-            if (symbol is AnnotationSymbol annotation)
-            {
-                if (CheckAnnotation(new BoundAnnotation(annotation, probeSyntax)))
-                    symbols.Add(annotation);
-                continue;
-            }
-            
             var lookupResult = new LookupResult(LookupOptions.Any);
             lookupResult.MergeSingle(symbol, LookupViability.Viable);
 
@@ -1653,7 +1573,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             else if (bound is BoundFunGroup funGroup)
             {
                 Debug.Assert(funGroup.Candidates.Length == 1);
-                if (funGroup.Candidates[0].Role is FunRole.None &&
+                if (funGroup.Candidates[0].Role is FunRole.None or FunRole.Magic &&
                     binder.BindFunReceiver(funGroup.Candidates[0], funGroup.Receiver, funGroup.Syntax!) is not
                         BoundError)
                 {
@@ -1719,7 +1639,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             ConstSymbol constSymbol => BindConstAccess(constSymbol, receiver, syntax),
             VariantSymbol variant => BindVariantAccess(variant, receiver, syntax),
             FunSymbol => throw new UnreachableException("Handled above"),
-            AnnotationSymbol => throw new UnreachableException("Annotation don't go through normal lookup."),
         };
 
         return boundSymbol;
@@ -1739,7 +1658,19 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundError(ErrorType, syntax);
         }
 
-        var lookupResult = LookupName(syntax.Token.Text.ToString(), lookupOptions);
+        LookupResult lookupResult;
+        if (syntax.Token.Kind is TokenKind.MagicIdentifier)
+        {
+            var magic = Base.MagicFuns.FirstOrDefault(f => f.IsVisibleFrom(Scope.Compilation) && f.Name ==
+                syntax.Token.Text.ToString());
+
+            lookupResult = new LookupResult(lookupOptions);
+            if (magic is { })
+                lookupResult.MergeSingle(magic, GetViability(magic, lookupOptions));
+        }
+        else
+            lookupResult = LookupName(syntax.Token.Text.ToString(), lookupOptions);
+        
         return BindLookupResult(lookupResult, null, syntax);
     }
 
@@ -1802,7 +1733,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
             BoundStmt => throw new UnreachableException("Stmt can never be the left side of member access."),
             BoundPattern => throw new UnreachableException("Pattern can never be the left side of member access."),
-            BoundAnnotation => throw new UnreachableException("Annotations do not go through normal lookup."),
         };
     }
 
@@ -2111,6 +2041,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         if (BindSingleCallCandidate(callee.Candidates, syntax) is not { } fun)
             return new BoundCallError(callee.Candidates, BindArguments(null, syntax.ArgList), ErrorType, syntax);
+
+        if (fun.Definition is MagicFunDefinition { Body: Intrinsic and BinderIntrinsic binderIntrinsic })
+            return BindBinderIntrinsic(binderIntrinsic, syntax);
         
         // --- Bind receiver
         var receiver = BindFunReceiver(fun, callee.Receiver, callee.Syntax!);
@@ -2384,5 +2317,38 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundVariantPattern(variant.Variant, syntax);
     }
 
+    #endregion
+    
+    #region Magic
+
+    private BoundValue BindBinderIntrinsic(BinderIntrinsic intrinsic, CallExprSyntax syntax)
+    {
+        // Arity should match already
+        if (intrinsic is BinderIntrinsic.TypeNameOf)
+        {
+            var firstArg = syntax.ArgList.Arguments.First().Expr;
+            var bound = BindExpr(firstArg, LookupOptions.Any, expectedType: null, ValueUsage.Read);
+            var typeName = bound switch
+            {
+                BoundValue value => value.Type.MinimalDisplayName(Scope.Compilation.SemanticModel, firstArg.Location),
+                BoundTypeRef typeRef => typeRef.Type.MinimalDisplayName(Scope.Compilation.SemanticModel,
+                    firstArg.Location),
+                BoundUnspecializedTypeRef typeRef => typeRef.Type.MinimalDisplayName(Scope.Compilation.SemanticModel,
+                    firstArg.Location),
+                BoundFunGroup => "fun",
+                BoundNamespaceRef => "namespace",
+                BoundPattern => "pattern",
+                BoundStmt => "stmt",
+            };
+
+            if (Base.StringInfo is null)
+                return new BoundError(ErrorType, syntax);
+            
+            return new BoundConstLiteral(Base.StringInfo.MakeConst(typeName), String, syntax);
+        }
+
+        throw new UnreachableException();
+    }
+    
     #endregion
 }

@@ -8,8 +8,8 @@ public sealed class ParameterDefinition(
     string name,
     FunSymbol owner,
     TypeSymbol type,
-    bool isMut,
-    bool isSelf,
+    bool isMut = false,
+    bool isSelf = false,
     ParamSyntax? declarationSyntax = null)
     : Definition<ParameterSymbol>(owner.Compilation, name, owner)
 {

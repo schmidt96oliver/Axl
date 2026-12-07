@@ -19,7 +19,7 @@ public partial class Parser
         public static readonly TokenSet Expr = TokenSet.Of(
             TokenKind.TrueKw, TokenKind.FalseKw,
             TokenKind.NumberLiteral,
-            TokenKind.Identifier,
+            TokenKind.Identifier, TokenKind.MagicIdentifier,
             TokenKind.SelfKw,
             TokenKind.StringStart,
             TokenKind.OpenParen,
@@ -29,8 +29,6 @@ public partial class Parser
         );
 
         public static readonly TokenSet Var = TokenSet.Of(TokenKind.VarKw, TokenKind.LetKw);
-
-        public static readonly TokenSet Annotation = TokenSet.Of(TokenKind.MagicIdentifier);
 
         public static readonly TokenSet NonExprStmt = Var | TokenKind.WhileKw | TokenKind.ForKw;
 
@@ -44,30 +42,19 @@ public partial class Parser
         public static readonly TokenSet StringContinuation = TokenSet.Of(
             TokenKind.StringText, TokenKind.StringEnd, TokenKind.OpenBrace);
 
-        public static readonly TokenSet EnumDeclAfterHeader = TokenSet.Of(TokenKind.EnumKw);
-        public static readonly TokenSet EnumDecl = Annotation | EnumDeclAfterHeader;
+        public static readonly TokenSet EnumDecl = TokenSet.Of(TokenKind.EnumKw);
         
-        public static readonly TokenSet FieldDeclAfterHeader = TokenSet.Of(TokenKind.Identifier);
+        public static readonly TokenSet FieldDecl = TokenSet.Of(TokenKind.Identifier);
 
-        public static readonly TokenSet FieldDecl = FieldDeclAfterHeader;
+        public static readonly TokenSet StructOrClassDecl = TokenSet.Of(TokenKind.StructKw, TokenKind.ClassKw);
 
-        public static readonly TokenSet StructOrClassDeclAfterHeader =
-            TokenSet.Of(TokenKind.StructKw, TokenKind.ClassKw);
+        public static readonly TokenSet FunDecl = TokenSet.Of(TokenKind.StaticKw, TokenKind.MutKw, TokenKind.FunKw);
 
-        public static readonly TokenSet StructOrClassDecl = Annotation | StructOrClassDeclAfterHeader;
-
-        public static readonly TokenSet FunDeclAfterHeader =
-            TokenSet.Of(TokenKind.StaticKw, TokenKind.MutKw, TokenKind.FunKw);
-
-        public static readonly TokenSet FunDeclRecovery =
-            Annotation | TokenKind.StaticKw | TokenKind.FunKw;
-
-        public static readonly TokenSet FunDecl = Annotation | FunDeclAfterHeader;
+        public static readonly TokenSet FunDeclRecovery = TokenSet.Of(TokenKind.StaticKw, TokenKind.FunKw);
 
         public static readonly TokenSet FunName = SyntaxFacts.DeclarableOperators | TokenKind.Identifier;
 
-        public static readonly TokenSet ConstDeclAfterHeader = TokenSet.Of(TokenKind.ConstKw);
-        public static readonly TokenSet ConstDecl = Annotation | ConstDeclAfterHeader;
+        public static readonly TokenSet ConstDecl = TokenSet.Of(TokenKind.ConstKw);
         public static readonly TokenSet InitDecl = TokenSet.Of(TokenKind.InitKw, TokenKind.UnderscoreInitKw);
     }
 }

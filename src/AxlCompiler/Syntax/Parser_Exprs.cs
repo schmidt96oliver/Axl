@@ -100,7 +100,7 @@ public partial class Parser
         Debug.Assert(_scanner.IsAt(FirstSet.Expr));
 
         // --- Literals
-        if (_scanner.IsAt(TokenKind.Identifier))
+        if (_scanner.IsAt(TokenKind.Identifier) || _scanner.IsAt(TokenKind.MagicIdentifier))
             return EnsureNameRef();
 
         if (_scanner.IsAt(TokenKind.NumberLiteral))
@@ -260,17 +260,15 @@ public partial class Parser
     }
 
 
-    private MarkClose EnsureNameRef(ExpectedSyntax? expectedSyntax = null, bool allowMagic = false)
+    private MarkClose EnsureNameRef(ExpectedSyntax? expectedSyntax = null)
     {
         var nameRef = _scanner.Open();
 
-        if (allowMagic && _scanner.IsAt(TokenKind.MagicIdentifier))
-        {
+        if (_scanner.IsAt(TokenKind.MagicIdentifier))
             _scanner.Eat();
-            return _scanner.Close(nameRef, SyntaxKind.NameRef);
-        }
+        else
+            EnsureToken(TokenKind.Identifier, expectedSyntax);
         
-        EnsureToken(TokenKind.Identifier, expectedSyntax);
         return _scanner.Close(nameRef, SyntaxKind.NameRef);
     }
     

@@ -5,4 +5,4 @@
 let a = "{1} 2 {3}";
 Print(a);
 //= 1 2 3
-_Vm.BufferAt(a._utf8, 0) = 0xAAu8;
+@_BufferAt(a._utf8, 0) = 0xAAu8;

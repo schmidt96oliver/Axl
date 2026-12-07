@@ -2,33 +2,33 @@ namespace Base;
 
 class MutList[T]
 {
-    _buffer: _Vm.UnsafeMutBuffer[T];
+    _buffer: _UnsafeMutBuffer[T];
     _length: I32;
 
     init()
     {
-        _buffer = _Vm.BufferNew[T](length = 2);
+        _buffer = @_BufferNew[T](length = 2);
         _length = 0;
     }
 
     init(capacity: I32)
     {
-        Require(capacity > 0);
-        _buffer = _Vm.BufferNew[T](capacity);
+        @Require(capacity > 0);
+        _buffer = @_BufferNew[T](capacity);
         _length = 0;
     }
 
     fun _EnsureCapacity(capacity: I32)
     {
-        let currentCapacity = _Vm.BufferLength(_buffer);
+        let currentCapacity = @_BufferLength(_buffer);
         if (currentCapacity >= capacity) return;
         
         var newCapacity = currentCapacity * 2;
         while (newCapacity < capacity)
         { newCapacity = newCapacity * 2; }
 
-        let newBuffer = _Vm.BufferNew[T](newCapacity);
-        _Vm.BufferCopy(_buffer, 0, newBuffer, 0, currentCapacity);
+        let newBuffer = @_BufferNew[T](newCapacity);
+        @_BufferCopy(_buffer, 0, newBuffer, 0, currentCapacity);
         _buffer = newBuffer;
     }
 
@@ -37,8 +37,8 @@ class MutList[T]
 
     fun At(index: I32): mut T
     {
-        Require(index >= 0 && index < _length);
-        return mut _Vm.BufferAt(_buffer, index);
+        @Require(index >= 0 && index < _length);
+        return mut @_BufferAt(_buffer, index);
     }
 
     fun Add(item: T)
@@ -46,15 +46,15 @@ class MutList[T]
         _length = _length + 1;
 
         _EnsureCapacity(_length);
-        _Vm.BufferAt(_buffer, _length - 1) = item;
+        @_BufferAt(_buffer, _length - 1) = item;
     }
 
     fun RemoveAt(index: I32)
     {
-        Require(index >= 0 && index < _length);
+        @Require(index >= 0 && index < _length);
 
         if (index < _length - 1)
-            _Vm.BufferCopy(_buffer, index + 1, _buffer, index, _length - index - 1);
+            @_BufferCopy(_buffer, index + 1, _buffer, index, _length - index - 1);
         _length = _length - 1;
     }
 }

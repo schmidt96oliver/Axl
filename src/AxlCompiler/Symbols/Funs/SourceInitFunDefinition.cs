@@ -13,7 +13,6 @@ public sealed class SourceInitFunDefinition(
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingParameters = false;
     private bool _isBindingBody = false;
-    private bool _isBindingAnnotations = false;
 
     /// <inheritdoc />
     public override int Arity => DeclarationSyntax.ParameterList!.Parameters.Count();
@@ -33,27 +32,6 @@ public sealed class SourceInitFunDefinition(
                 field = binder.BindParameters(DeclarationSyntax.ParameterList!);
 
                 _isBindingParameters = false;
-            }
-
-            return field;
-        }
-    }
-
-
-    /// <inheritdoc />
-    public override ImmutableArray<AnnotationSymbol> Annotations
-    {
-        get
-        {
-            if (field.IsDefault)
-            {
-                if (_isBindingAnnotations)
-                    throw new CycleException();
-                _isBindingAnnotations = true;
-
-                field = MakeSignatureBinder().BindAnnotations([.. DeclarationSyntax.Annotations]);
-
-                _isBindingAnnotations = false;
             }
 
             return field;
@@ -92,7 +70,6 @@ public sealed class SourceInitFunDefinition(
         _ = Parameters;
         _ = SelfParameter;
         _ = Body;
-        _ = Annotations;
 
         sideEffects.MergeWith(_sideEffects);
     }

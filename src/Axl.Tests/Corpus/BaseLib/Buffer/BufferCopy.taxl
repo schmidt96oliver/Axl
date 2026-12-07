@@ -1,0 +1,17 @@
+//@run
+//@internals-visible
+
+// Fill buffer
+let buffer = @_BufferNew[I32](3);
+for (i in 0..@_BufferLength(buffer))
+    @_BufferAt(buffer, i) = i;
+
+// Double the buffer
+let doubled = @_BufferNew[I32](@_BufferLength(buffer) * 2);
+@_BufferCopy(buffer, 0, doubled, 0, @_BufferLength(buffer));
+@_BufferCopy(buffer, 0, doubled, @_BufferLength(buffer), @_BufferLength(buffer));
+
+// Print the doubled buffer
+for (i in 0..@_BufferLength(doubled))
+    Print("{@_BufferAt(doubled, i)} ");
+//= 0 1 2 0 1 2

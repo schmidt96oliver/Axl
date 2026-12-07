@@ -13,9 +13,6 @@ public closed class TypeDefinition(Compilation compilation, string name, Symbol?
     /// </summary>
     public abstract ImmutableArray<Symbol> DeclaredMembers { get; }
 
-    public abstract ImmutableArray<AnnotationSymbol> Annotations { get; }
-
-
     protected override NamedTypeSymbol Create(Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)
         => new(this, owner, typeArguments);
 }
