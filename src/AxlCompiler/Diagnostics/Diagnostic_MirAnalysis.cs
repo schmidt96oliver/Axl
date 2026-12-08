@@ -46,7 +46,7 @@ public partial record Diagnostic
             : "Not all code-paths return a value.";
     }
 
-    public sealed record FunNeverReturns(SourceFunDefinition Fun) : Error
+    public sealed record FunNeverReturns(SourceFunDefinition Fun) : Lint
     {
         public override ImmutableArray<SourceLocation> Locations
         {
@@ -59,7 +59,9 @@ public partial record Diagnostic
             }
         }
 
-        public override string Message => $"{Fun.Identity.ShortDisplayText.Capitalize()} never returns. Declare it's return type as 'Never'.";
+        /// <inheritdoc />
+        public override DiagnosticSeverity DefaultSeverity => DiagnosticSeverity.Warning;
+        public override string Message => $"{Fun.Identity.ShortDisplayText.Capitalize()} never returns. Declare its return type as ‘Never‘.";
     }
 
     public sealed record InitMissingFields(

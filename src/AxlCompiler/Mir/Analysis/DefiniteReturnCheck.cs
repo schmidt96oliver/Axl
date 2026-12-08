@@ -36,7 +36,7 @@ public class DefiniteReturnCheck
 
         if (funDefinition.ReturnType != funDefinition.Compilation.BaseLibrary.Never && !check.IsReturnReachable())
         {
-            diagnosticBag.ReportError(new Diagnostic.FunNeverReturns(funDefinition));
+            diagnosticBag.ReportLint(new Diagnostic.FunNeverReturns(funDefinition));
         }
     }
 

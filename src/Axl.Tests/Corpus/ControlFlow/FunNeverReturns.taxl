@@ -2,7 +2,7 @@
 
 // If a fun never returns, it's return type must be Never.
 
-fun A1()         //~error FunNeverReturns
+fun A1()         //~lint FunNeverReturns
     = Panic();
-fun A2(): I32    //~error FunNeverReturns
+fun A2(): I32    //~lint FunNeverReturns
     = Panic();
