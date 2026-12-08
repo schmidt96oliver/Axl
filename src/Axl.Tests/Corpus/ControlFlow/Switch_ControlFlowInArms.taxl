@@ -1,0 +1,33 @@
+//@run
+
+// Only the correct arm must be executed and the subject must only be executed once.
+
+enum Color { Red; Green; Blue; }
+
+// --- Break/Continue
+var current = Color.Red;
+while (true)
+{
+    switch (current)
+    {
+        Color.Red => { current = Color.Green; continue; },
+        Color.Green => { current = Color.Blue; Print("Hello"); },
+        Color.Blue => break,
+    }
+}
+//= Hello
+
+// --- Return from a fun
+fun ReturnValue(color: Color): I32 
+{
+    switch (color) {
+        Color.Green => return 1,
+        else => {}
+    }
+
+    return 0;
+}
+
+@Assert(ReturnValue(Color.Green) == 1);
+@Assert(ReturnValue(Color.Red) == 0);
+@Assert(ReturnValue(Color.Blue) == 0);

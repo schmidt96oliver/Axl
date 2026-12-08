@@ -1,0 +1,26 @@
+//@run
+
+// Only the correct arm must be executed and the subject must only be executed once.
+
+enum Color { Red; Green; Blue; }
+fun Pass(i: I32): I32
+{ PrintLine("{i}"); return i; }
+fun Make(color: Color): Color
+{ Print("x"); return color; }
+
+fun Value(color: Color): I32 
+    = switch (Make(color)) {
+        Color.Red => Pass(0),
+        Color.Blue => Pass(2),
+        Color.Green => Pass(1),
+    };
+
+Value(Color.Red);
+//= x0
+
+Value(Color.Green);
+//= x1
+
+Value(Color.Blue);
+//= x2
+

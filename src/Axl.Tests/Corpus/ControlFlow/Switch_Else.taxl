@@ -1,0 +1,16 @@
+//@run
+//=
+
+// Only the correct arm must be executed and the subject must only be executed once.
+
+enum Color { Red; Green; Blue; }
+
+fun Value(color: Color): I32 
+    = switch (color) {
+        Color.Blue => 0,
+        else => 1,
+    };
+
+@Assert(Value(Color.Blue) == 0);
+@Assert(Value(Color.Red) == 1);
+@Assert(Value(Color.Green) == 1);

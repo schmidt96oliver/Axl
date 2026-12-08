@@ -1,0 +1,11 @@
+//@run
+
+// The janitor will remove switchenums which only target one
+// block. This tests this branch.
+
+enum Thing { Thing; OtherThing; YetAnother; }
+
+let thing = Thing.Thing;
+let s = switch (thing) { else => "Hello" };
+Print(s);
+//= Hello
