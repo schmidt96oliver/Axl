@@ -1,0 +1,8 @@
+//@build
+
+// This is theoretic: F is not callable with any value,
+// but the binder must not crash here. It produces an
+// unreachable terminator instead of an empty switchenum.
+
+enum E { }
+fun F(e: E): I32 = switch (e) { };

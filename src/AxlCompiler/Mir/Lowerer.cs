@@ -127,7 +127,7 @@ public class Lowerer
 
     private void Enter(MutBasicBlock block, bool acceptUnterminatedPreviousBlock = false)
     {
-        Debug.Assert(acceptUnterminatedPreviousBlock || _currentBlock?.Terminator is null, "Current block must be terminated.");
+        Debug.Assert(acceptUnterminatedPreviousBlock || _currentBlock is null, "Current block must be terminated.");
         _currentBlock = block;
     }
 
@@ -547,7 +547,14 @@ public class Lowerer
         _currentBlock = start;
 
         Debug.Assert(remainingVariants.Count == 0);
-        Terminate(new Terminator.SwitchEnum(subject, jumpPairs.DrainToImmutable(), switchExpr.Syntax));
+        if (jumpPairs.Count > 0)
+            Terminate(new Terminator.SwitchEnum(subject, jumpPairs.DrainToImmutable(), switchExpr.Syntax));
+        else
+        {
+            // No jump pairs means, the enum was empty. So it must produce an unreachable terminator.
+            Terminate(new Terminator.Unreachable(switchExpr.Syntax));
+        }
+        
         Enter(join);
 
         return new Operand.Copy(target);

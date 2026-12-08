@@ -72,6 +72,9 @@ public closed record Terminator(SyntaxNode? Syntax)
         [Conditional("DEBUG")]
         private static void AssertValidJumpPairs(ImmutableArray<(VariantSymbol, MutBasicBlock)> jumpPairs)
         {
+            // Note that no jump pairs would mean an empty enum,
+            // but the lowerer produces unreachable then.
+            
             Debug.Assert(jumpPairs.Length > 0);
             var allVariants = jumpPairs.Select(pair => pair.Item1).ToArray();
             var enumOwner = allVariants[0].Owner;
