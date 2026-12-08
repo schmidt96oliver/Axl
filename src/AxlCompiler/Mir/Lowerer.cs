@@ -181,6 +181,7 @@ public class Lowerer
             boundConstAccess.Syntax),
 
         BoundIf boundIfExpr => LowerIf(boundIfExpr, MakeTempPlace(boundIfExpr.Type)),
+        BoundSwitch boundSwitch => LowerSwitch(boundSwitch, MakeTempPlace(boundSwitch.Type)),
 
         BoundAssign boundAssign => LowerAssign(boundAssign),
         BoundCompoundAssign boundCompoundAssign => LowerCompoundAssign(boundCompoundAssign),
@@ -204,6 +205,8 @@ public class Lowerer
         {
             case BoundIf ifExpr:
                 return LowerIf(ifExpr, target);
+            case BoundSwitch switchExpr:
+                return LowerSwitch(switchExpr, target);
             
             case BoundLogicAnd:
             case BoundLogicOr:
@@ -488,7 +491,7 @@ public class Lowerer
         return new Operand.Const(UnitValue, Unit);
     }
 
-     private Operand LowerIf(BoundIf ifExpr, Place target)
+    private Operand LowerIf(BoundIf ifExpr, Place target)
     {
         var trueBlock = _mirFun.AddBasicBlock("if true");
         var falseBlock = _mirFun.AddBasicBlock("if false");
@@ -508,6 +511,12 @@ public class Lowerer
         return new Operand.Copy(target);
     }
 
+    private Operand LowerSwitch(BoundSwitch switchExpr, Place target)
+    {
+        //TODO: Implement switch lowering!
+        return new Operand.Error(Error);
+    }
+    
     private Operand LowerBreak()
     {
         Debug.Assert(_loopLabels.Count > 0);
@@ -763,7 +772,7 @@ public class Lowerer
         
         BoundVariant => false,
 
-        BoundIf => true, // Lowers to temp anyway
+        BoundIf or BoundSwitch => true, // Lowers to temp anyway
         BoundTypeInit => true, // Lowers to temp anyway
         BoundIsPattern isPattern => MightHaveSideEffects(isPattern.Input), 
 

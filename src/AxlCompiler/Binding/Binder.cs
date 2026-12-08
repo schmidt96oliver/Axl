@@ -126,6 +126,35 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return source == target;
     }
 
+    private TypeSymbol? TryFindCommonType(params TypeSymbol[] types)
+    {
+        Debug.Assert(types.Length > 0);
+        
+        // Error if all are errors
+        // Never if all are nevers
+        // The first concrete type that shows up
+
+        var best = types[0];
+        for (var i = 1; i < types.Length; i++)
+        {
+            if (best is ErrorTypeSymbol)
+                best = types[i];
+            else if (best == NeverType)
+            {
+                if (types[i] is not ErrorTypeSymbol)
+                    best = types[i];
+            }
+            else
+            {
+                // Best is already a concrete type here
+                if (!IsAssignableTo(types[i], best))
+                    return null;
+            }
+        }
+
+        return best;
+    }
+
     private bool CheckType(BoundValue value, TypeSymbol expected)
     {
         if (!IsAssignableTo(value.Type, expected))
@@ -1468,14 +1497,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             ? new BoundBlock([], Unit) 
             : BindError(syntax, new Diagnostic.MissingElse(syntax));
         
-        // In some cases (e.g. Never type), one branch is assignable to
-        // the other but not vice versa. Pick the one that works.
-        TypeSymbol type;
-        if (IsAssignableTo(@else.Type, body.Type))
-            type = body.Type;
-        else if (IsAssignableTo(body.Type, @else.Type))
-            type = @else.Type;
-        else
+        var type = TryFindCommonType(body.Type, @else.Type);
+        if (type is null)
         {
             SideEffects.ReportError(new Diagnostic.IncompatibleBranches(body, @else));
             type = ErrorType;
@@ -1486,9 +1509,43 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundValue BindSwitch(SwitchExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
-        //TODO: Usage just like if (don't typecheck arms for None usage). Must be exhaustive always
+        var subject = BindValue(syntax.Subject, expectedType: null, ValueUsage.Read);
+        var arms = syntax.Arms
+            .Select(arm => BindSwitchArm(arm, subjectType: subject.Type, expectedType: expectedType, usage))
+            .ToImmutableArray();
 
-        return BindError(syntax, new Diagnostic.UnsupportedFeature(syntax.Children.FirstNonTriviaToken()));
+        var type = arms.Length > 0
+            ? TryFindCommonType([.. arms.Select(a => a.Value.Type)])
+            : NeverType;    // A switch without arms (that is valid) will never produce a value
+        if (type is null)
+        {
+            // Only report arms that are not error and not never, because those are never at fault.
+            return BindError(syntax, new Diagnostic.IncompatibleArms([
+                .. arms.Select(a => a.Value).Where(a => a.Type is not ErrorTypeSymbol && a.Type != NeverType)
+            ]));
+        }
+        
+        return new BoundSwitch(subject, arms, type, syntax);
+    }
+
+    private BoundSwitchArmLabel BindSwitchArmLabel(SwitchArmLabelSyntax syntax, TypeSymbol subjectType)
+    {
+        var pattern = syntax switch
+        {
+            SwitchArmPatternLabelSyntax patternLabel => BindPattern(subjectType, patternLabel.Pattern),
+            SwitchArmElseLabelSyntax => null,
+        };
+        return new BoundSwitchArmLabel(pattern, syntax);
+    }
+
+    private BoundSwitchArm BindSwitchArm(SwitchArmSyntax syntax, TypeSymbol subjectType, TypeSymbol? expectedType, ValueUsage usage)
+    {
+        var label = BindSwitchArmLabel(syntax.Label, subjectType);
+        var value = BindValue(syntax.Body, expectedType, usage);
+        if (usage is ValueUsage.None)
+            value = new BoundBlock([value], Unit);
+        
+        return new BoundSwitchArm(label, value, syntax);
     }
     
     

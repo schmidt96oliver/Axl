@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using AxlCompiler.Diagnostics;
 
 // ReSharper disable UnusedMethodReturnValue.Local
 
@@ -31,7 +30,7 @@ public partial class Parser
     {
         var stmt = _scanner.Open();
 
-        var exprHasBody = _scanner.IsAt(TokenKind.IfKw) || _scanner.IsAt(TokenKind.OpenBrace);
+        var exprHasBody = _scanner.IsAt(TokenKind.IfKw) || _scanner.IsAt(TokenKind.SwitchKw) || _scanner.IsAt(TokenKind.OpenBrace);
             
         EnsureExpr(anchor | TokenKind.Semicolon);
             

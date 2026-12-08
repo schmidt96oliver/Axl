@@ -191,6 +191,26 @@ public partial record Diagnostic
                 $"Both ‘if‘ and ‘else‘ branches must have the same type. Got ‘{First.Type.FullName}‘ and ‘{Second.Type.FullName}‘.";
     }
 
+    /// <summary>
+    /// The arms of a switch have no common type. All <paramref name="Arms" />
+    /// determine the type together, so all are at fault. Only pass arms that
+    /// determine the type, not those of type <c>Never</c> or with errors.
+    /// </summary>
+    public sealed record IncompatibleArms(ImmutableArray<BoundValue> Arms) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations
+            => [.. Arms.Select(arm => arm.Syntax!.Location)];
+
+        public override string Message
+            => $"All ‘switch‘ arms must have the same type, but got {GetTypesString()}.";
+
+        private string GetTypesString()
+        {
+            var types = Arms.Select(arm => $"‘{arm.Type.FullName}‘").Distinct().ToArray();
+            return $"{string.Join(", ", types[..^1])} and {types[^1]}";
+        }
+    }
+
     public sealed record UndefinedMember(BoundNode Left, SyntaxNode Syntax) : Error
     {
         public override ImmutableArray<SourceLocation> Locations => [MemberLocation];

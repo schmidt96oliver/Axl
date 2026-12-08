@@ -1,0 +1,26 @@
+//@check
+
+// Switch in statement position will not check compatible arm types.
+// This is to allow calls with different return types and is sound,
+// because the value will be discarded.
+
+enum Color { Red; Green; Blue; }
+
+let color = Color.Red;
+
+switch (color)
+{
+    Color.Red => 1,
+    Color.Green => true,
+    Color.Blue => "Hello",
+}
+
+let c = false;
+
+// Nests with if
+switch (color)
+{
+    Color.Red => if (c) 1 else 1.1f64,
+    Color.Green => if (c) true else 1..2,
+    Color.Blue => "Hello",
+}

@@ -1,0 +1,16 @@
+//@check
+
+enum Color { Red; Green; Blue; }
+let color = Color.Red;
+
+let a = switch (color) {
+    Color.Blue => "Hello",
+    Color.Green => nope,       //~error UndefinedName
+    Color.Red => "1",    
+};  
+
+let a = switch (color) {
+    Color.Green => nope,     //~error UndefinedName
+    Color.Blue => "Hello",  //~error IncompatibleArms
+    Color.Red => 1,         //~error IncompatibleArms
+};  

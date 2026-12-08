@@ -7,3 +7,12 @@ let c = Color.Red;
 let s = Shape.Line;
 if (c is Shape.Circle) { }  //~error PatternTypeMismatch    
 if (s is Color.Red) { }     //~error PatternTypeMismatch
+
+switch (c) {
+    Shape.Circle => 1,      //~error PatternTypeMismatch
+    else => 2,
+}
+switch (s) {
+    Color.Red => 1,      //~error PatternTypeMismatch
+    else => 2,
+}
