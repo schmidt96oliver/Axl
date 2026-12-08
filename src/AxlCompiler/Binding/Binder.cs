@@ -1520,10 +1520,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (type is null)
         {
             // Only report arms that are not error and not never, because those are never at fault.
-            return BindError(syntax, new Diagnostic.IncompatibleArms([
+            SideEffects.ReportError(new Diagnostic.IncompatibleArms([
                 .. arms.Select(a => a.Value).Where(a => a.Type is not ErrorTypeSymbol && a.Type != NeverType)
             ]));
+            type = ErrorType; 
         }
+        
+        if (!CheckSwitchCoverage(subject.Type, [.. arms.Select(a => a.Label)], syntax))
+            return new BoundError(ErrorType, syntax);
         
         return new BoundSwitch(subject, arms, type, syntax);
     }
@@ -1546,6 +1550,59 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             value = new BoundBlock([value], Unit);
         
         return new BoundSwitchArm(label, value, syntax);
+    }
+
+    /// <summary>
+    /// <c>true</c>, if the switch is exhaustive. <c>false</c>, otherwise. Also reports
+    /// unreachable arms.
+    /// </summary>
+    private bool CheckSwitchCoverage(TypeSymbol subjectType, ImmutableArray<BoundSwitchArmLabel> labels, SwitchExprSyntax syntax)
+    {
+        if (subjectType is ErrorTypeSymbol || subjectType == NeverType || labels.Any(l => l.Pattern is BoundErrorPattern))
+            return true;
+        
+        Debug.Assert(subjectType is NamedTypeSymbol { Definition: EnumDefinition }, "Only enums supported currently.");
+
+        var allVariants = subjectType.DeclaredMembers.OfType<VariantSymbol>().ToHashSet();
+        var seenVariants = new HashSet<VariantSymbol>();
+        foreach (var label in labels)
+        {
+            _ = label.Pattern switch
+            {
+                BoundVariantPattern variantPattern => CheckVariantPattern(variantPattern),
+                null => CheckElse(label),
+                
+                BoundErrorPattern => throw new UnreachableException(),
+            };
+        }
+
+        var missing = allVariants.Except(seenVariants).ToImmutableArray();
+        if (missing.Length > 0)
+        {
+            SideEffects.ReportError(new Diagnostic.NonExhaustiveSwitch(syntax, missing));
+            return false;
+        }
+
+        return true;
+
+        Void CheckVariantPattern(BoundVariantPattern pattern)
+        {
+            var variant = pattern.Variant;
+            if (!seenVariants.Add(variant))
+                SideEffects.ReportError(new Diagnostic.UnreachableArm(pattern.Syntax!));
+            return new Void();
+        }
+
+        Void CheckElse(BoundSwitchArmLabel label)
+        {
+            var anyAdded = false;
+            foreach (var variant in allVariants)
+                anyAdded |= seenVariants.Add(variant);
+            
+            if (!anyAdded)
+                SideEffects.ReportError(new Diagnostic.UnreachableArm(label.Syntax));
+            return new Void();
+        }
     }
     
     

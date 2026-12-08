@@ -18,7 +18,6 @@
 # Milestones
 
 * Enums without payloads
-  * exhaustive switch
   * `.Variant` target-typed shorthand
   * Use for `IoError`
 * Enums with single anonymous payload `Thing(String)`

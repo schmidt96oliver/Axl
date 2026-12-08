@@ -1,0 +1,29 @@
+//@check
+
+enum Color { Red; Green; Blue; }
+
+let color = Color.Red;
+
+switch (color) { }      //~error NonExhaustiveSwitch
+
+let a = switch (color) {        //~error NonExhaustiveSwitch
+    Color.Red => 1,
+    Color.Green => 2,
+};
+
+switch (color) {        //~error NonExhaustiveSwitch
+    Color.Red => 1,
+    Color.Blue => 2,
+};
+
+switch (color) {
+    Color.Red => 1,
+    else => 2,
+};
+
+
+let a = switch (color) {
+    Color.Red => 1,
+    Color.Green => 2,
+    Color.Blue => 3,
+};

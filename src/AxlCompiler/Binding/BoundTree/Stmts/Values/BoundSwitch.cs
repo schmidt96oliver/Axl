@@ -4,7 +4,7 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundSwitch(BoundValue subject, ImmutableArray<BoundSwitchArm> arms, TypeSymbol type, SyntaxNode? syntax = null)
+public sealed class BoundSwitch(BoundValue subject, ImmutableArray<BoundSwitchArm> arms, TypeSymbol type, SyntaxNode syntax)
     : BoundValue(syntax)
 {
     public BoundValue Subject { get; } = subject;
@@ -17,19 +17,19 @@ public sealed class BoundSwitch(BoundValue subject, ImmutableArray<BoundSwitchAr
         => [Subject, .. Arms.Select(arm => arm.Value)];
 }
 
-public sealed class BoundSwitchArmLabel(BoundPattern? pattern, SyntaxNode? syntax = null)
+public sealed class BoundSwitchArmLabel(BoundPattern? pattern, SyntaxNode syntax)
 {
     /// <summary>
     /// <c>null</c> for the `else` label.
     /// </summary>
     public BoundPattern? Pattern { get; } = pattern;
     
-    public SyntaxNode? Syntax { get; } = syntax;
+    public SyntaxNode Syntax { get; } = syntax;
 }
 
-public sealed class BoundSwitchArm(BoundSwitchArmLabel label, BoundValue value, SyntaxNode? syntax = null)
+public sealed class BoundSwitchArm(BoundSwitchArmLabel label, BoundValue value, SyntaxNode syntax)
 {
     public BoundSwitchArmLabel Label { get; } = label;
     public BoundValue Value { get; } = value;
-    public SyntaxNode? Syntax { get; } = syntax;
+    public SyntaxNode Syntax { get; } = syntax;
 }

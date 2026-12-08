@@ -947,4 +947,34 @@ public partial record Diagnostic
             =>
                 $"Cannot match ‘{InputType.FullName}‘ against ‘{Variant.FullName}‘, because it is a variant of ‘{Variant.Owner.FullName}‘.";
     }
+
+    public sealed record UnreachableArm(SyntaxNode Label) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [Label.Location];
+
+        public override string Message => "This arm is unreachable.";
+    }
+
+    /// <summary>
+    /// A switch whose arms don't cover all variants of its subject's enum and
+    /// that has no ‘else‘ arm. <paramref name="MissingVariants" /> is never empty.
+    /// </summary>
+    public sealed record NonExhaustiveSwitch(SwitchExprSyntax Syntax, ImmutableArray<VariantSymbol> MissingVariants)
+        : Error
+    {
+        // The `switch` keyword, like ‘MissingElse‘ does for `if`.
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.SyntaxElements().First().Location];
+
+        public override string Message
+            => $"‘switch‘ does not cover all variants of ‘{MissingVariants[0].Owner.FullName}‘. Missing {GetVariantsString()}.";
+
+        public override string Hint => "Add arms for the missing variants, or an ‘else‘ arm.";
+
+        private string GetVariantsString()
+        {
+            return MissingVariants.Length == 1
+                ? $"‘{MissingVariants[0].Name}‘"
+                : $"{string.Join(", ", MissingVariants[..^1].Select(v => $"‘{v.Name}‘"))} and ‘{MissingVariants[^1].Name}‘";
+        }
+    }
 }

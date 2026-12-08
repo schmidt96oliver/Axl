@@ -1,0 +1,21 @@
+//@check
+
+enum Color { Red; Green; Blue; }
+
+let color = Color.Red;
+let a = switch (color) {
+    Color.Red => 1,
+    else => 2,
+    else => 3,      //~error UnreachableArm
+};
+let a = switch (color) {
+    else => 2,
+    Color.Red => 1, //~error UnreachableArm
+    else => 3,      //~error UnreachableArm
+};
+let a = switch (color) {
+    Color.Red => 1,
+    Color.Green => 2,
+    Color.Blue => 3,
+    else => 42,      //~error UnreachableArm
+};
