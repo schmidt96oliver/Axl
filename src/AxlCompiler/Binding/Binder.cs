@@ -175,7 +175,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
 
-    private BoundNode BindExpr(ExprSyntax syntax, LookupOptions lookupOptions, TypeSymbol? expectedType = null, ValueUsage usage = ValueUsage.None)
+    private BoundNode BindExpr(ExprSyntax syntax, LookupOptions lookupOptions, ValueUsage usage, TypeSymbol? expectedType = null)
     {
         var node = syntax switch
         {
@@ -224,7 +224,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public BoundValue BindValue(ExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
-        var bound = BindExpr(syntax, LookupOptions.Any, expectedType, usage);
+        var bound = BindExpr(syntax, LookupOptions.Any, usage, expectedType);
         bound = ReplaceBoundValueOrTypeRef(bound, null);
 
         if (bound is not BoundValue value)
@@ -305,7 +305,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public BoundTypeRef BindType(ExprSyntax syntax, TypeUsage usage)
     {
-        var bound = BindExpr(syntax, LookupOptions.OnlyType, expectedType: null);
+        var bound = BindExpr(syntax, LookupOptions.OnlyType, ValueUsage.None, expectedType: null);
         if (bound is BoundUnspecializedTypeRef unspecializedTypeRef)
         {
             SideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax));
@@ -573,7 +573,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private NamespaceSymbol? BindUsingDirective(UsingDirectiveSyntax syntax)
     {
-        var boundExpr = BindExpr(syntax.NameExpr, LookupOptions.OnlyNamespace);
+        var boundExpr = BindExpr(syntax.NameExpr, LookupOptions.OnlyNamespace, ValueUsage.None);
         if (boundExpr is not BoundNamespaceRef nsRef)
         {
             if (boundExpr is not BoundError)
@@ -1850,7 +1850,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundNode BindMemberAccessLeftSide(MemberAccessExprSyntax syntax, LookupOptions lookupOptions)
     {
-        var left = BindExpr(syntax.Left, lookupOptions);
+        var left = BindExpr(syntax.Left, lookupOptions, ValueUsage.Read);
 
         return left switch
         {
@@ -1970,7 +1970,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundNode BindSubscript(SubscriptExprSyntax syntax, LookupOptions lookupOptions)
     {
-        var left = BindExpr(syntax.Left, lookupOptions);
+        var left = BindExpr(syntax.Left, lookupOptions, ValueUsage.Read);
         var typeArgs = syntax.ArgList.Arguments
             .Select(arg => BindType(arg, TypeUsage.Local))
             .ToImmutableArray();
@@ -2017,7 +2017,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundValue BindCall(CallExprSyntax syntax)
     {
-        var callee = BindExpr(syntax.Callee, LookupOptions.OnlyCallable);
+        var callee = BindExpr(syntax.Callee, LookupOptions.OnlyCallable, ValueUsage.Read);
 
         if (callee is BoundTypeRef typeRef)
         {
@@ -2432,7 +2432,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundPattern BindNamePattern(TypeSymbol inputType, NamePatternSyntax syntax)
     {
-        var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, expectedType: null, ValueUsage.Read);
+        var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, ValueUsage.Read, expectedType: null);
         if (bound is not BoundVariant variant)
         {
             // Error already reported by lookup
@@ -2460,7 +2460,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             Debug.Assert(argSyntax.Length == 1, "Arity tested before.");
             
             var firstArg = argSyntax[0].Expr;
-            var bound = BindExpr(firstArg, LookupOptions.Any, expectedType: null, ValueUsage.Read);
+            var bound = BindExpr(firstArg, LookupOptions.Any, ValueUsage.Read, expectedType: null);
             var typeName = bound switch
             {
                 BoundValue value => TypeName(value.Type),

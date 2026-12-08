@@ -1,0 +1,11 @@
+//@run
+
+// Fixed: The binder forgot to pass it's ValueUsage and thus, the switch expression
+//        evaluated to Unit as if in a statement position.
+
+enum Color { Red; Green; Blue; }
+let c = Color.Green;
+
+let s = switch (c) { Color.Red => "a", else => "bc" }.Length();
+Print("{s}");
+//= 2
