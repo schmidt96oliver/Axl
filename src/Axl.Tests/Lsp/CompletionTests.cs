@@ -47,10 +47,10 @@ public sealed class CompletionTests
 
     [Fact]
     public void MagicFun_1()
-        => InlineSnapshot.Validate(ItemsWithBase("let b = @|"), "Panic Assert Require TypeNameOf");
+        => InlineSnapshot.Validate(ItemsWithBase("let b = @|"), "Assert Require TypeNameOf");
     [Fact]
     public void MagicFun_2()
-        => InlineSnapshot.Validate(ItemsWithBase("let b = @_A|"), "Panic Assert Require TypeNameOf");
+        => InlineSnapshot.Validate(ItemsWithBase("let b = @_A|"), "Assert Require TypeNameOf");
     
     [Fact]
     public void Nothing_Comment1()

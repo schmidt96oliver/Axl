@@ -1,7 +1,7 @@
 ﻿namespace Base;
 
 fun Panic(message: String): Never
-    = @Panic(message);
+    = @_Panic(message);
 
 fun Panic(): Never
     = Panic("");

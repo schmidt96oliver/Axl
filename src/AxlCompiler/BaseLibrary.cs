@@ -118,7 +118,7 @@ public sealed class BaseLibrary(Compilation compilation)
             field =
             [
                 // --- Specials
-                MagicFunDefinition.SingleParam(compilation, "@Panic", LowererMagic.Panic, "message", String, Never),
+                MagicFunDefinition.SingleParam(compilation, "@_Panic", LowererMagic.Panic, "message", String, Never),
                 MagicFunDefinition.SingleParam(compilation, "@Assert", LowererMagic.Assert, "condition", Bool, Unit),
                 MagicFunDefinition.SingleParam(compilation, "@Require", LowererMagic.Require, "condition", Bool, Unit),
                 
