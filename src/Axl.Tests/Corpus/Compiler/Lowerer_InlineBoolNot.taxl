@@ -1,0 +1,16 @@
+//@run
+//@internals-visible
+
+// This should lower to just branches, no call to not bool, because
+// the lowerer tries to inline magic funs directly.
+
+// Fixed: A crash of the lowerer, because it used the wrong arguments.
+
+let x = false;
+if (@_NotBool(x))
+    PrintLine("yes!");
+//= yes!
+
+if (!x)
+    PrintLine("yes!");
+//= yes!

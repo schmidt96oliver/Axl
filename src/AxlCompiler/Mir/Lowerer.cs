@@ -258,8 +258,8 @@ public class Lowerer
             BoundConstLiteral { Value: false } => Terminate(new Terminator.Goto(onFalse, syntax)),
             
             // `!a` flips the target blocks
-            BoundCall { Fun.Definition.Body: Intrinsic and OperatorKind.NotBool } call
-                    => BranchOn(call.Receiver!.Value, onTrue: onFalse, onFalse: onTrue, syntax),
+            BoundCall { Fun: var fun } call when TryGetInlinableIntrinsic(fun) is OperatorKind.NotBool
+                    => BranchOn(call.ReceiverAndArguments[0].Value, onTrue: onFalse, onFalse: onTrue, syntax),
 
             _ => Terminate(new Terminator.Branch(LowerOperand(condition), onTrue, onFalse, syntax))
         };
@@ -545,6 +545,38 @@ public class Lowerer
 
     #region Intrinsics, Call, Type/Variant Init
 
+    /// <summary>
+    /// If <paramref name="fun"/> only calls an intrinsic, returns the intrinsic it
+    /// calls. Otherwise <c>null</c>. Useful for inlining calls to operators/vm calls.
+    /// <para>
+    /// For <paramref name="fun"/> to match, parameters must be passed verbatim to the intrinsic
+    /// and in the same order they appear in the parameter list. Intrinsic that are special-cased
+    /// by lowering are excluded.
+    /// </para>
+    /// </summary>
+    private Intrinsic? TryGetInlinableIntrinsic(FunSymbol fun)
+    {
+        if (fun.Definition.Body is Intrinsic directIntrinsic)
+            return IsInlinableIntrinsic(directIntrinsic) ? directIntrinsic : null;
+        
+        if (fun.Definition.Body is not BoundBlock { Stmts: [BoundReturn { Value: BoundCall { Fun.Definition.Body: Intrinsic intrinsic } call }] })
+            return null;
+
+        if (!IsInlinableIntrinsic(intrinsic))
+            return null;
+
+        if (!call.ReceiverAndArguments.Select(a => a.Value is BoundLocal { Local: ParameterSymbol p } ? p : null).SequenceEqual(fun.SelfAndParameters))
+            return null;
+
+        if (fun.Parameters.Any(p => p.IsMut) || call.Arguments.Any(a => a.IsMut))
+            return null;
+
+        return intrinsic;
+
+        bool IsInlinableIntrinsic(Intrinsic i) => i is OperatorKind or OperatorWithOverflowKind or VmCallKind;
+    }
+    
+    
     private Operand LowerCallOperand(BoundCall call, Place target)
     {
         if (call.IsMutReturn)
@@ -572,10 +604,9 @@ public class Lowerer
 
     private void LowerCallTo(FunSymbol fun, Place target, ImmutableArray<Operand> arguments, SyntaxNode? syntax)
     {
-        if (TryLowerInlinedCall(fun, target, arguments, syntax))
-            return;
-        
-        if (fun.Definition.Body is Intrinsic intrinsic)
+        if (TryGetInlinableIntrinsic(fun) is { } inlinableIntrinsic)
+            LowerIntrinsic(inlinableIntrinsic, target, arguments, syntax);
+        else if (fun.Definition.Body is Intrinsic intrinsic)
             LowerIntrinsic(intrinsic, target, arguments, syntax);
         else
             Emit(new Instruction.Call(fun, target, arguments, syntax));
@@ -584,34 +615,7 @@ public class Lowerer
             Terminate(new Terminator.Unreachable());
     }
 
-    private bool TryLowerInlinedCall(FunSymbol fun, Place target, ImmutableArray<Operand> arguments,
-        SyntaxNode? syntax)
-    {
-        // Fun must only call one operator.
-        // Parameters must match 1:1 to arguments given to the inner call.
-        // fun A(a, b) = @A(a, b) is valid
-        // fun A(b, a) = @A(a, b) is not
-        // fun A(mut a, b) = @A(a,b) is not
-        
-        if (fun.Definition.Body is not BoundBlock
-            { Stmts: [BoundReturn { Value: BoundCall { Fun.Definition.Body: Intrinsic and (OperatorKind or OperatorWithOverflowKind) } magicCall }] })
-        {
-            return false;
-        }
-
-        if (!magicCall.ReceiverAndArguments.Select(a => a.Value is BoundLocal { Local: ParameterSymbol p } ? p : null)
-                .SequenceEqual(fun.SelfAndParameters))
-        {
-            return false;
-        }
-
-        if (fun.Parameters.Any(p => p.IsMut) || magicCall.Arguments.Any(a => a.IsMut))
-            return false;
-
-        LowerCallTo(magicCall.Fun, target, arguments, syntax);
-        return true;
-    }
-
+    
     private ImmutableArray<Operand> LowerArguments(ImmutableArray<BoundArgument> boundArguments,
         ImmutableArray<ParameterSymbol> parameters)
     {
