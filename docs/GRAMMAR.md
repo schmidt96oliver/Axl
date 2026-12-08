@@ -65,12 +65,15 @@ Expr        = BlockExpr
             | MemberAccess
             | AssignExpr
             | IsPatternExpr
+            | SwitchExpr
 
 IsPatternExpr   = Expr "is" Pattern
 
 BlockExpr   = "{" Stmt* "}"
 
 IfExpr      = "if" (Expr) Expr (";"? "else" Expr)
+SwitchExpr  = "switch" "(" Expr ")" ("{" SwitchArm ("," SwitchArm)* ","? "}" | "{" "}")
+SwitchArm   = (Pattern | "else") "=>" Expr
 
 AssignExpr  = Expr ("="|"+="|"-=") Expr
 

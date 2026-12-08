@@ -172,6 +172,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             // Blocks and Control Flow
             BlockExprSyntax blockExprSyntax => BindBlock(blockExprSyntax),
             IfExprSyntax ifExprSyntax => BindIf(ifExprSyntax, expectedType, usage),
+            SwitchExprSyntax switchExprSyntax => BindSwitch(switchExprSyntax, expectedType, usage),
             GroupExprSyntax groupExprSyntax => BindGroup(groupExprSyntax, expectedType),
             BreakExprSyntax breakExprSyntax => BindBreakOrContinue(breakExprSyntax),
             ContinueExprSyntax or BreakExprSyntax => BindBreakOrContinue(syntax),
@@ -1483,6 +1484,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundIf(condition, body, @else, type, syntax);
     }
 
+    private BoundValue BindSwitch(SwitchExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
+    {
+        //TODO: Usage just like if (don't typecheck arms for None usage). Must be exhaustive always
+
+        return BindError(syntax, new Diagnostic.UnsupportedFeature(syntax.Children.FirstNonTriviaToken()));
+    }
+    
+    
     private BoundValue BindBreakOrContinue(ExprSyntax syntax)
     {
         Debug.Assert(syntax is BreakExprSyntax or ContinueExprSyntax);

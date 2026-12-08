@@ -200,7 +200,11 @@ public sealed class Lexer
                 break;
 
             case '=':
-                scanner.AddToken(scanner.Match('=') ? TokenKind.DoubleEqual : TokenKind.Equal);
+                scanner.AddToken(scanner.Match('=')
+                    ? TokenKind.DoubleEqual
+                    : scanner.Match('>')
+                        ? TokenKind.DoubleRightArrow
+                        : TokenKind.Equal);
                 break;
 
             case '!':

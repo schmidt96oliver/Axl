@@ -43,7 +43,7 @@ public sealed class CompletionTests
 
     [Fact]
     public void Empty()
-        => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const class for enum true false");
+        => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const class for enum switch true false");
 
     [Fact]
     public void MagicFun_1()
@@ -155,24 +155,24 @@ public sealed class CompletionTests
     
     [Fact]
     public void AfterIf1()
-        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const class for div mod enum is true false");
+        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const class for div mod enum is switch true false");
     
     [Fact]
     public void AfterIf2()
-        => InlineSnapshot.Validate(Items("if (c) {}; |"), "fun var let return if else while struct const class for enum true false");
+        => InlineSnapshot.Validate(Items("if (c) {}; |"), "fun var let return if else while struct const class for enum switch true false");
 
     [Fact]
     public void StringInterpolation1()
         => InlineSnapshot.Validate(Items("let a = 10; \"te{|\";"), """
             a
-            return if true false
+            return if switch true false
             """);
     
     [Fact]
     public void StringInterpolation2()
         => InlineSnapshot.Validate(Items("let a = 10; \"te{|"), """
             a
-            return if true false
+            return if switch true false
             """);
 
     [Fact]

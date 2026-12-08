@@ -82,8 +82,9 @@ public sealed class LexerTests
     public void Keywords()
         => InlineSnapshot.Validate(
             NoWhitespace(
-                "is enum div mod _init init for in class const mut self static struct let fun var namespace return if else while break continue true false using"),
+                "switch is enum div mod _init init for in class const mut self static struct let fun var namespace return if else while break continue true false using"),
             """
+            - SwitchKw: "switch"
             - IsKw: "is"
             - EnumKw: "enum"
             - DivKw: "div"
@@ -138,7 +139,7 @@ public sealed class LexerTests
 
     [Fact]
     public void Symbols_Equals()
-        => InlineSnapshot.Validate(NoWhitespace("=== !!=! <<=>>= = "), """
+        => InlineSnapshot.Validate(NoWhitespace("=== !!=! <<=>>= = => "), """
                                                                        - DoubleEqual: "=="
                                                                        - Equal: "="
                                                                        - Bang: "!"
@@ -149,6 +150,7 @@ public sealed class LexerTests
                                                                        - GreaterThan: ">"
                                                                        - GreaterThanEqual: ">="
                                                                        - Equal: "="
+                                                                       - DoubleRightArrow: "=>"
                                                                        - Eof
                                                                        """);
 

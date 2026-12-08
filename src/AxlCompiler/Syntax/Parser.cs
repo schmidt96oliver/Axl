@@ -298,7 +298,8 @@ public partial class Parser
         bool allowEmpty,
         Func<Anchor, MarkClose> ensureItem,
         ExpectedSyntax? expectedOpenSyntax,
-        ExpectedSyntax expectedItemSyntax)
+        ExpectedSyntax expectedItemSyntax,
+        bool allowTrailingComma = false)
     {
         var list = _scanner.Open();
         
@@ -356,6 +357,8 @@ public partial class Parser
             if (_scanner.IsAt(TokenKind.Comma))
             {
                 _scanner.Eat();
+                if (allowTrailingComma && _scanner.IsAt(closeToken))
+                    break;
                 continue;
             }
             

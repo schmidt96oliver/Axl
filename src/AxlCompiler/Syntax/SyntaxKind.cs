@@ -64,6 +64,14 @@ public enum SyntaxKind
     BlockExpr,
     IfExpr,
 
+    SwitchExpr,
+    SwitchSubject,
+    SwitchBody,
+    SwitchArm,
+    SwitchArmPatternLabel,
+    SwitchArmElseLabel,
+    
+    
     // Patterns
     NamePattern,
     

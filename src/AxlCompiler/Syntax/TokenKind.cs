@@ -45,6 +45,7 @@ public enum TokenKind
     ModKw,
     EnumKw,
     IsKw,
+    SwitchKw,
 
     // --- Literals
     NumberLiteral,
@@ -63,6 +64,7 @@ public enum TokenKind
     DoubleVerticalBar,
     Bang,
     DoubleDot,
+    DoubleRightArrow,
 
     // --- Assignment Symbols
     Equal,

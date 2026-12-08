@@ -129,6 +129,9 @@ public partial class Parser
         if (_scanner.IsAt(TokenKind.IfKw))
             return EatIf(anchor);
 
+        if (_scanner.IsAt(TokenKind.SwitchKw))
+            return EatSwitch(anchor);
+        
         if (_scanner.IsAt(TokenKind.BreakKw))
             return _scanner.EatInto(SyntaxKind.BreakExpr);
 
@@ -351,6 +354,49 @@ public partial class Parser
 
         return _scanner.Close(ifExpr, SyntaxKind.IfExpr);
     }
+
+    private MarkClose EatSwitch(Anchor anchor)
+    {
+        var expr = _scanner.Open();
+        _scanner.EatKnown(TokenKind.SwitchKw);
+
+        EnsureParenthesizedExpr(anchor | TokenKind.OpenBrace, SyntaxKind.SwitchSubject);
+        EnsureDelimitedList(anchor,
+            openToken: TokenKind.OpenBrace,
+            closeToken: TokenKind.CloseBrace,
+            listKind: SyntaxKind.SwitchBody,
+            itemFirst: FirstSet.Pattern | TokenKind.ElseKw,
+            allowEmpty: true,
+            EnsureItem,
+            expectedOpenSyntax: null,
+            expectedItemSyntax: ExpectedSyntax.SwitchLabel,
+            allowTrailingComma: true);
+
+        return _scanner.Close(expr, SyntaxKind.SwitchExpr);
+
+        MarkClose EnsureItem(Anchor anchor)
+        {
+            var arm = _scanner.Open();
+
+            var label = _scanner.Open();
+            if (_scanner.IsAt(TokenKind.ElseKw))
+            {
+                _scanner.Eat();
+                _scanner.Close(label, SyntaxKind.SwitchArmElseLabel);
+            }
+            else
+            {
+                EnsurePattern(anchor | TokenKind.DoubleRightArrow);
+                _scanner.Close(label, SyntaxKind.SwitchArmPatternLabel);
+            }
+
+            EnsureToken(TokenKind.DoubleRightArrow);
+            EnsureExpr(anchor);
+
+            return _scanner.Close(arm, SyntaxKind.SwitchArm);
+        }
+    }
+    
     
     private MarkClose EnsureBlock(Anchor anchor, ExpectedSyntax? expectedSyntax = null)
     {

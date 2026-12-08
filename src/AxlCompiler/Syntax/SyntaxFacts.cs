@@ -43,6 +43,7 @@ public static class SyntaxFacts
         TokenKind.ModKw => "mod",
         TokenKind.EnumKw => "enum",
         TokenKind.IsKw => "is",
+        TokenKind.SwitchKw => "switch",
 
         // --- Literals
         TokenKind.StringStart => "\"",
@@ -59,6 +60,7 @@ public static class SyntaxFacts
         TokenKind.DoubleAmpersand => "&&",
         TokenKind.DoubleVerticalBar => "||",
         TokenKind.Bang => "!",
+        TokenKind.DoubleRightArrow => "=>",
 
         // --- Assignment Symbols
         TokenKind.Equal => "=",
@@ -136,6 +138,7 @@ public static class SyntaxFacts
             "mod" => TokenKind.ModKw,
             "enum" => TokenKind.EnumKw,
             "is" => TokenKind.IsKw,
+            "switch" => TokenKind.SwitchKw,
             
             _ => null,
         };
