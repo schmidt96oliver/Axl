@@ -28,6 +28,6 @@
 
 Spin();
 
-fun Spin() {
+fun Spin(): Never {
     while (true) { }
 }

@@ -46,6 +46,22 @@ public partial record Diagnostic
             : "Not all code-paths return a value.";
     }
 
+    public sealed record FunNeverReturns(SourceFunDefinition Fun) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations
+        {
+            get
+            {
+                var syntax = Fun.DeclarationSyntax;
+                return syntax.ReturnTypeAnnotation is { }
+                    ? [syntax.ReturnTypeAnnotation.TypeExpr.Location]
+                    : [syntax.Children.First(c => c is Token { Kind: TokenKind.FunKw }).Location];
+            }
+        }
+
+        public override string Message => $"{Fun.Identity.ShortDisplayText.Capitalize()} never returns. Declare it's return type as 'Never'.";
+    }
+
     public sealed record InitMissingFields(
         SourceInitFunDefinition Init,
         ImmutableArray<FieldSymbol> MissingFields,

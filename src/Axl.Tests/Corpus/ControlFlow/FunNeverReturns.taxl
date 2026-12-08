@@ -1,0 +1,8 @@
+//@check
+
+// If a fun never returns, it's return type must be Never.
+
+fun A1()         //~error FunNeverReturns
+    = Panic();
+fun A2(): I32    //~error FunNeverReturns
+    = Panic();

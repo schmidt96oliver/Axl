@@ -5,4 +5,5 @@
 // unreachable terminator instead of an empty switchenum.
 
 enum E { }
-fun F(e: E): I32 = switch (e) { };
+fun F(e: E): Never
+    = switch (e) { };

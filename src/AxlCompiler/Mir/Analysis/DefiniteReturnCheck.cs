@@ -20,20 +20,31 @@ public class DefiniteReturnCheck
         if (mirFunction.Return.Type is ErrorTypeSymbol)
             return;
 
-        if (!new DefiniteReturnCheck(mirFunction).IsMissingReturnReachable())
-            return;
-
-        if (funDefinition.DeclarationSyntax is null)
+        var check = new DefiniteReturnCheck(mirFunction);
+        
+        if (check.IsMissingReturnReachable())
         {
-            throw new ArgumentException("The given function is synthetic and not all code paths return a value.",
-                nameof(mirFunction));
+            if (funDefinition.DeclarationSyntax is null)
+            {
+                throw new ArgumentException("The given function is synthetic and not all code paths return a value.",
+                    nameof(mirFunction));
+            }
+
+            diagnosticBag.ReportError(new Diagnostic.MissingReturn(funDefinition));
+            return;
         }
 
-        diagnosticBag.ReportError(new Diagnostic.MissingReturn(funDefinition));
+        if (funDefinition.ReturnType != funDefinition.Compilation.BaseLibrary.Never && !check.IsReturnReachable())
+        {
+            diagnosticBag.ReportError(new Diagnostic.FunNeverReturns(funDefinition));
+        }
     }
 
     private bool IsMissingReturnReachable()
         => _reachable.Any(kvp => kvp.Value && kvp.Key.Terminator is Terminator.MissingReturn);
+
+    private bool IsReturnReachable()
+        => _reachable.Any(kvp => kvp.Value && kvp.Key.Terminator is Terminator.Return);
     
     private Void Visit(MutBasicBlock block)
     {

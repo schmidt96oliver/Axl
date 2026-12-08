@@ -55,8 +55,8 @@ fun While2(): I32
 { while (false) { return 1; } }     //~error MissingReturn
 fun While3(): I32
 { while (true) { break; return 1; } }     //~error MissingReturn
-fun While4(): I32
-{ while (true) { continue; return 1; } } 
+fun While4(): Never
+{ while (true) { continue; return Panic(); } } 
 fun While5(): I32
 { while (true) { return 1; break; } }
 

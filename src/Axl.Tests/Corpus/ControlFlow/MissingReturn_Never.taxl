@@ -1,56 +1,35 @@
 //@check
 
 // --- Returns inside expressions
-fun Call1(): I32
-{ Dupe(Panic()); }
-fun Call1N(): Never
+fun Call1(): Never
 { Dupe(Panic()); }
 
-fun Call2(): I32
-{ Dupe("", Panic()); }
-fun Call2N(): Never
+fun Call2(): Never
 { Dupe("", Panic()); }
 
 fun Dupe(a: String, b: String) { }
 fun Dupe(a: String) { }
 
-fun VarDecl(): I32
-{ let a = Panic(); }
-fun VarDeclN(): Never
+fun VarDecl(): Never
 { let a = Panic(); }
 
-fun Assign(): I32
-{ 
-    var a = 2;
-    a = Panic(); 
-}
-fun AssignN(): Never
+fun Assign(): Never
 { 
     var a = 2;
     a = Panic(); 
 }
 
-fun Block(): I32
-{ 
-    Print("");
-    Panic();
-    Print("");
-}
-fun BlockN(): Never
+fun Block(): Never
 { 
     Print("");
     Panic();
     Print("");
 }
 
-fun Logic1(): I32
-{ (Panic()) && true; }
-fun Logic1N(): Never
+fun Logic1(): Never
 { (Panic()) && true; }
 
-fun Logic2(): I32
-{ (Panic()) || true; }
-fun Logic2N(): Never
+fun Logic2(): Never
 { (Panic()) || true; }
 
 fun Logic3(): I32
