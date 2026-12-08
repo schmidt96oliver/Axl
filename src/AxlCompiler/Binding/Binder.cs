@@ -2042,8 +2042,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (BindSingleCallCandidate(callee.Candidates, syntax) is not { } fun)
             return new BoundCallError(callee.Candidates, BindArguments(null, syntax.ArgList), ErrorType, syntax);
 
-        if (fun.Definition is MagicFunDefinition { Body: Intrinsic and BinderIntrinsic binderIntrinsic })
-            return BindBinderIntrinsic(binderIntrinsic, syntax);
+        if (fun.Definition is MagicFunDefinition { Body: Magic and BinderMagic binderMagic })
+            return BindBinderMagic(binderMagic, syntax);
         
         // --- Bind receiver
         var receiver = BindFunReceiver(fun, callee.Receiver, callee.Syntax!);
@@ -2321,10 +2321,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     
     #region Magic
 
-    private BoundValue BindBinderIntrinsic(BinderIntrinsic intrinsic, CallExprSyntax syntax)
+    private BoundValue BindBinderMagic(BinderMagic magic, CallExprSyntax syntax)
     {
         // Arity should match already
-        if (intrinsic is BinderIntrinsic.TypeNameOf)
+        if (magic is BinderMagic.TypeNameOf)
         {
             var firstArg = syntax.ArgList.Arguments.First().Expr;
             var bound = BindExpr(firstArg, LookupOptions.Any, expectedType: null, ValueUsage.Read);

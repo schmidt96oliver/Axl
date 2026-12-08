@@ -6,7 +6,7 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Symbols;
 
-public union FunBody(Intrinsic, BoundBlock);
+public union FunBody(Magic, BoundBlock);
 
 public sealed class FunSymbol : GenericSymbol
 {

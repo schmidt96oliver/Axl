@@ -258,7 +258,7 @@ public class Lowerer
             BoundConstLiteral { Value: false } => Terminate(new Terminator.Goto(onFalse, syntax)),
             
             // `!a` flips the target blocks
-            BoundCall { Fun: var fun } call when TryGetInlinableIntrinsic(fun) is OperatorKind.NotBool
+            BoundCall { Fun: var fun } call when TryGetInlinableMagic(fun) is OperatorKind.NotBool
                     => BranchOn(call.ReceiverAndArguments[0].Value, onTrue: onFalse, onFalse: onTrue, syntax),
 
             _ => Terminate(new Terminator.Branch(LowerOperand(condition), onTrue, onFalse, syntax))
@@ -543,26 +543,26 @@ public class Lowerer
 
     #endregion
 
-    #region Intrinsics, Call, Type/Variant Init
+    #region Magic, Call, Type/Variant Init
 
     /// <summary>
-    /// If <paramref name="fun"/> only calls an intrinsic, returns the intrinsic it
-    /// calls. Otherwise <c>null</c>. Useful for inlining calls to operators/vm calls.
+    /// If <paramref name="fun"/> only calls a magic fun, returns that magic.
+    /// Otherwise <c>null</c>. Useful for inlining calls to operators/vm calls.
+    /// <see cref="LowererMagic"/> is excluded.
     /// <para>
-    /// For <paramref name="fun"/> to match, parameters must be passed verbatim to the intrinsic
-    /// and in the same order they appear in the parameter list. Intrinsic that are special-cased
-    /// by lowering are excluded.
+    /// For <paramref name="fun"/> to match, parameters must be passed verbatim to the magic
+    /// and in the same order they appear in the parameter list.
     /// </para>
     /// </summary>
-    private Intrinsic? TryGetInlinableIntrinsic(FunSymbol fun)
+    private Magic? TryGetInlinableMagic(FunSymbol fun)
     {
-        if (fun.Definition.Body is Intrinsic directIntrinsic)
-            return IsInlinableIntrinsic(directIntrinsic) ? directIntrinsic : null;
+        if (fun.Definition.Body is Magic directMagic)
+            return IsInlinable(directMagic) ? directMagic : null;
         
-        if (fun.Definition.Body is not BoundBlock { Stmts: [BoundReturn { Value: BoundCall { Fun.Definition.Body: Intrinsic intrinsic } call }] })
+        if (fun.Definition.Body is not BoundBlock { Stmts: [BoundReturn { Value: BoundCall { Fun.Definition.Body: Magic magic } call }] })
             return null;
 
-        if (!IsInlinableIntrinsic(intrinsic))
+        if (!IsInlinable(magic))
             return null;
 
         if (!call.ReceiverAndArguments.Select(a => a.Value is BoundLocal { Local: ParameterSymbol p } ? p : null).SequenceEqual(fun.SelfAndParameters))
@@ -571,9 +571,9 @@ public class Lowerer
         if (fun.Parameters.Any(p => p.IsMut) || call.Arguments.Any(a => a.IsMut))
             return null;
 
-        return intrinsic;
+        return magic;
 
-        bool IsInlinableIntrinsic(Intrinsic i) => i is OperatorKind or OperatorWithOverflowKind or VmCallKind;
+        bool IsInlinable(Magic i) => i is OperatorKind or OperatorWithOverflowKind or VmCallKind;
     }
     
     
@@ -604,10 +604,10 @@ public class Lowerer
 
     private void LowerCallTo(FunSymbol fun, Place target, ImmutableArray<Operand> arguments, SyntaxNode? syntax)
     {
-        if (TryGetInlinableIntrinsic(fun) is { } inlinableIntrinsic)
-            LowerIntrinsic(inlinableIntrinsic, target, arguments, syntax);
-        else if (fun.Definition.Body is Intrinsic intrinsic)
-            LowerIntrinsic(intrinsic, target, arguments, syntax);
+        if (TryGetInlinableMagic(fun) is { } inlinableMagic)
+            LowerMagic(inlinableMagic, target, arguments, syntax);
+        else if (fun.Definition.Body is Magic magic)
+            LowerMagic(magic, target, arguments, syntax);
         else
             Emit(new Instruction.Call(fun, target, arguments, syntax));
 
@@ -660,25 +660,25 @@ public class Lowerer
     }
     
 
-    private Void LowerIntrinsic(Intrinsic intrinsic, Place target, ImmutableArray<Operand> arguments,
-        SyntaxNode? syntax) => intrinsic switch
+    private Void LowerMagic(Magic magic, Place target, ImmutableArray<Operand> arguments,
+        SyntaxNode? syntax) => magic switch
     {
         OperatorKind op => Emit(new Instruction.Operator(op, target, arguments, syntax)),
         VmCallKind vmCall => Emit(new Instruction.VmCall(vmCall, target, arguments, syntax)),
-        LowererIntrinsic lowererIntrinsic => LowerIntrinsic(lowererIntrinsic, target, arguments, syntax),
+        LowererMagic lowererMagic => LowerMagic(lowererMagic, target, arguments, syntax),
         OperatorWithOverflowKind opWithOvf => LowerOperatorWithOverflow(opWithOvf, target, arguments, syntax),
         
-        BinderIntrinsic => throw new UnreachableException(),
+        BinderMagic => throw new UnreachableException(),
     };
 
-    private Void LowerIntrinsic(LowererIntrinsic intrinsic, Place target, ImmutableArray<Operand> arguments,
+    private Void LowerMagic(LowererMagic magic, Place target, ImmutableArray<Operand> arguments,
         SyntaxNode? syntax)
     {
-        return intrinsic switch
+        return magic switch
         {
-            LowererIntrinsic.Panic => LowerPanic(),
-            LowererIntrinsic.Assert => LowerAssertOrRequire(isAssert: true),
-            LowererIntrinsic.Require => LowerAssertOrRequire(isAssert: false),
+            LowererMagic.Panic => LowerPanic(),
+            LowererMagic.Assert => LowerAssertOrRequire(isAssert: true),
+            LowererMagic.Require => LowerAssertOrRequire(isAssert: false),
         };
 
         Void LowerPanic()

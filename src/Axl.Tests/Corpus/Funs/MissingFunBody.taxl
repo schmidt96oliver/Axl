@@ -1,6 +1,8 @@
 //@check
 
-// Non-intrinsic funs must declare a body.
+// Funs must declare a body.
+// After removal of intrinsic in favor of magics, these are uneccesary. But
+// I left that in for trait funs later.
 
 fun A();          //~error MissingFunBody
 

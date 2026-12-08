@@ -1,13 +1,13 @@
 ﻿namespace AxlCompiler.Mir;
 
-public union Intrinsic(BinderIntrinsic, LowererIntrinsic, OperatorKind, OperatorWithOverflowKind, VmCallKind);
+public union Magic(BinderMagic, LowererMagic, OperatorKind, OperatorWithOverflowKind, VmCallKind);
 
-public enum BinderIntrinsic
+public enum BinderMagic
 {
     TypeNameOf,
 }
 
-public enum LowererIntrinsic
+public enum LowererMagic
 {
     Panic,
     Assert,

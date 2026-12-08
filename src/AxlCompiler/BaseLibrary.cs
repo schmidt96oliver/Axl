@@ -118,11 +118,11 @@ public sealed class BaseLibrary(Compilation compilation)
             field =
             [
                 // --- Specials
-                MagicFunDefinition.SingleParam(compilation, "@Panic", LowererIntrinsic.Panic, "message", String, Never),
-                MagicFunDefinition.SingleParam(compilation, "@Assert", LowererIntrinsic.Assert, "condition", Bool, Unit),
-                MagicFunDefinition.SingleParam(compilation, "@Require", LowererIntrinsic.Require, "condition", Bool, Unit),
+                MagicFunDefinition.SingleParam(compilation, "@Panic", LowererMagic.Panic, "message", String, Never),
+                MagicFunDefinition.SingleParam(compilation, "@Assert", LowererMagic.Assert, "condition", Bool, Unit),
+                MagicFunDefinition.SingleParam(compilation, "@Require", LowererMagic.Require, "condition", Bool, Unit),
                 
-                MagicFunDefinition.SingleParam(compilation, "@TypeNameOf", BinderIntrinsic.TypeNameOf, "expression", new MagicTypeSymbol(compilation, "Any"), String),
+                MagicFunDefinition.SingleParam(compilation, "@TypeNameOf", BinderMagic.TypeNameOf, "expression", new MagicTypeSymbol(compilation, "Any"), String),
                 
                 // --- Files and buffers
                 MakeWriteFile(),

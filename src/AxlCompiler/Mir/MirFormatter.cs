@@ -101,8 +101,8 @@ public class MirFormatter
                     FormatOperand(variant.Payload)
                 })",
 
-            Instruction.Operator intrinsic => $"{FormatPlace(intrinsic.Target)} = op {
-                intrinsic.Kind}({string.Join(", ", intrinsic.Arguments.Select(FormatOperand))})",
+            Instruction.Operator op => $"{FormatPlace(op.Target)} = op {
+                op.Kind}({string.Join(", ", op.Arguments.Select(FormatOperand))})",
 
             Instruction.OperatorWithOverflow op =>
                 $"{FormatPlace(op.ResultTarget)}, {FormatPlace(op.OverflowTarget)} = op {

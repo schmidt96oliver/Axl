@@ -4,7 +4,7 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Symbols;
 
-public class MagicFunDefinition(Compilation compilation, string name, Intrinsic intrinsic) :
+public class MagicFunDefinition(Compilation compilation, string name, Magic magic) :
     FunDefinition(compilation, name, FunRole.Magic, owner: null)
 {
     private ImmutableArray<TypeParameterSymbol>? _typeParameters;
@@ -36,7 +36,7 @@ public class MagicFunDefinition(Compilation compilation, string name, Intrinsic 
     public override bool IsReturnMut => _isMutReturn ?? throw new InvalidOperationException("Signature not set.");
 
     /// <inheritdoc />
-    public override FunBody Body { get; } = intrinsic;
+    public override FunBody Body { get; } = magic;
 
     /// <inheritdoc />
     public override ImmutableArray<TypeParameterSymbol> TypeParameters
@@ -64,9 +64,9 @@ public class MagicFunDefinition(Compilation compilation, string name, Intrinsic 
         _isMutReturn = isMutReturn;
     }
 
-    public static FunSymbol SingleParam(Compilation compilation, string name, Intrinsic intrinsic, string parameterName, TypeSymbol parameterType, TypeSymbol returnType)
+    public static FunSymbol SingleParam(Compilation compilation, string name, Magic magic, string parameterName, TypeSymbol parameterType, TypeSymbol returnType)
     {
-        var definition = new MagicFunDefinition(compilation, name, intrinsic);
+        var definition = new MagicFunDefinition(compilation, name, magic);
         definition.SetTypeParameters([]);
         definition.SetSignature([
             new ParameterDefinition(parameterName, definition.Identity, parameterType).Identity
@@ -75,15 +75,15 @@ public class MagicFunDefinition(Compilation compilation, string name, Intrinsic 
         return definition.Identity;
     }
 
-    public static FunSymbol SingleParam(Compilation compilation, string name, Intrinsic intrinsic, TypeSymbol parameterType, TypeSymbol returnType)
-        => SingleParam(compilation, name, intrinsic, "a", parameterType, returnType);
+    public static FunSymbol SingleParam(Compilation compilation, string name, Magic magic, TypeSymbol parameterType, TypeSymbol returnType)
+        => SingleParam(compilation, name, magic, "a", parameterType, returnType);
     
-    public static FunSymbol Unary(Compilation compilation, string name, Intrinsic intrinsic, TypeSymbol type)
-        => SingleParam(compilation, name, intrinsic, "a", type, type);
+    public static FunSymbol Unary(Compilation compilation, string name, Magic magic, TypeSymbol type)
+        => SingleParam(compilation, name, magic, "a", type, type);
     
-    public static FunSymbol Binary(Compilation compilation, string name, Intrinsic intrinsic, TypeSymbol type, TypeSymbol returnType)
+    public static FunSymbol Binary(Compilation compilation, string name, Magic magic, TypeSymbol type, TypeSymbol returnType)
     {
-        var definition = new MagicFunDefinition(compilation, name, intrinsic);
+        var definition = new MagicFunDefinition(compilation, name, magic);
         definition.SetTypeParameters([]);
         definition.SetSignature([
             new ParameterDefinition("a", definition.Identity, type).Identity,
@@ -93,10 +93,10 @@ public class MagicFunDefinition(Compilation compilation, string name, Intrinsic 
         return definition.Identity;
     }
 
-    public static FunSymbol Binary(Compilation compilation, string name, Intrinsic intrinsic, TypeSymbol type)
-        => Binary(compilation, name, intrinsic, type, type);
+    public static FunSymbol Binary(Compilation compilation, string name, Magic magic, TypeSymbol type)
+        => Binary(compilation, name, magic, type, type);
 
-    public static FunSymbol Comparison(Compilation compilation, string name, Intrinsic intrinsic,
+    public static FunSymbol Comparison(Compilation compilation, string name, Magic magic,
         TypeSymbol type)
-        => Binary(compilation, name, intrinsic, type, returnType: compilation.BaseLibrary.Bool);
+        => Binary(compilation, name, magic, type, returnType: compilation.BaseLibrary.Bool);
 }

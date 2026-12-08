@@ -111,7 +111,7 @@ public class Compilation
 
     /// <summary>
     ///     Enumerates all symbols contained in this compilation that have a body, excluding
-    ///     those in <see cref="ReferencedCompilations" /> and excluding intrinsics.
+    ///     those in <see cref="ReferencedCompilations" /> and excluding anything magic.
     /// </summary>
     public IEnumerable<BodyOwner> BodyOwners
     {
@@ -126,7 +126,7 @@ public class Compilation
                     FunSymbol { IsIdentity: true } funSymbol => funSymbol.Definition.Body switch
                     {
                         BoundBlock => [funSymbol],
-                        Intrinsic => []
+                        Magic => []
                     },
                     FunSymbol => throw new UnreachableException("Specialized funs should not be on compilation."),
                     ScriptSymbol script => [.. Inner(script.Fun), .. script.DeclaredMembers.SelectMany(Inner)],
