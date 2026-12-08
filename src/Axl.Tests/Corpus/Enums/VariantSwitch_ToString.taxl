@@ -1,0 +1,20 @@
+//@run
+//= Red
+//= Green
+//= Blue
+  
+enum Color 
+{ 
+    Red; Green; Blue; 
+
+    fun ToString(): String
+        = switch (self) {
+            Color.Red => "Red",
+            Color.Green => "Green",
+            Color.Blue => "Blue",
+        };
+}
+
+PrintLine("{Color.Red}");
+PrintLine("{Color.Green}");
+PrintLine("{Color.Blue}");

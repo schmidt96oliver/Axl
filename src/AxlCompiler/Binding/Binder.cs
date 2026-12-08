@@ -1526,8 +1526,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             type = ErrorType; 
         }
         
-        if (!CheckSwitchCoverage(subject.Type, [.. arms.Select(a => a.Label)], syntax))
+        if (!CheckSwitchCoverage(subject.Type, [.. arms.Select(a => a.Label)], syntax) ||
+            arms.Any(a => a.Value.Type is ErrorTypeSymbol || a.Label.Pattern is BoundErrorPattern))
+        {
             return new BoundError(ErrorType, syntax);
+        }
         
         return new BoundSwitch(subject, arms, type, syntax);
     }
@@ -1560,8 +1563,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         if (subjectType is ErrorTypeSymbol || subjectType == NeverType || labels.Any(l => l.Pattern is BoundErrorPattern))
             return true;
-        
-        Debug.Assert(subjectType is NamedTypeSymbol { Definition: EnumDefinition }, "Only enums supported currently.");
+
+        if (subjectType is not NamedTypeSymbol { Definition: EnumDefinition })
+        {
+            SideEffects.ReportError(new Diagnostic.UnsupportedFeature(syntax.Subject, "Switch for non-enums not supported."));
+            return false;
+        }
 
         var allVariants = subjectType.DeclaredMembers.OfType<VariantSymbol>().ToHashSet();
         var seenVariants = new HashSet<VariantSymbol>();

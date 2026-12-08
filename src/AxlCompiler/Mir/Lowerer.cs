@@ -125,9 +125,9 @@ public class Lowerer
         return new Void();
     }
 
-    private void Enter(MutBasicBlock block)
+    private void Enter(MutBasicBlock block, bool acceptUnterminatedPreviousBlock = false)
     {
-        Debug.Assert(_currentBlock is null, "Current block must be terminated.");
+        Debug.Assert(acceptUnterminatedPreviousBlock || _currentBlock?.Terminator is null, "Current block must be terminated.");
         _currentBlock = block;
     }
 
@@ -513,10 +513,46 @@ public class Lowerer
 
     private Operand LowerSwitch(BoundSwitch switchExpr, Place target)
     {
-        //TODO: Implement switch lowering!
-        return new Operand.Error(Error);
+        var subject = LowerOperand(switchExpr.Subject);
+        if (subject is Operand.Error) return new Operand.Error(Error);
+
+        var start = _currentBlock;
+        var join = _mirFun.AddBasicBlock("switch join");
+
+        var remainingVariants = subject.Type.DeclaredMembers.OfType<VariantSymbol>().ToHashSet();
+        var jumpPairs = ImmutableArray.CreateBuilder<(VariantSymbol, MutBasicBlock)>();
+
+        foreach (var arm in switchExpr.Arms)
+        {
+            var variants = remainingVariants.Where(remainingVariant => arm.Label.Pattern switch
+            {
+                BoundVariantPattern variantPattern => remainingVariant == variantPattern.Variant,
+                null => true,
+                BoundErrorPattern => false,
+            }).ToImmutableArray();
+            if (variants.Length == 0) continue;
+
+            var block = _mirFun.AddBasicBlock("variant(s) " + string.Join(", ", variants.Select(v => v.Name)));
+            Enter(block, acceptUnterminatedPreviousBlock: true);
+            LowerInto(arm.Value, target);
+            Terminate(new Terminator.Goto(join));
+
+            foreach (var variant in variants)
+            {
+                remainingVariants.Remove(variant);
+                jumpPairs.Add((variant, block));
+            }
+        }
+
+        _currentBlock = start;
+
+        Debug.Assert(remainingVariants.Count == 0);
+        Terminate(new Terminator.SwitchEnum(subject, jumpPairs.DrainToImmutable(), switchExpr.Syntax));
+        Enter(join);
+
+        return new Operand.Copy(target);
     }
-    
+
     private Operand LowerBreak()
     {
         Debug.Assert(_loopLabels.Count > 0);

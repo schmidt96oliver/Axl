@@ -222,6 +222,9 @@ public sealed class Janitor
             => new Terminator.Goto(
                 switchEnum.JumpPairs.First(pair => pair.Item1 == constVariant).Item2,
                 switchEnum.Syntax),
+        
+        Terminator.SwitchEnum { JumpPairs.Length: > 0 } switchEnum when switchEnum.JumpPairs.All(pair => pair.Item2 == switchEnum.JumpPairs[0].Item2)
+            => new Terminator.Goto(switchEnum.JumpPairs[0].Item2),
 
         Terminator.Branch { Condition: Operand.Const { Value: true } } branch
             => new Terminator.Goto(branch.True, branch.Syntax),
