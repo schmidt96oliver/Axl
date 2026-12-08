@@ -2042,9 +2042,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (BindSingleCallCandidate(callee.Candidates, syntax) is not { } fun)
             return new BoundCallError(callee.Candidates, BindArguments(null, syntax.ArgList), ErrorType, syntax);
 
-        if (fun.Definition is MagicFunDefinition { Body: Magic and BinderMagic binderMagic })
-            return BindBinderMagic(binderMagic, syntax);
-        
         // --- Bind receiver
         var receiver = BindFunReceiver(fun, callee.Receiver, callee.Syntax!);
         if (receiver is BoundError)
@@ -2081,6 +2078,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             needsTypeArgumentInference = fun.TypeParameters.Length > 0;
         
         // --- Arguments
+        // Binder magic might bind arguments differently
+        if (fun.Definition is MagicFunDefinition { Body: Magic and BinderMagic binderMagic })
+            return BindBinderMagic(fun, binderMagic, syntax);
+        
         var arguments = BindArguments(fun, syntax.ArgList);
         
         // --- Specialize and infer type arguments if necessary
@@ -2321,30 +2322,40 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     
     #region Magic
 
-    private BoundValue BindBinderMagic(BinderMagic magic, CallExprSyntax syntax)
+    private BoundValue BindBinderMagic(FunSymbol magicFun, BinderMagic magic, CallExprSyntax syntax)
     {
-        // Arity should match already
         if (magic is BinderMagic.TypeNameOf)
         {
-            var firstArg = syntax.ArgList.Arguments.First().Expr;
+            var argSyntax = syntax.ArgList.Arguments.ToImmutableArray();
+            Debug.Assert(argSyntax.Length == 1, "Arity tested before.");
+            
+            var firstArg = argSyntax[0].Expr;
             var bound = BindExpr(firstArg, LookupOptions.Any, expectedType: null, ValueUsage.Read);
             var typeName = bound switch
             {
-                BoundValue value => value.Type.MinimalDisplayName(Scope.Compilation.SemanticModel, firstArg.Location),
-                BoundTypeRef typeRef => typeRef.Type.MinimalDisplayName(Scope.Compilation.SemanticModel,
-                    firstArg.Location),
-                BoundUnspecializedTypeRef typeRef => typeRef.Type.MinimalDisplayName(Scope.Compilation.SemanticModel,
-                    firstArg.Location),
+                BoundValue value => TypeName(value.Type),
+                BoundTypeRef typeRef => TypeName(typeRef.Type),
+                BoundUnspecializedTypeRef typeRef => TypeName(typeRef.Type),
                 BoundFunGroup => "fun",
                 BoundNamespaceRef => "namespace",
                 BoundPattern => "pattern",
                 BoundStmt => "stmt",
             };
 
-            if (Base.StringInfo is null)
-                return new BoundError(ErrorType, syntax);
-            
-            return new BoundConstLiteral(Base.StringInfo.MakeConst(typeName), String, syntax);
+            return Base.StringInfo is { } && typeName is { } 
+                ? new BoundConstLiteral(Base.StringInfo.MakeConst(typeName), String, syntax)
+                : new BoundError(ErrorType, syntax);
+
+            string? TypeName(TypeSymbol type)
+            {
+                if (!type.IsConcrete)
+                {
+                    SideEffects.ReportError(new Diagnostic.MagicNeedsConcreteType(magicFun, type, firstArg));
+                    return null;
+                }
+
+                return type.MinimalDisplayName(Scope.Compilation.SemanticModel, firstArg.Location);
+            }
         }
 
         throw new UnreachableException();

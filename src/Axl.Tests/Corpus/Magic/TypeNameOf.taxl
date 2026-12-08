@@ -1,0 +1,15 @@
+//@run
+//=
+
+fun Test() { }
+struct Generic[T];
+
+let x: I32 = 1;
+@Assert(@TypeNameOf(x)            == "I32");
+@Assert(@TypeNameOf(F64)          == "F64");
+@Assert(@TypeNameOf(Base.F64)     == "F64");
+@Assert(@TypeNameOf(Base)         == "namespace");
+@Assert(@TypeNameOf(2.2f64)       == "F64");
+@Assert(@TypeNameOf(Test)         == "fun");
+@Assert(@TypeNameOf(Test())       == "Unit");
+@Assert(@TypeNameOf(Generic[I32]) == "Generic[I32]");

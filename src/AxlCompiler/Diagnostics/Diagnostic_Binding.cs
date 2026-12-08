@@ -870,6 +870,19 @@ public partial record Diagnostic
             $"Cannot infer type arguments for {Symbol.ShortDisplayText} from usage. Specify them explicitly.";
     }
 
+    public sealed record MagicNeedsConcreteType(FunSymbol Magic, TypeSymbol Type, ExprSyntax Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        /// <inheritdoc />
+        public override string Message =>
+            $"Cannot use ‘{Magic.Name}‘ on ‘{Type.FullName}‘, because it depends on a type parameter.";
+
+        /// <inheritdoc />
+        public override string Hint => "Use it where the type is concrete, for example at the call site of the generic fun.";
+    }
+
 
     public sealed record ReturnOutsideFun(ReturnExprSyntax Syntax) : Error
     {

@@ -1,0 +1,4 @@
+//@check
+
+fun Test[T](x: T) 
+    = @TypeNameOf(x);       //~error MagicNeedsConcreteType

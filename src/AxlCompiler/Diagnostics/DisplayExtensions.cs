@@ -11,6 +11,7 @@ public static class DisplayExtensions
         public string DisplayName => kind switch
         {
             TokenKind.Identifier => "an identifier",
+            TokenKind.MagicIdentifier => "an identifier",
             TokenKind.Comment => "a comment",
             TokenKind.Whitespace => "whitespace",
             TokenKind.UnknownCharacters => "unknown characters",
