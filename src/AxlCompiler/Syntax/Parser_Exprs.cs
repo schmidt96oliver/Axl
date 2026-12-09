@@ -117,6 +117,14 @@ public partial class Parser
         
         if (_scanner.IsAt(TokenKind.StringStart))
             return EnsureStringExpr(anchor);
+
+        if (_scanner.IsAt(TokenKind.Dot))
+        {
+            var implicitMember = _scanner.Open();
+            _scanner.EatKnown(TokenKind.Dot);
+            EnsureNameRef();
+            return _scanner.Close(implicitMember, SyntaxKind.ImplicitMemberAccessExpr);
+        }
         
         // --- Group
         if (_scanner.IsAt(TokenKind.OpenParen))

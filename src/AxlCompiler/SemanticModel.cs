@@ -97,6 +97,8 @@ public sealed class SemanticModel(Compilation compilation)
         {
             MemberAccessExprSyntax memberAccess when memberAccess.Member == syntax
                 => memberAccess,
+            ImplicitMemberAccessExprSyntax implicitMemberAccess when implicitMemberAccess.Member == syntax
+                => implicitMemberAccess,
 
             _ => syntax
         };
@@ -141,8 +143,7 @@ public sealed class SemanticModel(Compilation compilation)
         return new SymbolReference.Unresolved([unspecializedTypeRef.Type], nameSyntax.Location);
     }
 
-    private SymbolReference ReferencedSymbolFor(BoundFunGroup funGroup, ExprSyntax bindableSyntax,
-        NameRefSyntax nameSyntax)
+    private SymbolReference ReferencedSymbolFor(BoundFunGroup funGroup, ExprSyntax bindableSyntax, NameRefSyntax nameSyntax)
     {
         var callSyntax = bindableSyntax.Ancestors().OfType<CallExprSyntax>().FirstOrDefault();
         if (callSyntax is null || callSyntax.Callee != bindableSyntax)

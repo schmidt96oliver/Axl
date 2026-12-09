@@ -902,6 +902,19 @@ public partial record Diagnostic
             $"Cannot infer type arguments for {Symbol.ShortDisplayText} from usage. Specify them explicitly.";
     }
 
+    public sealed record CannotInferMemberBase(ImplicitMemberAccessExprSyntax Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        /// <inheritdoc />
+        public override string Message =>
+            $"Cannot infer which type ‘.{Syntax.Member.Text}‘ belongs to, because no type is expected here.";
+
+        /// <inheritdoc />
+        public override string Hint => $"Write the type in front of it, like ‘SomeType.{Syntax.Member.Text}‘.";
+    }
+
     public sealed record MagicNeedsConcreteType(FunSymbol Magic, TypeSymbol Type, ExprSyntax Syntax) : Error
     {
         /// <inheritdoc />

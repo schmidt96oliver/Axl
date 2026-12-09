@@ -86,6 +86,7 @@ Binary      = Expr ("+"|"-"|"*"|"/"|"<"|"<="|">"|">="  |"=="|"!=" |"&&"|"||") Ex
 Unary       = ("-" | "!") Expr
 
 MemberAccess= Expr "." IdName
+            | "." IdName
 Call        = Expr ArgList
 
 ArgList     = "(" ")"
@@ -110,6 +111,7 @@ NamePattern = TypeName
 TypeName        = IdName 
                 | (TypeName ("." IdName))
                 | IdName "[" TypeName ("," TypeName)* "]"
+                | "." IdName
 > Deliberately a subset of MemberAccess. And the parser produces a MemberAccess
 
 TypeAnnotation  = ":" TypeName

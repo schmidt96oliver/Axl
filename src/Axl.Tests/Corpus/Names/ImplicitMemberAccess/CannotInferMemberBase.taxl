@@ -1,0 +1,5 @@
+//@check
+
+enum Color { Red; Green; Blue; }
+
+let c = .Red;   //~error CannotInferMemberBase

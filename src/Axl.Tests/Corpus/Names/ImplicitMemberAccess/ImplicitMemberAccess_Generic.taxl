@@ -1,0 +1,21 @@
+//@run
+
+struct Box[T] 
+{ 
+    Value: T; _init;
+    static fun From(t: T): Box[T]
+        = Box(t);
+
+}
+
+let t: Box[F64] = .From(1.2);
+PrintLine("{t.Value}");
+//= 1.2
+
+let t: Box[I64] = .From(1);
+PrintLine("{t.Value}");
+//= 1
+
+let t: Box[String] = .From("Hello");
+PrintLine("{t.Value}");
+//= Hello

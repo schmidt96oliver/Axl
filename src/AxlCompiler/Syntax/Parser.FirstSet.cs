@@ -23,12 +23,13 @@ public partial class Parser
             TokenKind.SelfKw,
             TokenKind.StringStart,
             TokenKind.OpenParen,
+            TokenKind.Dot,
             TokenKind.Minus, TokenKind.Bang,
             TokenKind.IfKw, TokenKind.SwitchKw, TokenKind.OpenBrace,
             TokenKind.BreakKw, TokenKind.ContinueKw, TokenKind.ReturnKw
         );
 
-        public static readonly TokenSet Pattern = TokenSet.Of(TokenKind.Identifier);
+        public static readonly TokenSet Pattern = TokenSet.Of(TokenKind.Identifier, TokenKind.Dot);
 
         public static readonly TokenSet Var = TokenSet.Of(TokenKind.VarKw, TokenKind.LetKw);
 

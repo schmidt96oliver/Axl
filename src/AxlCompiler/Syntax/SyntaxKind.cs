@@ -54,6 +54,7 @@ public enum SyntaxKind
     UnaryExpr,
     CallExpr,
     MemberAccessExpr,
+    ImplicitMemberAccessExpr,
     SubscriptExpr,
     IsPatternExpr,
 

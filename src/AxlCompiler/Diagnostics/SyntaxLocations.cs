@@ -19,6 +19,7 @@ internal static class SyntaxLocations
     public static SourceLocation RightmostName(SyntaxNode syntax) => syntax switch
     {
         MemberAccessExprSyntax memberAccess => memberAccess.Member.Location,
+        ImplicitMemberAccessExprSyntax implMemberAccess => implMemberAccess.Member.Location,
         SubscriptExprSyntax subscript => SourceLocation.FromTo(RightmostName(subscript.Left), subscript.ArgList.Location),
         _ => syntax.Location,
     };

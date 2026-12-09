@@ -23,4 +23,12 @@ public sealed class BoundTypeRef : BoundNode, IBoundSymbolRef
 
     /// <inheritdoc />
     public Symbol Symbol => Type;
+
+
+    /// <summary>
+    /// Returns a <see cref="BoundTypeRef"/> with type arguments filled in,
+    /// all with syntax set to <c>null</c>.
+    /// </summary>
+    public static BoundTypeRef WithoutSyntax(TypeSymbol type) 
+        => new(type, [.. type.TypeArguments.Select(WithoutSyntax)]);
 }

@@ -12,7 +12,16 @@ public partial class Parser
         // the same way. It just needs to be a subset, so not all expressions are
         // allowed in type position.
 
-        var lhs = EnsureNameRef(expectedSyntax ?? ExpectedSyntax.TypeName);
+        MarkClose lhs;
+        if (_scanner.IsAt(TokenKind.Dot))
+        {
+            var implicitMember = _scanner.Open();
+            _scanner.EatKnown(TokenKind.Dot);
+            EnsureNameRef(expectedSyntax ?? ExpectedSyntax.TypeName);
+            lhs = _scanner.Close(implicitMember, SyntaxKind.ImplicitMemberAccessExpr);
+        }
+        else
+            lhs = EnsureNameRef(expectedSyntax ?? ExpectedSyntax.TypeName);
         
         foreach (var _ in _scanner.MustEatEachIteration())
         {

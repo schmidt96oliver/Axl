@@ -179,10 +179,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         var node = syntax switch
         {
-            MemberAccessExprSyntax memberAccessExprSyntax => BindMemberAccess(memberAccessExprSyntax, lookupOptions),
+            MemberAccessExprSyntax memberAccessExprSyntax => BindMemberAccess(memberAccessExprSyntax, implicitBase: expectedType, lookupOptions),
+            ImplicitMemberAccessExprSyntax implicitMemberAccess => BindImplicitMemberAccess(implicitMemberAccess, expectedType, lookupOptions),
             NameRefSyntax nameRefSyntax => BindNameRef(nameRefSyntax, lookupOptions),
             SelfSyntax selfSyntax => BindSelf(selfSyntax),
-            CallExprSyntax callExprSyntax => BindCall(callExprSyntax),
+            CallExprSyntax callExprSyntax => BindCall(callExprSyntax, implicitBase: expectedType),
             SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, lookupOptions),
             
             // Patterns
@@ -215,6 +216,24 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return node;
     }
 
+    /// <summary>
+    /// Binds an expression and pushes the implicit base for <see cref="ImplicitMemberAccessExprSyntax"/>
+    /// down the chain.
+    /// </summary>
+    private BoundNode BindExprWithImplicitBase(ExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions lookupOptions)
+    {
+        var bound = syntax switch
+        {
+            MemberAccessExprSyntax memberAccess => BindMemberAccess(memberAccess, implicitBase, lookupOptions),
+            ImplicitMemberAccessExprSyntax implicitMemberAccess => BindImplicitMemberAccess(implicitMemberAccess, implicitBase, lookupOptions),
+            CallExprSyntax call => BindCall(call, implicitBase),
+            _ => BindExpr(syntax, lookupOptions, ValueUsage.Read, expectedType: null),
+        };
+        SideEffects.ResolveBoundNode(bound);
+        return bound;
+    }
+    
+    
     private BoundValue BindGroup(GroupExprSyntax groupExprSyntax, TypeSymbol? expectedType)
     {
         var bound = BindValue(groupExprSyntax.Inner, expectedType, ValueUsage.Read);
@@ -1816,12 +1835,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
 
-    private BoundNode BindMemberAccess(MemberAccessExprSyntax syntax, LookupOptions options)
+    private BoundNode BindMemberAccess(MemberAccessExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions options)
     {
         // Pass the lookup options on so only valid things can come out. Mainly, this
         // is to prevent nasty cycles where values get on the left side of a member
         // access in type position. Like in `const A: A.Something`.
-        var left = BindMemberAccessLeftSide(syntax, options switch
+        var left = BindMemberAccessLeftSide(syntax, implicitBase, options switch
         {
             LookupOptions.Any or LookupOptions.OnlyCallable => LookupOptions.Any,
 
@@ -1859,9 +1878,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return BindLookupResult(lookupResult, left, syntax);
     }
 
-    private BoundNode BindMemberAccessLeftSide(MemberAccessExprSyntax syntax, LookupOptions lookupOptions)
+    private BoundNode BindMemberAccessLeftSide(MemberAccessExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions lookupOptions)
     {
-        var left = BindExpr(syntax.Left, lookupOptions, ValueUsage.Read);
+        var left = BindExprWithImplicitBase(syntax.Left, implicitBase, lookupOptions);
 
         return left switch
         {
@@ -1877,6 +1896,33 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         };
     }
 
+    private BoundNode BindImplicitMemberAccess(ImplicitMemberAccessExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions options)
+    {
+        var memberName = syntax.Member.Text.ToString();
+        if (memberName is "")
+            return new BoundLookupError([], ErrorType, syntax);
+        
+        if (implicitBase is null)
+        {
+            SideEffects.ReportError(new Diagnostic.CannotInferMemberBase(syntax));
+            return new BoundLookupError([], ErrorType, syntax);
+        }
+
+        if (implicitBase is ErrorTypeSymbol)
+            return new BoundLookupError([], ErrorType, syntax);
+
+        var boundLeft = BoundTypeRef.WithoutSyntax(implicitBase);
+        
+        if (syntax.Member.Token == Scope.Compilation.Probe)
+        {
+            ResolveProbe(implicitBase.MembersVisibleFrom(Scope.Compilation), boundLeft, LookupOptions.Any, syntax);
+            return new BoundError(ErrorType, syntax);
+        }
+        
+        var lookupResult = LookupMembers(implicitBase, memberName, options);
+        return BindLookupResult(lookupResult, boundLeft, syntax);
+    }
+    
     private BoundNode ReplaceBoundValueOrTypeRef(BoundNode node, Symbol? resolvedSymbol)
     {
         if (node is not BoundValueOrTypeRef valueOrType)
@@ -1904,7 +1950,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundNode BindFieldAccess(FieldSymbol field, BoundNode? receiver, ExprSyntax syntax)
     {
-        var nameSyntax = syntax as NameRefSyntax ?? ((MemberAccessExprSyntax)syntax).Member;
+        var nameSyntax = syntax as NameRefSyntax ?? 
+                         (syntax as MemberAccessExprSyntax)?.Member ??
+                         (syntax as ImplicitMemberAccessExprSyntax)?.Member ??
+                         throw new UnreachableException();
 
         // A field name could still be interpreted as a type ref if
         // the field is named after its type.
@@ -2026,9 +2075,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     #region Call and Type Initializer
 
-    private BoundValue BindCall(CallExprSyntax syntax)
+    private BoundValue BindCall(CallExprSyntax syntax, TypeSymbol? implicitBase)
     {
-        var callee = BindExpr(syntax.Callee, LookupOptions.OnlyCallable, ValueUsage.Read);
+        var callee = BindExprWithImplicitBase(syntax.Callee, implicitBase, LookupOptions.OnlyCallable);
 
         if (callee is BoundTypeRef typeRef)
         {
@@ -2443,7 +2492,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundPattern BindNamePattern(TypeSymbol inputType, NamePatternSyntax syntax)
     {
-        var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, ValueUsage.Read, expectedType: null);
+        var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, ValueUsage.Read, expectedType: inputType);
         if (bound is not BoundVariant variant)
         {
             // Error already reported by lookup

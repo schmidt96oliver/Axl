@@ -1,0 +1,53 @@
+//@run
+
+enum Color 
+{ 
+    Red; Green; Blue; 
+    fun ToString(): String
+        = switch (self) {
+            .Red => "Red",
+            .Green => "Green",
+            .Blue => "Blue",
+        };
+}
+struct Thing 
+{ 
+    const One: Thing = Thing(1);
+    Field: I32; init; 
+
+    static fun Make(i: I32): Thing 
+        = Thing(i); 
+
+    // Pattern and return type are different here
+    static fun From(color: Color): Thing
+        = switch (color) {
+            .Red => .One,
+            .Green => .Make(2),
+            .Blue => .Make(3),
+        };
+    
+    fun ToString(): String = Field.ToString();
+}
+
+// In variable and is pattern
+let c: Color = .Red;
+PrintLine("{c}");
+//= Red
+
+if (c is .Red) 
+{ 
+    PrintLine("yes");
+    //= yes
+}
+
+let t: Thing = .From(c);
+PrintLine("{t}");
+//= 1
+
+let t: Thing = .Make(2);
+PrintLine("{t}");
+//= 2
+
+let t: Thing = .From(.Blue);
+PrintLine("{t}");
+//= 3

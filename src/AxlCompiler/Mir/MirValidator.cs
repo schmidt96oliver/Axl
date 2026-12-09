@@ -120,9 +120,6 @@ public sealed class MirValidator
         CheckReturnAndParametersAreListed();
         CheckUsedLocalsAreListed();
 
-        if (DefiniteAssignmentValidation.Check(_function, _stage, _formatter) is { } error)
-            Fail(error);
-        
         var errorsAllowed = _stage is MirStage.Lowered or MirStage.ConstEvaluated;
         if (!errorsAllowed) CheckNoErrors();
         
@@ -130,6 +127,8 @@ public sealed class MirValidator
         if (_stage >= MirStage.Monomorphized)
         {
             CheckEverythingIsConcrete();
+            if (DefiniteAssignmentValidation.Check(_function, _formatter, _stage) is { } error)
+                Fail(error);
         }
 
         if (_stage >= MirStage.ConstEvaluated)

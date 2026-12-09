@@ -1,0 +1,10 @@
+//@check
+
+struct Thing 
+{ 
+    Field: I32; init; 
+    fun ToString(): String = "{Field}";
+}
+
+let t: Thing = .Field;       //~error InstanceMemberThroughType
+let t: Thing = .ToString();  //~error InstanceMemberThroughType
