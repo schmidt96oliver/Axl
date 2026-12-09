@@ -82,9 +82,9 @@ public sealed class MutMirFunction
     public void Analyze(BodyOwner body, DiagnosticBag diagnosticBag)
     {
         if (body is FunSymbol { Definition: SourceFunDefinition fun })
-            DefiniteReturnCheck.Check(fun, this, diagnosticBag);
+            DefiniteReturnCheck.Run(fun, this, diagnosticBag);
         if (body is FunSymbol { Definition: SourceInitFunDefinition initFun })
-            DefiniteInitializationCheck.Check(initFun, this, diagnosticBag);
+            DefiniteInitializationCheck.Run(initFun, this, diagnosticBag);
     }
 
 

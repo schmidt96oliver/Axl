@@ -1,28 +1,26 @@
-﻿using AxlCompiler.Binding;
-using AxlCompiler.Diagnostics;
+﻿using AxlCompiler.Diagnostics;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir.Analysis;
 
-public class DefiniteReturnCheck
+public class DefiniteReturnCheck : ForwardDataflowAnalysis<bool>
 {
-    private readonly Dictionary<MutBasicBlock, bool> _reachable;
-
-    private DefiniteReturnCheck(MutMirFunction function)
+    private bool _missingReturnReachable = false, _returnReachable = false;
+    
+    private DefiniteReturnCheck(MutMirFunction function) : base(function)
     {
-        _reachable = function.BasicBlocks.ToDictionary(b => b, _ => false);
-        Visit(function.Entry);
     }
 
-    public static void Check(SourceFunDefinition funDefinition, MutMirFunction mirFunction, DiagnosticBag diagnosticBag)
+    public static void Run(SourceFunDefinition funDefinition, MutMirFunction mirFunction, DiagnosticBag diagnosticBag)
     {
         // Suppress missing return if return type is an error.
         if (mirFunction.Return.Type is ErrorTypeSymbol)
             return;
 
         var check = new DefiniteReturnCheck(mirFunction);
+        check.Run();
         
-        if (check.IsMissingReturnReachable())
+        if (check._missingReturnReachable)
         {
             if (funDefinition.DeclarationSyntax is null)
             {
@@ -34,55 +32,33 @@ public class DefiniteReturnCheck
             return;
         }
 
-        if (funDefinition.ReturnType != funDefinition.Compilation.BaseLibrary.Never && !check.IsReturnReachable())
+        if (funDefinition.ReturnType != funDefinition.Compilation.BaseLibrary.Never && !check._returnReachable)
         {
             diagnosticBag.ReportLint(new Diagnostic.FunNeverReturns(funDefinition));
         }
     }
 
-    private bool IsMissingReturnReachable()
-        => _reachable.Any(kvp => kvp.Value && kvp.Key.Terminator is Terminator.MissingReturn);
-
-    private bool IsReturnReachable()
-        => _reachable.Any(kvp => kvp.Value && kvp.Key.Terminator is Terminator.Return);
     
-    private Void Visit(MutBasicBlock block)
-    {
-        // If the block is already reachable, dont visit again.
-        if (_reachable[block])
-            return new Void();
-        _reachable[block] = true;
+    // The dataflow analysis just analysis block reachability here.
+    
+    protected override bool EntryState => true;
 
-        return block.Terminator switch
-        {
-            Terminator.Goto @goto => Visit(@goto.Block),
-            Terminator.Branch branch => VisitBranch(branch),
-            Terminator.SwitchEnum switchEnum => VisitSwitchEnum(switchEnum),
-            
-            Terminator.Unreachable or Terminator.Return or Terminator.MissingReturn or null
-                => new Void(),
-        };
+    protected override bool TransferInstruction(Instruction instruction, bool state) 
+        => state;
+
+    protected override bool TransferTerminator(Terminator terminator, bool state) 
+        => state;
+
+    protected override void CheckInstruction(Instruction instruction, bool state)
+    {
     }
 
-    private Void VisitBranch(Terminator.Branch branch)
+    protected override void CheckTerminator(Terminator terminator, bool state)
     {
-        if (branch.Condition is Operand.Const { Value: true })
-            return Visit(branch.True);
-        if (branch.Condition is Operand.Const { Value: false })
-            return Visit(branch.False);
-
-        Visit(branch.True);
-        Visit(branch.False);
-        return new Void();
+        if (terminator is Terminator.MissingReturn) _missingReturnReachable = true;
+        if (terminator is Terminator.Return) _returnReachable = true;
     }
 
-    private Void VisitSwitchEnum(Terminator.SwitchEnum switchEnum)
-    {
-        if (switchEnum.Operand is Operand.Const { Value: ConstVariantValue { Variant: var variant } })
-            return Visit(switchEnum.JumpPairs.First(pair => pair.Item1 == variant).Item2);
-
-        foreach (var pair in switchEnum.JumpPairs)
-            Visit(pair.Item2);
-        return new Void();
-    }
+    protected override bool Join(bool a, bool b) => a || b;
+    protected override bool AreEqual(bool a, bool b) => a == b;
 }
