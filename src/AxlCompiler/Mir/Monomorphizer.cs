@@ -151,6 +151,11 @@ public class Monomorphizer
 
             Instruction.Call originalCall => InstantiateCall(originalCall, instance),
 
+            Instruction.NewStruct originalNewStruct => new Instruction.NewStruct(
+                InstantiatePlace(originalNewStruct.Target, instance),
+                originalNewStruct.Struct.Substitute(instance.Map),
+                originalNewStruct.Syntax),
+            
             Instruction.NewClass originalNewClass => new Instruction.NewClass(
                 InstantiatePlace(originalNewClass.Target, instance),
                 originalNewClass.Class.Substitute(instance.Map),

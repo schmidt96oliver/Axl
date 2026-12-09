@@ -189,7 +189,7 @@
           }
         },
         {
-          "match": "\\b(newclass)\\s+(\\w+)",
+          "match": "\\b(newclass|newstruct)\\s+(\\w+)",
           "captures": {
             "1": {
               "name": "keyword.other.mir"

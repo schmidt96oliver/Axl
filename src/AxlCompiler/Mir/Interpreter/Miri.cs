@@ -280,17 +280,6 @@ public sealed class Miri
         for (var i = 0; i < mirFun.Parameters.Length; i++)
             frame.Store(mirFun.Parameters[i], arguments[i]);
         
-        // Initialize a struct value for each struct field, because these might
-        // just be assigned into. This mimics a runtime, where structs are inlined.
-        foreach (var structPlace in mirFun.Locals.Where(l => l is
-                 {
-                     Type: NamedTypeSymbol { Definition: StructDefinition },
-                     Kind: not LocalKind.Parameter
-                 }))
-        {
-            frame.Store(structPlace, new StructValue(structPlace.Type));
-        }
-
         return frame;
     }
     
@@ -358,6 +347,7 @@ public sealed class Miri
         Instruction.Operator op => RunOperator(frame, op),
         Instruction.OperatorWithOverflow op => RunOperatorWithOverflow(frame, op),
         Instruction.NewClass newClass => RunNewClass(frame, newClass),
+        Instruction.NewStruct newStruct => RunNewStruct(frame, newStruct),
         Instruction.VmCall vmCall => RunVmCall(frame, vmCall),
         Instruction.PanicIf panic => RunPanicIf(frame, panic),
         Instruction.Variant variant => RunVariant(frame, variant),
@@ -392,6 +382,15 @@ public sealed class Miri
         _context.Benchmark?.AddAllocation();
         var value = new ClassValue(newClass.Class);
         Store(newClass.Target, frame, value);
+        return new Void();
+    }
+
+    private Void RunNewStruct(Frame frame, Instruction.NewStruct newStruct)
+    {
+        // A real backend will do nothing here. We can use the chance to put
+        // the struct object here, so we don't have to do it on frame preparation.
+        
+        Store(newStruct.Target, frame, new StructValue(newStruct.Struct));
         return new Void();
     }
 

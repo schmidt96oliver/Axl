@@ -850,6 +850,7 @@ public class Lowerer
         }
         else
         {
+            Emit(new Instruction.NewStruct(temp, typeInit.Type));
             arguments = [new Operand.Ref(temp), .. arguments];
         }
 

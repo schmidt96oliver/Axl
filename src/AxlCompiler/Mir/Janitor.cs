@@ -201,8 +201,8 @@ public sealed class Janitor
     private bool CanRemoveInstruction(Instruction instruction) => instruction switch
     {
         // These have no side effects if they assign to discard
-        Instruction.Assign or Instruction.NewClass or Instruction.Operator or 
-            Instruction.OperatorWithOverflow or Instruction.Variant
+        Instruction.Assign or Instruction.NewClass or Instruction.NewStruct or 
+            Instruction.Operator or Instruction.OperatorWithOverflow or Instruction.Variant
             => instruction.Targets.All(t => t is Place.Discard),
 
         // panicif never panics if false

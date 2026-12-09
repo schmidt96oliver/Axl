@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text;
+using AxlCompiler.Mir.Analysis;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir;
@@ -119,6 +120,9 @@ public sealed class MirValidator
         CheckReturnAndParametersAreListed();
         CheckUsedLocalsAreListed();
 
+        if (DefiniteAssignmentValidation.Check(_function, _stage, _formatter) is { } error)
+            Fail(error);
+        
         var errorsAllowed = _stage is MirStage.Lowered or MirStage.ConstEvaluated;
         if (!errorsAllowed) CheckNoErrors();
         

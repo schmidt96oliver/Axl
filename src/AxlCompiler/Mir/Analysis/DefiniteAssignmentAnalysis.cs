@@ -1,37 +1,39 @@
-﻿using AxlCompiler.Diagnostics;
-using AxlCompiler.Syntax.Tree;
+﻿using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Mir.Analysis;
 
-public sealed class DefiniteAssignmentCheck : ForwardDataflowAnalysis<BitSet>
+public abstract class DefiniteAssignmentAnalysis : ForwardDataflowAnalysis<BitSet>
 {
-    private readonly DiagnosticBag _diagnosticBag;
-    private readonly BitSetMap<LocalDef> _locals;
-    
-    private DefiniteAssignmentCheck(MutMirFunction function, DiagnosticBag diagnosticBag) : base(function)
+    // Initializes before Run(). It cannot be initialized in the constructor,
+    // because it calls the protected IsTracked, which might rely on state.
+    private BitSetMap<LocalDef> _trackedLocals = null!;
+
+    protected DefiniteAssignmentAnalysis(MutMirFunction function) : base(function)
     {
-        _diagnosticBag = diagnosticBag;
-        
-        // Only variables need to be analysed.
-        // Returns and temps should not be analysed. Parameters are always assigned anyway.
-        _locals = new BitSetMap<LocalDef>([.. function.Locals.Where(l => l.Kind is LocalKind.Variable)]);
     }
 
-    
-    public static void Run(MutMirFunction function, DiagnosticBag diagnosticBag)
+    /// <inheritdoc />
+    protected override void Run()
     {
-        new DefiniteAssignmentCheck(function, diagnosticBag).Run();
+        _trackedLocals = new BitSetMap<LocalDef>([.. Function.Locals.Where(IsTracked)]);
+        base.Run();
     }
-    
-    
-    protected override BitSet EntryState => BitSet.Empty;
+
+    protected abstract bool IsTracked(LocalDef local);
+
+    protected abstract void ReportUsedBeforeAssigned(LocalDef local, SyntaxNode? syntax);
+
+
+    protected override BitSet EntryState 
+        // Parameters start out initialized.
+        => _trackedLocals.SetOf(Function.Locals.Where(l => l.Kind is LocalKind.Parameter && IsTracked(l)));
 
     protected override BitSet TransferInstruction(Instruction instruction, BitSet state)
     {
         foreach (var target in instruction.Targets)
         {
-            if (target is Place.Local { Def: { Kind: LocalKind.Variable } def })
-                state = _locals.With(state, def);
+            if (target is Place.Local local && IsTracked(local.Def))
+                state = _trackedLocals.With(state, local.Def);
         }
 
         return state;
@@ -55,6 +57,9 @@ public sealed class DefiniteAssignmentCheck : ForwardDataflowAnalysis<BitSet>
     {
         foreach (var operand in terminator.Operands)
             CheckOperand(operand, state);
+        
+        if (terminator is Terminator.Return && IsTracked(Function.Return) && !_trackedLocals.Contains(state, Function.Return))
+            ReportUsedBeforeAssigned(Function.Return, terminator.Syntax);
     }
 
     private Void CheckPlace(Place place, BitSet set) => place switch
@@ -69,17 +74,10 @@ public sealed class DefiniteAssignmentCheck : ForwardDataflowAnalysis<BitSet>
 
     private Void CheckLocal(Place.Local local, BitSet set)
     {
-        if (local.Def.Kind is not LocalKind.Variable) return new Void();
+        if (!IsTracked(local.Def) || _trackedLocals.Contains(set, local.Def)) 
+            return new Void();
 
-        if (_locals.Contains(set, local.Def)) return new Void();
-
-        if (local.Syntax is null)
-            throw new InvalidOperationException("Mir uses an unassigned variable but without syntax!");
-
-        _diagnosticBag.ReportError(new Diagnostic.VariableUsedBeforeAssignment(
-            local.Def.Name!,
-            local.Def.DeclarationSyntax as VarDeclSyntax,
-            local.Syntax));
+        ReportUsedBeforeAssigned(local.Def, local.Syntax);
 
         return new Void();
     }

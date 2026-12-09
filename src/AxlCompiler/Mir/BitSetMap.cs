@@ -37,4 +37,7 @@ public sealed class BitSetMap<T> where T : notnull
     /// <summary>The items not in <paramref name="set"/>, in declaration order.</summary>
     public IEnumerable<T> MissingItems(BitSet set)
         => _items.Where((_, index) => !set.Contains(index));
+
+    public BitSet SetOf(params IEnumerable<T> items) 
+        => BitSet.Of(items.Select(item => _indexByItem[item]));
 }

@@ -23,6 +23,14 @@ public readonly struct BitSet : IEquatable<BitSet>
         _bits = bits;
     }
 
+    public static BitSet Of(params IEnumerable<int> indices)
+    {
+        var bits = BigInteger.Zero;
+        foreach (var index in indices)
+            bits |= Bit(index);
+        return new BitSet(bits);
+    }
+    
     /// <summary>The set { 0, 1, ..., count - 1 }.</summary>
     public static BitSet AllBelow(int count)
     {

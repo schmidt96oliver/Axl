@@ -4,6 +4,8 @@ namespace AxlCompiler.Mir.Analysis;
 
 public abstract class ForwardDataflowAnalysis<TState>(MutMirFunction function)
 {
+    protected MutMirFunction Function { get; } = function;
+
     /// <summary>
     /// No entry means the block has not been seen.
     /// </summary>
@@ -12,7 +14,7 @@ public abstract class ForwardDataflowAnalysis<TState>(MutMirFunction function)
     protected abstract TState EntryState { get; }
 
 
-    protected void Run()
+    protected virtual void Run()
     {
         Solve();
         Check();
@@ -20,10 +22,10 @@ public abstract class ForwardDataflowAnalysis<TState>(MutMirFunction function)
 
     private void Solve()
     {
-        _inStates[function.Entry] = EntryState;
+        _inStates[Function.Entry] = EntryState;
 
         var worklist = new Queue<MutBasicBlock>();
-        worklist.Enqueue(function.Entry);
+        worklist.Enqueue(Function.Entry);
 
         while (worklist.TryDequeue(out var block))
         {
@@ -87,7 +89,7 @@ public abstract class ForwardDataflowAnalysis<TState>(MutMirFunction function)
     
     private void Check()
     {
-        foreach (var block in function.BasicBlocks)
+        foreach (var block in Function.BasicBlocks)
         {
             if (!_inStates.TryGetValue(block, out var state))
                 continue;

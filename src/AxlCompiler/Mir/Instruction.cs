@@ -45,6 +45,14 @@ public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<O
     public sealed record Assign(Place Target, Operand Value, SyntaxNode? Syntax = null)
         : Instruction([Target], [Value], Syntax);
 
+    /// <summary>
+    /// Probably a no-op in most backends, but it gives them a chance to initialize a struct
+    /// before it's passed to the initializer. It's also here, so definite assignment doesn't
+    /// trip over it.
+    /// </summary>
+    public sealed record NewStruct(Place Target, TypeSymbol Struct, SyntaxNode? Syntax = null)
+        : Instruction([Target], [], Syntax);
+    
     public sealed record NewClass(Place Target, TypeSymbol Class, SyntaxNode? Syntax = null)
         : Instruction([Target], [], Syntax);
 

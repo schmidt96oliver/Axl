@@ -112,6 +112,7 @@ public class MirFormatter
                 vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(FormatOperand))})",
 
             Instruction.NewClass newClass => $"{FormatPlace(newClass.Target)} = newclass {newClass.Class.FullName}",
+            Instruction.NewStruct newStruct => $"{FormatPlace(newStruct.Target)} = newstruct {newStruct.Struct.FullName}",
 
             Instruction.PanicIf panic => $"panicif {FormatOperand(panic.Condition)}, {FormatOperand(panic.Message)}",
         };
