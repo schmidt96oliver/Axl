@@ -1,0 +1,12 @@
+//@check
+
+var a: I32;
+let b = a;  //~error VariableUsedBeforeAssignment
+
+var a: I32;
+let cond = true;
+if (cond)
+{
+    a = 2;
+    Print("{a}");       // assigned, so its valid
+}

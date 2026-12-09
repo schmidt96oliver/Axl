@@ -1,0 +1,27 @@
+//@check 
+
+enum Color { Red; Green; Blue; }
+
+// Constant branches are folded.
+
+fun Unreachable(): Never
+{
+    var a: I32;
+    while (true)
+    { }
+    let b = a;  // valid, because its unreachable
+}
+
+fun ConstIfTrue()
+{
+    var a: I32;
+    if (true) a = 1;
+    let b = a;  // valid
+}
+
+fun ConstIfFalse()
+{
+    var a: I32;
+    if (false) a = 1;
+    let b = a;  //~error VariableUsedBeforeAssignment
+}

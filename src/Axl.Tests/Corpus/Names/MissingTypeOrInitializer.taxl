@@ -1,0 +1,7 @@
+//@check 
+
+// 'var' requires either an initializer or a type (or both)
+
+var a;  //~error MissingTypeOrInitializer
+var a: I32; // valid
+var a = 1;  // valid

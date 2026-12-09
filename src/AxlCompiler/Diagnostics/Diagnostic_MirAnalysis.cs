@@ -120,6 +120,19 @@ public partial record Diagnostic
         public override string Hint => "Initialize it on every path that leads here.";
     }
 
+    public sealed record VariableUsedBeforeAssignment(string Name, VarDeclSyntax? Declaration, SyntaxNode Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        public override string Message => $"Variable ‘{Name}‘ is used before it is assigned.";
+
+        public override string Hint => "Assign it on every path that leads here.";
+
+        public override ImmutableArray<LabeledSourceLocation> Related => Declaration is null
+            ? []
+            : [new LabeledSourceLocation(Declaration.Name.Location, "Declared without a value.")];
+    }
+
     public sealed record SelfUsedBeforeInit(ImmutableArray<FieldSymbol> MissingFields, SyntaxNode Syntax) : Error
     {
         // Point at the callee, because syntax might be a call for implicit self.

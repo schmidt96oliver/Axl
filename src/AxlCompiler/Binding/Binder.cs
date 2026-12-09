@@ -975,13 +975,22 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         if (variableType is null)
         {
-            // Infer type
-            variableType = boundInitializer.Type;
+            if (boundInitializer is null)
+            {
+                SideEffects.ReportError(new Diagnostic.MissingTypeOrInitializer(syntax));
+                variableType = ErrorType;
+            }
+            else
+            {
+                // Infer type
+                variableType = boundInitializer.Type;
+            }
         }
         else
         {
             // Check type
-            CheckType(boundInitializer, variableType);
+            if (boundInitializer is {})
+                CheckType(boundInitializer, variableType);
         }
 
         var variable = new VariableSymbol(
@@ -994,12 +1003,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundVarDecl(variable, boundInitializer, syntax);
     }
 
-    private BoundValue BindVarDeclInitializer(VarDeclSyntax syntax, TypeSymbol? expectedType)
+    private BoundValue? BindVarDeclInitializer(VarDeclSyntax syntax, TypeSymbol? expectedType)
     {
-        if (syntax.Initializer is null)
-            return BindError(syntax, new Diagnostic.MissingInitializer(syntax));
+        if (syntax.Initializer is null && syntax.VarOrLetKwToken.Kind is TokenKind.LetKw)
+                return BindError(syntax, new Diagnostic.MissingInitializer(syntax));
 
-        return BindValue(syntax.Initializer, expectedType, ValueUsage.Read);
+        return syntax.Initializer is { }
+            ? BindValue(syntax.Initializer, expectedType, ValueUsage.Read)
+            : null;
     }
 
     private BoundStmt BindWhile(WhileStmtSyntax syntax)

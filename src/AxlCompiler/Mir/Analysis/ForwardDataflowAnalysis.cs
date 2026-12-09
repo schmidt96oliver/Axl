@@ -33,15 +33,15 @@ public abstract class ForwardDataflowAnalysis<TState>(MutMirFunction function)
 
             foreach (var successor in Successors(block))
             {
-                if (_inStates.TryGetValue(successor, out var state))
+                if (_inStates.TryGetValue(successor, out var currentInState))
                 {
                     // Block has already been seen. Only add to worklist, when
                     // state has been updated.
                     
-                    var joined = Join(outState, state);
-                    if (AreEqual(outState, joined)) continue;
+                    var newInState = Join(outState, currentInState);
+                    if (AreEqual(currentInState, newInState)) continue;
 
-                    _inStates[successor] = Join(outState, state);
+                    _inStates[successor] = newInState;
                     worklist.Enqueue(successor);
                 }
                 else

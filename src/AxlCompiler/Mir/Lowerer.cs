@@ -355,6 +355,8 @@ public class Lowerer
             _localDefsBySymbol[varDecl.Variable] = localDef;
         }
 
+        if (varDecl.Initializer is null) return;
+
         if (varDecl.Variable.Type == Never)
         {
             // A variable will be created, because it might be accessed during lowering.

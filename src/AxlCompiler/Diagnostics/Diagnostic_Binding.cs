@@ -55,6 +55,18 @@ public partial record Diagnostic
             => "Initializer must be specified.";
     }
 
+    public sealed record MissingTypeOrInitializer(VarDeclSyntax VarDeclSyntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations
+            => [VarDeclSyntax.Name.Location];
+
+        public override string Message
+            => $"Cannot infer the type of ‘{VarDeclSyntax.Name.Text.ToString()}‘, because it has neither a type annotation nor an initializer.";
+
+        public override string Hint
+            => "Add a type annotation or an initializer.";
+    }
+
     public sealed record UndefinedName(ExprSyntax Syntax) : Error
     {
         public override ImmutableArray<SourceLocation> Locations
