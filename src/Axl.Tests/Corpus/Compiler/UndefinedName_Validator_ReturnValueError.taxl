@@ -1,0 +1,11 @@
+//@check
+
+// Fixed: This specific snippet does not lower an assignment to the
+//        return place of Test, because it has no arms. This triggered
+//        the definite assignment check of the validator.
+
+Test();
+fun Test(): I32
+{
+    return switch (nope) {};    //~error UndefinedName
+}
