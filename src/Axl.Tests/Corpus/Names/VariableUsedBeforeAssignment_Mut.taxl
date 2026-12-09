@@ -1,0 +1,10 @@
+//@check
+
+// Mut counts as a use rather than an assignment. It cannot be used as
+// an out parameter analogous to C#, because the callee could read it
+// and expects it to be initialized.
+
+fun Pass(mut a: I32): mut I32 = mut a;
+
+var a: I32;
+Pass(mut a) = 1;        //~error VariableUsedBeforeAssignment

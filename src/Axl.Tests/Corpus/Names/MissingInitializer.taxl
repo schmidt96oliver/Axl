@@ -1,5 +1,5 @@
 //@check
 
-// Only `let` variable require an initializer. `var` can be decalared without.
+// Only `let` variables require an initializer. `var` can be declared without.
 
 let a: I32; //~error MissingInitializer

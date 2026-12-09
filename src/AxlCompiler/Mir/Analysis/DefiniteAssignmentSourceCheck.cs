@@ -1,4 +1,5 @@
 ﻿using AxlCompiler.Diagnostics;
+using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
@@ -31,8 +32,12 @@ public sealed class DefiniteAssignmentSourceCheck : DefiniteAssignmentAnalysis
         if (local.Name is null)
             throw new InvalidOperationException("Mir uses an unassigned variable without name!");
         
+        // Be silent if there already was an error
+        if (local.Type is ErrorTypeSymbol)
+            return;
+        
         _diagnosticBag.ReportError(new Diagnostic.VariableUsedBeforeAssignment(
-            local.Name!,
+            local.Name,
             local.DeclarationSyntax as VarDeclSyntax,
             syntax));
     }

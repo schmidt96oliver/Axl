@@ -11,7 +11,7 @@
   * Even if lookup options sees them, they would not pass speculative binding
 
 
-# Questions / Little one
+# Questions / Little ones
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 

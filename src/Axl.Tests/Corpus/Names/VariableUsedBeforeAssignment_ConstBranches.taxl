@@ -1,7 +1,5 @@
 //@check 
 
-enum Color { Red; Green; Blue; }
-
 // Constant branches are folded.
 
 fun Unreachable(): Never

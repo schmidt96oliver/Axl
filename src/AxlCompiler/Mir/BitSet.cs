@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using System.Numerics;
-using AxlCompiler.Mir.Analysis;
 
 namespace AxlCompiler.Mir;
 

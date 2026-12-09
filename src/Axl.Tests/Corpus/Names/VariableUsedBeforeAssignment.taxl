@@ -1,8 +1,10 @@
 //@check
 
+// --- Direct
 var a: I32;
 let b = a;  //~error VariableUsedBeforeAssignment
 
+// --- After condition
 var a: I32;
 let cond = true;
 if (cond)
@@ -10,3 +12,34 @@ if (cond)
     a = 2;
     Print("{a}");       // assigned, so its valid
 }
+let b = a;  //~error VariableUsedBeforeAssignment
+
+// --- Back edges
+var i = 0;
+while (i < 2) {
+    var x: I32;
+    if (i == 1) 
+    {
+        // x was assigned in the last iteration,
+        // so this tests the back-edge
+        PrintLine("{x}");  //~error VariableUsedBeforeAssignment
+    }
+    x = 5;
+    i = i + 1;
+}
+
+var x: I32;
+let c = true;
+while (c) { x = 1; }
+
+// Loop might run 0 times
+let b = x;  //~error VariableUsedBeforeAssignment
+
+// --- Never branches
+var x: I32;
+let c = true;
+
+if (c) x = 1;
+else Panic("oops");
+
+let b = x;  // valid, because else branch leaves

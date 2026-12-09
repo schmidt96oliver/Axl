@@ -1,0 +1,58 @@
+//@run
+
+// --- If
+fun IfPrintAndValue(condition: Bool): I32
+{
+    var value: I32;
+    if (condition)
+    {
+        Print("true");
+        value = 0;
+    }
+    else
+    {
+        Print("false");
+        value = 1;
+    }
+    return value;
+}
+
+PrintLine("{ IfPrintAndValue(true) }");
+//= true0
+
+PrintLine("{ IfPrintAndValue(false) }");
+//= false1
+
+// --- Switch
+enum Color { Red; Green; Blue; }
+
+fun SwitchPrintAndValue(color: Color): I32
+{
+    var value: I32;
+    switch (color)
+    {
+        Color.Red => { Print("Red"); value = 0; },
+        Color.Green => { Print("Green"); value = 1; },
+        Color.Blue => { Print("Blue"); value = 2; },
+    }
+    return value;
+}
+
+PrintLine("{ SwitchPrintAndValue(Color.Red) }");
+//= Red0
+
+PrintLine("{ SwitchPrintAndValue(Color.Green) }");
+//= Green1
+
+PrintLine("{ SwitchPrintAndValue(Color.Blue) }");
+//= Blue2
+
+// --- Struct after init
+struct P { X: I32; init; }
+var p: P;
+p = P(1);
+p.X = 2;
+var q = p;
+q.X = 3;
+PrintLine("{p.X} {q.X}");
+//= 2 3

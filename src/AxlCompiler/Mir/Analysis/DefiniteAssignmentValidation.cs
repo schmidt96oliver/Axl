@@ -24,7 +24,7 @@ public sealed class DefiniteAssignmentValidation : DefiniteAssignmentAnalysis
     /// <inheritdoc />
     protected override bool IsTracked(LocalDef local) 
         // Before monomorphization, variables don't have to be definitely assigned.
-        // The separate SourceDefiniteAssignmentCheck reports errors on those.
+        // The separate DefiniteAssignmentSourceCheck reports errors on those.
         // Later, the mir should not be passed along with errors.
         => _stage >= MirStage.Monomorphized || local.Kind is not LocalKind.Variable;
 
@@ -34,8 +34,6 @@ public sealed class DefiniteAssignmentValidation : DefiniteAssignmentAnalysis
         // Don't overwrite the first error.
         if (_error is { }) return;
         
-        // Find the block where it's used
-
         _error = local == Function.Return
             ? $"The function returns before {_formatter.FormatLocalName(Function.Return)} is assigned."
             : $"{_formatter.FormatLocalName(local)} is used before assigned.";

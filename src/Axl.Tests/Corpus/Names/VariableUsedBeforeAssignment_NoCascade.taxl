@@ -1,0 +1,7 @@
+//@check
+
+var x;              //~error MissingTypeOrInitializer
+PrintLine("{x}");
+
+var t: Missing;     //~error UndefinedName
+PrintLine("{t}");
