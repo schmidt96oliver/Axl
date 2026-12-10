@@ -2197,11 +2197,35 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         if (syntax.MutKw is not null)
         {
-            var value = BindValue(syntax.Expr, expectedType: parameter?.Type, ValueUsage.PassAsMut);
+            var value = BindValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), ValueUsage.PassAsMut);
             return new BoundArgument(value, parameter, true, syntax);
         }
 
-        return new BoundArgument(BindValue(syntax.Expr, expectedType: parameter?.Type, ValueUsage.Read), parameter, false, syntax);
+        return new BoundArgument(BindValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), ValueUsage.Read), parameter, false, syntax);
+    }
+
+    private static TypeSymbol? ArgumentExpectedType(ParameterSymbol? parameter)
+    {
+        // The fun might not be specialized, then we are binding the argument to feed
+        // type argument inference. So in this case, bind without expected type, when 
+        // the parameter names that type argument. Otherwise, implicit member base might
+        // use it to produce weird errors, like `Take(.From(1))` in `fun Take[T](...)`.
+
+        if (parameter is null) return null;
+
+        var isFunSpecialized = parameter.Owner.TypeParameters.Length == 0 ||
+                               !parameter.Owner.TypeParameters.SequenceEqual(parameter.Owner.TypeArguments);
+        if (isFunSpecialized) return parameter.Type;
+
+        return NamesTypeParameter(parameter.Type) ? null : parameter.Type;
+
+        bool NamesTypeParameter(TypeSymbol type)
+        {
+            if (type is TypeParameterSymbol typeParam && parameter.Owner.TypeParameters.Contains(typeParam))
+                return true;
+
+            return type.TypeArguments.Any(NamesTypeParameter);
+        }
     }
 
     private bool CheckArguments(ImmutableArray<BoundArgument> arguments)

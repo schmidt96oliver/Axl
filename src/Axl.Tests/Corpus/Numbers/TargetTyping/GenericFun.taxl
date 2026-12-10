@@ -1,0 +1,13 @@
+//@check
+
+// These should just type-check correctly. Arguments should push their expected type
+// only if they are specialized or do not name a type parameter to be inferred.
+// See CannotInferMemberBase for implicit member access.
+
+struct Box[T] { Value: T; init; }
+
+fun Generic[T](t: T, i: I64) { }
+fun GenericBox[T](t: Box[T], i: I64) { }
+
+Generic(1, 2);
+GenericBox(Box(1), 4);

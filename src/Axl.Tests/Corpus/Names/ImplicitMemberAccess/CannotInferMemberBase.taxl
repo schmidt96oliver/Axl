@@ -9,3 +9,19 @@ let c = .Red;   //~error CannotInferMemberBase
 //        pushed expected type `Unit` though.
 
 .Red;       //~error CannotInferMemberBase
+
+// Fixed: We should not use implicit member base, when the type arguments of a fun are 
+//        still being inferred. Before, this example gave a TypeMismatch "expected 'T'",
+//        which makes no sense.
+
+struct Box[T] 
+{ 
+    Value: T; 
+    init; 
+    static fun From(t: T): Box[T] 
+        = Box(t);
+}
+
+fun Take[T](b: Box[T]) { }
+Take(.From(1));     //~error CannotInferMemberBase
+Take[I32](.From(1));    // type-checks normally
