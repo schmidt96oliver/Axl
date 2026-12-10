@@ -1,0 +1,19 @@
+//@run
+
+enum Maybe[T] {
+    Some(T); None;
+
+    fun Unwrap(default: T): T
+        = switch (self) {
+            .Some(let value) => value,
+            .None => default,
+        };
+}
+
+let m = Maybe[String].Some("Hello");
+PrintLine(m.Unwrap("XX"));
+//= Hello
+
+let m = Maybe[String].None;
+PrintLine(m.Unwrap("XX"));
+//= XX

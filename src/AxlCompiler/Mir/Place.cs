@@ -37,6 +37,12 @@ public closed record Place(TypeSymbol Type, SyntaxNode? Syntax)
         }
     }
 
+    /// <summary>
+    /// Represents the payload of an enum variant as its specific variant symbol.
+    /// </summary>
+    public sealed record Payload(Place Subject, VariantSymbol AsVariant, SyntaxNode? Syntax = null)
+        : Place(AsVariant.PayloadType, Syntax);
+    
     public sealed record Discard(TypeSymbol Type) : Place(Type, null);
 
     public sealed record Error(TypeSymbol Type) : Place(Type, null);

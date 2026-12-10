@@ -121,9 +121,9 @@ public class MirFormatter
         => place switch
         {
             Place.Local local => FormatLocalName(local.Def),
-            Place.Field { Receiver: var receiver, FieldSymbol: var field } =>
-                $"{FormatPlace(receiver)}.{field.Name}",
+            Place.Field { Receiver: var receiver, FieldSymbol: var field } => $"{FormatPlace(receiver)}.{field.Name}",
             Place.Deref { Reference: var reference } => $"(deref {FormatPlace(reference)})",
+            Place.Payload payload => $"(payload {FormatPlace(payload.Subject)} as {payload.AsVariant.Name})",
             Place.Discard => "_",
             Place.Error => "???",
         };

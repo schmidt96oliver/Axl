@@ -23,6 +23,7 @@ public sealed class LocalDef(string? name, LocalKind kind, TypeSymbol type, Synt
             => new LocalDef(parameter.Name, LocalKind.Parameter, parameter.IsMut ? new RefTypeSymbol(parameter.Type) : parameter.Type,
                 parameter.DeclarationSyntax),
         VariableSymbol variable => new(variable.Name, LocalKind.Variable, variable.Type, variable.DeclarationSyntax),
+        PatternVariableSymbol patternVar => new(patternVar.Name, LocalKind.Variable, patternVar.Type, patternVar.PatternSyntax),
     };
     
     public LocalDef WithType(TypeSymbol type)

@@ -7,3 +7,14 @@ enum Thing {
 
 let t = Thing.Red();     //~error UnexpectedPayload
 let t = Thing.Red(1);    //~error UnexpectedPayload
+
+let t = Thing.Blue(1);
+if (t is .Red(let thing)) { }   //~error UnexpectedPayload
+
+// In the case below, there should be no further errors (no UndefinedName),
+// because the let binding should be bound anyway.
+let t: Thing = .Red;
+let n = switch (t) {
+    .Red(let thing) => thing,   //~error UnexpectedPayload
+    .Blue(let b) => b,
+};

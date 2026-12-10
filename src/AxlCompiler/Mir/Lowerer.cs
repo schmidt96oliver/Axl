@@ -302,6 +302,7 @@ public class Lowerer
         pattern switch
         {
             BoundVariantPattern variantPattern => BranchOnVariantPattern(variantPattern, input, onMatch, onFail),
+            BoundLetPattern letPattern => BranchOnLetPattern(letPattern, input, onMatch),
             BoundErrorPattern => Terminate(new Terminator.Goto(onFail)),
         };
 
@@ -312,9 +313,47 @@ public class Lowerer
             .OfType<VariantSymbol>()
             .Except([pattern.Variant])
             .Select(variant => (variant, onFail));
-        Terminate(new Terminator.SwitchEnum(new Operand.Copy(input),
-            JumpPairs: [(pattern.Variant, onMatch), .. failJumpPairs],
-            pattern.Syntax));
+
+        if (pattern.PayloadPattern is { })
+        {
+            // There is a nested pattern. So on a match, we jump into a
+            // mid-block which branches on the nested pattern.
+            
+            var variantMatched = _mirFun.AddBasicBlock();
+
+            Terminate(new Terminator.SwitchEnum(new Operand.Copy(input),
+                JumpPairs: [(pattern.Variant, variantMatched), .. failJumpPairs],
+                pattern.Syntax));
+
+            Enter(variantMatched);
+            var projection = new Place.Payload(input, pattern.Variant);
+            BranchOnPattern(pattern.PayloadPattern, input: projection, onMatch, onFail);
+        }
+        else
+        {
+            Terminate(new Terminator.SwitchEnum(new Operand.Copy(input),
+                JumpPairs: [(pattern.Variant, onMatch), .. failJumpPairs],
+                pattern.Syntax));
+        }
+        
+        return new Void();
+    }
+
+    private Void BranchOnLetPattern(BoundLetPattern letPattern, Place input, MutBasicBlock onMatch)
+    {
+        Debug.Assert(onMatch.Instructions.Count == 0, "This should be the first instruction in the match block.");
+        
+        if(!_localDefsBySymbol.TryGetValue(letPattern.Binding, out var localDef))
+        {
+            localDef = _mirFun.AddLocal(letPattern.Binding);
+            _localDefsBySymbol[letPattern.Binding] = localDef;
+        }
+        
+        onMatch.Add(new Instruction.Assign(
+            Target: new Place.Local(localDef), 
+            Value: new Operand.Copy(input), 
+            Syntax:letPattern.Syntax));
+        Terminate(new Terminator.Goto(onMatch));
         return new Void();
     }
     
@@ -515,7 +554,8 @@ public class Lowerer
 
     private Operand LowerSwitch(BoundSwitch switchExpr, Place target)
     {
-        var subject = LowerOperand(switchExpr.Subject);
+        var subjectPlace = MakeTempPlace(switchExpr.Subject.Type);
+        var subject = LowerInto(switchExpr.Subject, subjectPlace);
         if (subject is Operand.Error) return new Operand.Error(Error);
 
         var start = _currentBlock;
@@ -526,17 +566,18 @@ public class Lowerer
 
         foreach (var arm in switchExpr.Arms)
         {
+            //TODO: Implement proper let patterns here.
             var variants = remainingVariants.Where(remainingVariant => arm.Label.Pattern switch
             {
                 BoundVariantPattern variantPattern => remainingVariant == variantPattern.Variant,
-                null => true,
+                null or BoundLetPattern => true,
                 BoundErrorPattern => false,
             }).ToImmutableArray();
             if (variants.Length == 0) continue;
 
             var block = _mirFun.AddBasicBlock("variant(s) " + string.Join(", ", variants.Select(v => v.Name)));
             Enter(block, acceptUnterminatedPreviousBlock: true);
-            LowerInto(arm.Value, target);
+            LowerSwitchEnumArm(arm, subjectPlace, target);
             Terminate(new Terminator.Goto(join));
 
             foreach (var variant in variants)
@@ -560,6 +601,36 @@ public class Lowerer
         Enter(join);
 
         return new Operand.Copy(target);
+    }
+
+    private void LowerSwitchEnumArm(BoundSwitchArm arm, Place subject, Place target)
+    {
+        _ = arm.Label.Pattern switch
+        {
+            BoundVariantPattern { PayloadPattern: BoundLetPattern variantLet, Variant: var variant } 
+                => AssignPatternVariable(variantLet.Binding, new Place.Payload(subject, variant)),
+            BoundVariantPattern { PayloadPattern: null or BoundErrorPattern } => new Void(),
+            BoundVariantPattern => throw new UnreachableException("Unknown inner variant pattern."),
+            BoundLetPattern letPattern => AssignPatternVariable(letPattern.Binding, subject),
+            
+            null or BoundErrorPattern => new Void(),
+        };
+        
+        LowerInto(arm.Value, target);
+
+        Void AssignPatternVariable(LocalSymbol variable, Place input)
+        {
+            if (!_localDefsBySymbol.TryGetValue(variable, out var localDef))
+            {
+                localDef = _mirFun.AddLocal(variable);
+                _localDefsBySymbol[variable] = localDef;
+            }
+
+            Emit(new Instruction.Assign(
+                Target: new Place.Local(localDef),
+                Value: new Operand.Copy(input)));
+            return new Void();
+        }
     }
 
     private Operand LowerBreak()

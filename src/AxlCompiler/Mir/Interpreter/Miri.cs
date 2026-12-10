@@ -3,9 +3,9 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text;
 using AxlCompiler.Binding;
-using AxlCompiler.Symbols;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
@@ -176,6 +176,8 @@ public sealed class Miri
             Place.Local local => new Pointer(new PointerRoot.Local(frame, local.Def)),
             Place.Field field => PointerToField(field, frame),
 
+            Place.Payload payload => PointerTo(payload.Subject, frame).ExtendByPayload(payload.AsVariant),
+            
             Place.Deref { Reference: var ptr } => (Pointer)Read(ptr, frame),
             Place.Discard => throw new InvalidOperationException("Cannot make pointer to discard."),
             Place.Error => throw new UnreachableException(),
@@ -188,7 +190,7 @@ public sealed class Miri
         return receiverValue switch
         {
             ClassValue classValue => new Pointer(new PointerRoot.ClassField(classValue, place.FieldSymbol)),
-            StructValue => pointerToReceiver.Extend(place.FieldSymbol),
+            StructValue => pointerToReceiver.ExtendByField(place.FieldSymbol),
             _ => throw new InvalidOperationException($"{receiverValue.GetType().Name} has no fields.")
         };
     }
@@ -199,13 +201,8 @@ public sealed class Miri
         // at every class or buffer value.
         
         var current = pointer.Root.Read();
-        foreach (var field in pointer.Path)
-        {
-            if (current is not StructValue structValue)
-                throw new InvalidOperationException("Miri pointer has non-struct value in its path.");
-
-            current = structValue.Fields[field];
-        }
+        foreach (var projection in pointer.Path)
+            current = FollowProjection(current, projection);
 
         return current;
     }
@@ -228,19 +225,44 @@ public sealed class Miri
 
         for (var i = 0; i < pointer.Path.Length; i++)
         {
-            if (current is not StructValue structValue)
-                throw new InvalidOperationException("Miri pointer has non-struct value in its path.");
-
             if (i == pointer.Path.Length - 1)
             {
-                structValue.Fields[pointer.Path[^1]] = value;
+                FollowProjection(current, pointer.Path[i]) = value;
                 return;
             }
 
-            current = structValue.Fields[pointer.Path[i]];
+            current = FollowProjection(current, pointer.Path[i]);
         }
 
         throw new UnreachableException();
+    }
+
+    private static ref object FollowProjection(object value, Projection projection)
+    {
+        if (projection is Projection.Field fieldProj)
+            return ref FollowFieldProjection(value, fieldProj);
+        if (projection is Projection.Payload payloadProj)
+            return ref FollowPayloadProjection(value, payloadProj);
+
+        throw new UnreachableException($"Unknown projection type {projection.GetType().Name}");
+    }
+    
+    private static ref object FollowFieldProjection(object value, Projection.Field projection)
+    {
+        if (value is not StructValue structValue)
+            throw new InvalidOperationException("Field projection on something else than a struct.");
+        
+        return ref CollectionsMarshal.GetValueRefOrAddDefault(structValue.Fields, projection.FieldSymbol, out var _)!;
+    }
+
+    private static ref object FollowPayloadProjection(object value, Projection.Payload projection)
+    {
+        if (value is not EnumVariantValue variantValue)
+            throw new InvalidOperationException("Payload projection on something else than a variant.");
+        if (variantValue.Variant != projection.AsVariant)
+            throw new InvalidOperationException("Payload projection casts to inactive variant.");
+
+        return ref variantValue.Payload;
     }
     
     private void Store(Place place, Frame frame, object value)

@@ -1,0 +1,33 @@
+//@check
+
+// A plain let pattern is irrefutable and thus acts like an else arm.
+
+enum Color { Red; Green; Blue; }
+
+let color = Color.Red;
+let a = switch (color) {
+    Color.Red => 1,
+    let r => 2,
+    else => 3,      //~error UnreachableArm
+};
+let a = switch (color) {
+    Color.Red => 1,
+    let r => 2,
+    let b => 3,      //~error UnreachableArm
+};
+let a = switch (color) {
+    let r => 2,
+    Color.Red => 1, //~error UnreachableArm
+    else => 3,      //~error UnreachableArm
+};
+let a = switch (color) {
+    let r => 2,
+    Color.Red => 1, //~error UnreachableArm
+    let b => 3,      //~error UnreachableArm
+};
+let a = switch (color) {
+    Color.Red => 1,
+    Color.Green => 2,
+    Color.Blue => 3,
+    let r => 42,      //~error UnreachableArm
+};

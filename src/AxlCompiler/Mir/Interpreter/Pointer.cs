@@ -10,11 +10,21 @@ namespace AxlCompiler.Mir.Interpreter;
 public sealed class Pointer(PointerRoot root)
 {
     public PointerRoot Root { get; } = root;
-    public ImmutableArray<FieldSymbol> Path { get; private init; } = [];
+    public ImmutableArray<Projection> Path { get; private init; } = [];
 
-    public Pointer Extend(FieldSymbol field)
+    public Pointer ExtendByField(FieldSymbol field)
     {
         Guard.MustBe(field.Owner is NamedTypeSymbol { Definition: StructDefinition });
-        return new Pointer(Root) { Path = [.. Path, field] };
+        return new Pointer(Root) { Path = [.. Path, new Projection.Field(field)] };
     }
+
+    public Pointer ExtendByPayload(VariantSymbol asVariant)
+        => new(Root) { Path = [.. Path, new Projection.Payload(asVariant)] };
+}
+
+public closed record Projection
+{
+    public sealed record Field(FieldSymbol FieldSymbol) : Projection;
+
+    public sealed record Payload(VariantSymbol AsVariant) : Projection;
 }

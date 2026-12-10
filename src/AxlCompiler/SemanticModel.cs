@@ -300,7 +300,8 @@ public sealed class SemanticModel(Compilation compilation)
     private static LocalSymbol? TryDeclaredLocalInside(Symbol symbol, Token idToken)
     {
         if ((idToken.Parent is not VarDeclSyntax varDeclSyntax || varDeclSyntax.Name != idToken) &&
-            (idToken.Parent is not ForStmtSyntax forStmtSyntax || forStmtSyntax.IterationVariableName != idToken))
+            (idToken.Parent is not ForStmtSyntax forStmtSyntax || forStmtSyntax.IterationVariableName != idToken) &&
+            (idToken.Parent is not LetPatternSyntax letPatternSyntax || letPatternSyntax.Name != idToken))
             return null;
 
         var sideEffects = new BinderSideEffects();
@@ -312,6 +313,7 @@ public sealed class SemanticModel(Compilation compilation)
         {
             BoundVarDecl varDecl => varDecl.Variable,
             BoundFor @for => @for.IterationVariable,
+            BoundLetPattern letPattern => letPattern.Binding,
             _ => null
         };
     }

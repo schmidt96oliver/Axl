@@ -23,14 +23,14 @@ public sealed class BlockScope : Scope
     {
     }
 
-    public BlockScope WithLocal(LocalSymbol local)
+    public BlockScope WithLocals(params ImmutableArray<LocalSymbol> locals)
     {
         Guard.IsState(EnclosingScope is not null, "Block scopes must always have an enclosing scope.");
 
-        // The new local will shadow those with the same name.
+        // The new locals will shadow those with the same name.
 
-        var adjacentVars = _locals.Where(v => v.Name != local.Name);
-        return new BlockScope(EnclosingScope, [.. adjacentVars, local]);
+        var adjacentVars = _locals.Where(v => !locals.Any(l => l.Name == v.Name));
+        return new BlockScope(EnclosingScope, [.. adjacentVars, .. locals]);
     }
 
     /// <inheritdoc />

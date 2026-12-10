@@ -1,0 +1,15 @@
+//@run
+
+// The switch subject is copied into a temp, so that modification does
+// not change bound pattern variables.
+
+enum Thing { Item(I32); }
+
+var t = Thing.Item(1);
+switch (t) {
+    .Item(let i) => {
+        t = .Item(2);
+        Print("{i}");
+        //= 1
+    }
+}

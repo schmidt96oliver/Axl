@@ -1,0 +1,20 @@
+//@run 
+
+// This exercises the projection via field, then payload, then field
+
+enum Thing 
+{ 
+    Item(Box[I32]); 
+    fun ToString(): String
+        = switch (self) {
+            .Item(let i) => i.Value.ToString(),
+        };
+}
+
+
+struct Carrier { Field: Thing; init; }
+struct Box[T] { Value: T; init; }
+
+let c = Carrier(.Item(Box(1)));
+Print(c.Field.ToString());
+//= 1

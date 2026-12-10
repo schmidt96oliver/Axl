@@ -201,6 +201,11 @@ public class Monomorphizer
         Place.Deref originalDeref => new Place.Deref(
             InstantiatePlace(originalDeref.Reference, instance),
             originalDeref.Syntax),
+        
+        Place.Payload originalPayload => new Place.Payload(
+            InstantiatePlace(originalPayload.Subject, instance),
+            originalPayload.AsVariant.Substitute(instance.Map),
+            originalPayload.Syntax),
 
         Place.Discard => original,
         Place.Error => throw new UnreachableException("Cannot monomorphize errors."),

@@ -455,7 +455,23 @@ public partial class Parser
     private MarkClose EnsurePattern(Anchor anchor)
     {
         var pattern = _scanner.Open();
+
+        if (_scanner.IsAt(TokenKind.LetKw))
+        {
+            _scanner.Eat();
+            EnsureToken(TokenKind.Identifier);
+            return _scanner.Close(pattern, SyntaxKind.LetPattern);
+        }
+
         EnsureTypeName(anchor);
+
+        if (_scanner.IsAt(TokenKind.OpenParen))
+        {
+            _scanner.Eat();
+            EnsurePattern(anchor);
+            EnsureToken(TokenKind.CloseParen);
+        }
+        
         return _scanner.Close(pattern, SyntaxKind.NamePattern);
     }
 }

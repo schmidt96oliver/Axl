@@ -67,6 +67,7 @@ public abstract class DefiniteAssignmentAnalysis : ForwardDataflowAnalysis<BitSe
         Place.Local local => CheckLocal(local, set),
         Place.Field field => CheckPlace(field.Receiver, set),
         Place.Deref deref => CheckPlace(deref.Reference, set),
+        Place.Payload payload => CheckPlace(payload.Subject, set),
         
         Place.Discard => default,
         Place.Error => default,

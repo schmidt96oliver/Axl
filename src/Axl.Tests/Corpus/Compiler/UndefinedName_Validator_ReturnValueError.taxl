@@ -5,7 +5,7 @@
 //        the definite assignment check of the validator.
 
 Test();
-fun Test(): I32
+fun Test(): I32     //~lint FunNeverReturns
 {
     return switch (nope) {};    //~error UndefinedName
 }

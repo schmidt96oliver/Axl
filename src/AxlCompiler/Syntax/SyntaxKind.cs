@@ -76,6 +76,7 @@ public enum SyntaxKind
     
     // Patterns
     NamePattern,
+    LetPattern,
     
     // Clauses
     Arg,

@@ -1,0 +1,18 @@
+//@run 
+
+enum Color 
+{ 
+    Red; Green; Blue; 
+    fun Show() = switch (self) {
+        .Red => PrintLine("Red"),
+        .Green => PrintLine("Green"),
+        .Blue => PrintLine("Blue"),
+    };
+}
+
+let c: Color = .Red;
+switch (c)
+{
+    let r => r.Show(),
+}
+//= Red

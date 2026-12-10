@@ -995,7 +995,7 @@ public partial record Diagnostic
     {
         public override ImmutableArray<SourceLocation> Locations => [PayloadSyntax.Location];
 
-        public override string Message => $"‘{Variant.FullName}‘ has no payload, so it cannot take one.";
+        public override string Message => $"‘{Variant.FullName}‘ has no payload.";
     }
 
     /// <summary>

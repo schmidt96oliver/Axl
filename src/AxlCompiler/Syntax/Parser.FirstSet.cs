@@ -29,7 +29,7 @@ public partial class Parser
             TokenKind.BreakKw, TokenKind.ContinueKw, TokenKind.ReturnKw
         );
 
-        public static readonly TokenSet Pattern = TokenSet.Of(TokenKind.Identifier, TokenKind.Dot);
+        public static readonly TokenSet Pattern = TokenSet.Of(TokenKind.Identifier, TokenKind.Dot, TokenKind.LetKw);
 
         public static readonly TokenSet Var = TokenSet.Of(TokenKind.VarKw, TokenKind.LetKw);
 

@@ -1,0 +1,26 @@
+//@run
+
+enum Fooo[T] {
+    Specific(String);
+    Some(T);
+    None;
+}
+
+fun Show(arg: Fooo[I32])
+    = switch (arg) {
+        .Some(let some) => PrintLine("{ some }"),
+        .Specific(let str) => PrintLine("{ str }"),
+        .None => PrintLine("nope"),
+    };
+
+Show(.Some(1));
+//= 1
+
+Show(.Some(10));
+//= 10
+
+Show(.Specific("Hoi"));
+//= Hoi
+
+Show(.None);
+//= nope

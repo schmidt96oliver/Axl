@@ -212,7 +212,7 @@
           "name": "keyword.control.mir"
         },
         {
-          "match": "\\b(copy|ref|const|consteval|sizeof|deref|struct|class)\\b",
+          "match": "\\b(copy|ref|const|consteval|sizeof|deref|struct|class|payload|as)\\b",
           "name": "storage.modifier.mir"
         }
       ]

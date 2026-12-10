@@ -277,6 +277,7 @@ public sealed class Janitor
         Place.Local local => [local],
         Place.Deref deref => GetUsedLocals(deref.Reference),
         Place.Field field => GetUsedLocals(field.Receiver),
+        Place.Payload payload => GetUsedLocals(payload.Subject),
         Place.Discard or Place.Error => [],
     };
 }

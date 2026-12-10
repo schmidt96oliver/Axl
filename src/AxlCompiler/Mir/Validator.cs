@@ -388,6 +388,7 @@ public sealed class Validator
     {
         Place.Field field => [place, .. WithNestedPlaces(field.Receiver)],
         Place.Deref deref => [place, .. WithNestedPlaces(deref.Reference)],
+        Place.Payload payload => [place, .. WithNestedPlaces(payload.Subject)],
         Place.Local or Place.Discard or Place.Error => [place],
     };
 

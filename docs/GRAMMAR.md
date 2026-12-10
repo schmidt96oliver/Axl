@@ -104,9 +104,10 @@ Return      = "return" ("mut"? Expr)?
 
 ## Patterns
 
-Pattern     = NamePattern
+Pattern     = NamePattern | LetPattern
 
-NamePattern = TypeName
+NamePattern = TypeName ("(" Pattern ")")?
+LetPattern  = "let" Identifier
 
 ## Type Names
 TypeName        = IdName 
