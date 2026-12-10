@@ -3,3 +3,9 @@
 enum Color { Red; Green; Blue; }
 
 let c = .Red;   //~error CannotInferMemberBase
+
+
+// Fixed: As an expression statement, there must be no implicit member base. The Binder
+//        pushed expected type `Unit` though.
+
+.Red;       //~error CannotInferMemberBase

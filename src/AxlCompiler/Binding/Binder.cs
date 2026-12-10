@@ -970,7 +970,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var boundStmt = syntax switch
         {
             VarDeclSyntax varDeclSyntax => BindVarDecl(varDeclSyntax),
-            ExprStmtSyntax exprStmt => BindValue(exprStmt.Expr, expectedType: Unit, ValueUsage.None),
+            ExprStmtSyntax exprStmt => BindValue(exprStmt.Expr, expectedType: null, ValueUsage.None),
             WhileStmtSyntax whileStmtSyntax => BindWhile(whileStmtSyntax),
             ForStmtSyntax forStmtSyntax => BindForStmt(forStmtSyntax),
         };
