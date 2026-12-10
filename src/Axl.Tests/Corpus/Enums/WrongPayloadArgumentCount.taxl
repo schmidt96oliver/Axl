@@ -1,0 +1,9 @@
+//@check
+
+enum Thing { Item(I32); }
+
+let t: Thing = .Item();      //~error WrongPayloadArgumentCount
+let t: Thing = .Item(1, 
+                     2);     //~error WrongPayloadArgumentCount
+let t: Thing = .Item(1, 
+                     2, 3);  //~error WrongPayloadArgumentCount

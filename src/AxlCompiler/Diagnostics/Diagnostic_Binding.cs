@@ -133,6 +133,8 @@ public partial record Diagnostic
                 BoundFunGroup => "it is a fun",
                 BoundNamespaceRef => "it is a namespace",
                 
+                BoundUnappliedVariant => "it is an enum variant",
+                
                 BoundTypeRef or BoundUnspecializedTypeRef => "it is a type",
                 BoundPattern => "it is a pattern",
                 BoundStmt => "it is a statement",
@@ -431,12 +433,13 @@ public partial record Diagnostic
         public override string Message => BoundNode switch
         {
             BoundTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
+            BoundUnappliedVariant variant => $"‘{variant.Variant.FullName}‘ is an enum variant, not a value.",
             BoundUnspecializedTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
             BoundNamespaceRef ns => $"‘{ns.Namespace.FullName}‘ is a namespace, not a value.",
             BoundFunGroup funGroup =>
                 $"‘{funGroup.Candidates[0].FullNameWithoutOwnTypeArgs}‘ is a fun, not a value. Did you mean to call it?",
-
-            // TypeRef should of course not report. To be resilient, just include it.
+            
+            // Value should of course not report. To be resilient, just include it.
             BoundValue value => $"‘{value.Type.FullName}‘ is a value, _not_? a value.",
             BoundPattern => "Expected a value, got a pattern.",
             BoundStmt => "Expected a value, got a statement.",
@@ -971,6 +974,61 @@ public partial record Diagnostic
         public override string Message
             =>
                 $"Cannot match ‘{InputType.FullName}‘ against ‘{Variant.FullName}‘, because it is a variant of ‘{Variant.Owner.FullName}‘.";
+    }
+
+    /// <summary>
+    /// A variant with a payload that is used as a value without giving the payload.
+    /// </summary>
+    public sealed record MissingPayload(VariantSymbol Variant, SyntaxNode Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Syntax)];
+
+        public override string Message
+            => $"‘{Variant.FullName}‘ requires a payload of type ‘{Variant.PayloadType.FullName}‘.";
+    }
+
+    /// <summary>
+    /// A payload given to a variant that was declared without one.
+    /// <paramref name="PayloadSyntax" /> is the given payload.
+    /// </summary>
+    public sealed record UnexpectedPayload(VariantSymbol Variant, SyntaxNode PayloadSyntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [PayloadSyntax.Location];
+
+        public override string Message => $"‘{Variant.FullName}‘ has no payload, so it cannot take one.";
+    }
+
+    /// <summary>
+    /// A variant with a payload called with zero or more than one argument.
+    /// </summary>
+    public sealed record WrongPayloadArgumentCount(VariantSymbol Variant, CallExprSyntax Syntax) : Error
+    {
+        private ImmutableArray<ArgSyntax> Args => [.. Syntax.ArgList.Arguments];
+
+        // None: the empty parentheses. Too many: only the extra ones, the first is a fine payload.
+        public override ImmutableArray<SourceLocation> Locations => Args.Length == 0
+            ? [SyntaxLocations.InsideArgList(Syntax)]
+            : [SourceLocation.FromTo(Args[1].Location, Args[^1].Location)];
+
+        public override string Message => Args.Length == 0
+            ? $"‘{Variant.FullName}‘ takes a payload of type ‘{Variant.PayloadType.FullName}‘, but none was given."
+            : $"‘{Variant.FullName}‘ takes a single payload, but {Args.Length} were given.";
+    }
+
+    public sealed record PayloadCannotBeMut(VariantSymbol Variant, Token MutKw) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [MutKw.Location];
+
+        public override string Message
+            => $"Cannot pass the payload of ‘{Variant.FullName}‘ as ‘mut‘, because it is stored in the variant.";
+    }
+
+    public sealed record PayloadCannotBeNamed(VariantSymbol Variant, NameRefSyntax NameSyntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [NameSyntax.Location];
+
+        public override string Message
+            => $"Cannot name the payload of ‘{Variant.FullName}‘, because payloads have no name.";
     }
 
     public sealed record UnreachableArm(SyntaxNode Label) : Error

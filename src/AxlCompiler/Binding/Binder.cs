@@ -73,6 +73,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private TypeSymbol Unit => Base.Unit;
 
+    private ConstValue UnitConst => new ConstStructValue(Unit, []);
+
     private ErrorTypeSymbol ErrorType => Base.Error;
 
     private TypeSymbol NeverType => Base.Never;
@@ -248,6 +250,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var bound = BindExpr(syntax, LookupOptions.Any, usage, expectedType);
         bound = ReplaceBoundValueOrTypeRef(bound, null);
 
+        if (bound is BoundUnappliedVariant unappliedVariant)
+            return BindError(syntax, new Diagnostic.MissingPayload(unappliedVariant.Variant, syntax));
         if (bound is not BoundValue value)
             return BindError(syntax, new Diagnostic.NotAValue(bound));
 
@@ -416,7 +420,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 => symbol is TypeSymbol or NamespaceSymbol ? LookupViability.Viable : LookupViability.WrongKind,
 
             LookupOptions.OnlyCallable
-                => symbol is TypeSymbol or FunSymbol ? LookupViability.Viable : LookupViability.WrongKind,
+                => symbol is TypeSymbol or FunSymbol or VariantSymbol ? LookupViability.Viable : LookupViability.WrongKind,
             
             LookupOptions.OnlyVariant
                 => symbol is VariantSymbol ? LookupViability.Viable : LookupViability.WrongKind,
@@ -1799,7 +1803,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             LocalSymbol local => new BoundLocal(local, syntax),
             FieldSymbol field => BindFieldAccess(field, receiver, syntax),
             ConstSymbol constSymbol => BindConstAccess(constSymbol, receiver, syntax),
-            VariantSymbol variant => BindVariantAccess(variant, receiver, syntax),
+            VariantSymbol variant => BindVariant(variant, receiver, syntax),
             FunSymbol => throw new UnreachableException("Handled above"),
         };
 
@@ -1890,6 +1894,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
             BoundUnspecializedTypeRef unspecializedTypeRef
                 => BindError(syntax.Left, new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax.Left)),
+            BoundUnappliedVariant unappliedVariant
+                => BindError(syntax.Left, new Diagnostic.MissingPayload(unappliedVariant.Variant, syntax.Left)),
             BoundFunGroup funGroup
                 => BindError(syntax.Left, new Diagnostic.FunHasNoMembers(funGroup, syntax)),
 
@@ -2019,7 +2025,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundConstAccess(constSymbol, syntax);
     }
 
-    private BoundValue BindVariantAccess(VariantSymbol variant, BoundNode? receiver, ExprSyntax syntax)
+    private BoundNode BindVariant(VariantSymbol variant, BoundNode? receiver, ExprSyntax syntax)
     {
         if (receiver is BoundValue)
         {
@@ -2027,7 +2033,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundLookupError([variant], ErrorType, syntax);
         }
 
-        return new BoundVariant(variant, syntax);
+        return variant.HasPayload
+            ? new BoundUnappliedVariant(variant, syntax)
+            : new BoundVariant(variant, new BoundConstLiteral(UnitConst, Unit), syntax);
     }
 
     private BoundNode BindSubscript(SubscriptExprSyntax syntax, LookupOptions lookupOptions)
@@ -2081,28 +2089,28 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         var callee = BindExprWithImplicitBase(syntax.Callee, implicitBase, LookupOptions.OnlyCallable);
 
-        if (callee is BoundTypeRef typeRef)
+        return callee switch
         {
-            return BindTypeInit(typeRef, syntax);
-        }
+            BoundFunGroup funGroup => BindFunCall(funGroup, syntax),
 
-        if (callee is BoundUnspecializedTypeRef unspecializedTypeRef)
+            BoundTypeRef typeRef => BindTypeInit(typeRef, syntax),
+            BoundUnspecializedTypeRef unspecializedTypeRef => BindTypeInit(unspecializedTypeRef, syntax),
+            
+            BoundUnappliedVariant unappliedVariant => BindVariantInitializer(unappliedVariant, syntax),
+            BoundVariant variant => Error(new Diagnostic.UnexpectedPayload(variant.Variant, syntax.ArgList)),
+            
+            BoundError => Error(null),
+            _ => Error(new Diagnostic.CannotCall(callee.Syntax!)),
+        };
+        
+        BoundCallError Error(Diagnostic.Error? error)
         {
-            return BindTypeInit(unspecializedTypeRef, syntax);
-        }
-
-        if (callee is BoundError)
+            SideEffects.ReportError(error);
             return new BoundCallError([], BindArguments(null, syntax.ArgList), ErrorType, syntax);
-
-        if (callee is not BoundFunGroup calleeFunGroup)
-        {
-            SideEffects.ReportError(new Diagnostic.CannotCall(callee.Syntax!));
-            return new BoundCallError([], BindArguments(null, syntax.ArgList), ErrorType, syntax);
         }
-
-        return BindFunCall(calleeFunGroup, syntax);
     }
 
+    
     private FunSymbol? BindSingleCallCandidate(ImmutableArray<FunSymbol> candidates, CallExprSyntax syntax)
     {
         var argumentCount = syntax.ArgList.Arguments.Count();
@@ -2494,6 +2502,31 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return [];
     }
 
+
+    private BoundValue BindVariantInitializer(BoundUnappliedVariant unappliedVariant, CallExprSyntax syntax)
+    {
+        var variant = unappliedVariant.Variant;
+        
+        if (syntax.ArgList.Arguments.ToArray() is not [var payloadSyntax])
+        {
+            BindArguments(null, syntax.ArgList);
+            return BindError(syntax, new Diagnostic.WrongPayloadArgumentCount(variant, syntax));
+        }
+        
+        if (payloadSyntax.MutKw is { })
+            SideEffects.ReportError(new Diagnostic.PayloadCannotBeMut(variant, payloadSyntax.MutKw));
+        
+        if (payloadSyntax.Name is { })
+            SideEffects.ReportError(new Diagnostic.PayloadCannotBeNamed(variant, payloadSyntax.Name));
+
+        Debug.Assert(variant.HasPayload);
+        var payload = BindValue(payloadSyntax.Expr, expectedType: variant.PayloadType, ValueUsage.Read);
+        if (!CheckType(payload, variant.PayloadType))
+            payload = new BoundError(ErrorType, payloadSyntax.Expr);
+
+        return new BoundVariant(variant, payload, syntax);
+    }
+    
     #endregion
     
     #region Patterns
@@ -2519,19 +2552,26 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     private BoundPattern BindNamePattern(TypeSymbol inputType, NamePatternSyntax syntax)
     {
         var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, ValueUsage.Read, expectedType: inputType);
-        if (bound is not BoundVariant variant)
+        var variant = bound switch
+        {
+            BoundVariant boundVariant => boundVariant.Variant,
+            BoundUnappliedVariant boundUnappliedVariant => boundUnappliedVariant.Variant,
+            _ => null,
+        };
+        
+        if (variant is null)
         {
             // Error already reported by lookup
             return new BoundErrorPattern(ErrorType, syntax);
         }
 
-        if (!IsAssignableTo(inputType, variant.Variant.Owner))
+        if (!IsAssignableTo(inputType, variant.Owner))
         {
-            SideEffects.ReportError(new Diagnostic.PatternTypeMismatch(inputType, variant.Variant, syntax));
+            SideEffects.ReportError(new Diagnostic.PatternTypeMismatch(inputType, variant, syntax));
             return new BoundErrorPattern(ErrorType, syntax);
         }
 
-        return new BoundVariantPattern(variant.Variant, syntax);
+        return new BoundVariantPattern(variant, syntax);
     }
 
     #endregion
@@ -2550,6 +2590,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             var typeName = bound switch
             {
                 BoundValue value => TypeName(value.Type),
+                BoundUnappliedVariant unappliedVariant => TypeName(unappliedVariant.Variant.Owner),
                 BoundTypeRef typeRef => TypeName(typeRef.Type),
                 BoundUnspecializedTypeRef typeRef => TypeName(typeRef.Type),
                 BoundFunGroup => "fun",

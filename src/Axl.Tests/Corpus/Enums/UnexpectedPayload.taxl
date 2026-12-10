@@ -1,0 +1,9 @@
+//@check
+
+enum Thing {
+    Red;
+    Blue(I32);
+}
+
+let t = Thing.Red();     //~error UnexpectedPayload
+let t = Thing.Red(1);    //~error UnexpectedPayload

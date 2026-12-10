@@ -862,7 +862,7 @@ public class Lowerer
     {
         Emit(new Instruction.Variant(target,
             variant.Variant,
-            Payload: new Operand.Const(UnitValue, Unit),
+            Payload: LowerOperand(variant.Payload),
             variant.Syntax));
         return new Operand.Copy(target);
     }

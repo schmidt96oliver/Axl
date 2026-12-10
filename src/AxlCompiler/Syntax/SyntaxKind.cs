@@ -36,6 +36,7 @@ public enum SyntaxKind
     EnumDecl,
     EnumBody,
     VariantDecl,
+    VariantPayload,
 
     // Literals
     TrueLiteral,

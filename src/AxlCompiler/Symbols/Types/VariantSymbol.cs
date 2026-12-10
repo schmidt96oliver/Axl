@@ -7,7 +7,7 @@ namespace AxlCompiler.Symbols;
 public sealed class VariantSymbol : Symbol
 {
     private readonly bool _isIdentity;
-
+    
     internal VariantSymbol(VariantDefinition definition, TypeSymbol owner, bool isIdentity)
         : base(definition.Compilation, definition.Name, owner)
     {
@@ -34,6 +34,30 @@ public sealed class VariantSymbol : Symbol
     /// <inheritdoc />
     public override ImmutableArray<Token> NameSyntax => Definition.NameSyntax;
 
+    /// <summary>
+    /// Whether a payload type was specified for this variant.
+    /// If no payload type was given, <see cref="PayloadType"/> will
+    /// be <c>Unit</c>.
+    /// </summary>
+    public bool HasPayload => Definition.HasPayload;
+
+    
+    /// <summary>
+    /// The type specified as this variants' payload. <c>Unit</c>, if no
+    /// payload has been specified in syntax.
+    /// </summary>
+    public TypeSymbol PayloadType
+    {
+        get
+        {
+            if (field is { }) return field;
+            
+            var typeMap = TypeMap.For(this);
+            field = Definition.PayloadType.Substitute(typeMap);
+            return field;
+        }
+    }
+    
     public override VariantSymbol Substitute(TypeMap map)
         => Definition.Specialize(Owner.Substitute(map), []);
 

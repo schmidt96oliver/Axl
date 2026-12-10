@@ -1,0 +1,7 @@
+//@check
+
+enum Thing { I64(I64); F32(F32); }
+
+let t: Thing = .I64(1);
+let t: Thing = .F32(1);
+let t: Thing = .F32(1.2);

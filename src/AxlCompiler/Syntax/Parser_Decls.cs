@@ -71,7 +71,7 @@ public partial class Parser
                 EatMember(bodyAnchor, SyntaxKind.FunDecl, SyntaxKind.ConstDecl);
 
             else if (_scanner.IsAt(TokenKind.Identifier))
-                EatVariantDecl();
+                EatVariantDecl(bodyAnchor);
 
             // --- lone ";" special case
             else if (_scanner.IsAt(TokenKind.Semicolon, isGrammarCheck: false))
@@ -98,14 +98,27 @@ public partial class Parser
         return _scanner.Close(body, SyntaxKind.EnumBody);
     }
 
-    private MarkClose EatVariantDecl()
+    private MarkClose EatVariantDecl(Anchor anchor)
     {
         var variant = _scanner.Open();
 
         _scanner.EatKnown(TokenKind.Identifier);
+
+        if (_scanner.IsAt(TokenKind.OpenParen))
+            EatVariantPayload(anchor | TokenKind.Semicolon);
+        
         EnsureToken(TokenKind.Semicolon);
 
         return _scanner.Close(variant, SyntaxKind.VariantDecl);
+    }
+
+    private MarkClose EatVariantPayload(Anchor anchor)
+    {
+        var payload = _scanner.Open();
+        _scanner.EatKnown(TokenKind.OpenParen);
+        EnsureTypeName(anchor);
+        EnsureToken(TokenKind.CloseParen);
+        return _scanner.Close(payload, SyntaxKind.VariantPayload);
     }
 
     private MarkClose EatStructOrClassDecl(Anchor anchor)

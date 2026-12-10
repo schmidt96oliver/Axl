@@ -1,0 +1,19 @@
+//@run
+
+enum Cycle { Item(Cycle); }
+
+enum Maybe[T] {
+    Some(T);
+    None;
+}
+
+let v = Validate(10);
+Print(switch (v) {
+    .Some => "yay!",
+    .None => "nope",
+});
+//= yay!
+
+fun Validate(arg: I32): Maybe[I32]
+    = if (arg > 0) .Some(arg)
+      else .None;

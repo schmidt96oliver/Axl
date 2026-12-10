@@ -1,0 +1,14 @@
+//@check
+
+enum Thing {
+    Red;
+    Blue(I32);
+}
+
+// As value
+let t = Thing.Blue;     //~error MissingPayload
+
+// As member left side
+// Especially no further UndefinedMember 
+let t = Thing.Blue.Nope;    //~error MissingPayload
+let t: Thing = .Blue.Nope;  //~error MissingPayload

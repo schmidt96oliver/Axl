@@ -1,0 +1,12 @@
+//@check
+
+enum Thing { Item(I32); }
+
+let t = Thing.Item(Payload = 1);    //~error PayloadCannotBeNamed
+
+// There should be no cascade on too many payload arguments
+let t = Thing.Item(1, Name = 2, 3);  //~error WrongPayloadArgumentCount
+
+// Fixed: This reported 2x UndefinedName because it bound arguments twice accidentally.
+let t: Thing = .Item(Name =     //~error PayloadCannotBeNamed
+                     nope);     //~error UndefinedName

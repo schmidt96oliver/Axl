@@ -18,14 +18,12 @@
 # Milestones
 
 * Enums without payloads
-  * `.Variant` target-typed shorthand
   * Use for `IoError`
 * Enums with single anonymous payload `Thing(String)`
   * Struct layout check
   * `x is Variant v` with v narrowed to type
   * Generics
   * Use for `Maybe[T], Result[T, Error]`
-  * Patterns might benefit from definite assignment analysis
   * `T?` sugar for `Option[T]`
   * Switch guards
 * Moving on: Tuples and tuple enum variants ....

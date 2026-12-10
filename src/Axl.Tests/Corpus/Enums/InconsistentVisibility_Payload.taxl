@@ -1,0 +1,9 @@
+//@check
+
+namespace Test;
+
+struct _Internal;
+
+enum Thing {
+    Blue(_Internal);    //~error InconsistentVisibility
+}

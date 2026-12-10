@@ -1,0 +1,13 @@
+//@check
+
+enum Thing { Item(I32); }
+var a = 1;
+
+let t = Thing.Item(mut a);      //~error PayloadCannotBeMut
+
+// There should be no cascade, on too many arguments
+let t = Thing.Item(1, mut a, mut a);  //~error WrongPayloadArgumentCount
+
+// Fixed: This reported 2x UndefinedName because it bound arguments twice accidentally.
+let t: Thing = .Item(mut        //~error PayloadCannotBeMut
+                     nope);     //~error UndefinedName
