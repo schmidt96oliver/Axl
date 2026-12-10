@@ -47,7 +47,7 @@ public class Monomorphizer
         }
 
         var program = new MirProgram(entry, monomorphizer._instantiatedMirFuns);
-        MirValidator.AssertValid(program, MirStage.Monomorphized);
+        Validator.AssertValid(program, MirStage.Monomorphized);
         return program;
     }
 

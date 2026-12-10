@@ -32,7 +32,7 @@ public enum MirStage
 /// Checks that MIR is well-formed for a given <see cref="MirStage"/>.
 /// It never fixes anything; it only reports.
 /// </summary>
-public sealed class MirValidator
+public sealed class Validator
 {
     private readonly MutMirFunction _function;
     private readonly MirStage _stage;
@@ -43,7 +43,7 @@ public sealed class MirValidator
     // Names blocks and locals exactly like the MIR printed below the errors.
     private readonly MirFormatter _formatter;
 
-    private MirValidator(MutMirFunction function, MirStage stage)
+    private Validator(MutMirFunction function, MirStage stage)
     {
         _function = function;
         _stage = stage;
@@ -61,7 +61,7 @@ public sealed class MirValidator
     /// </summary>
     public static bool Validate(MutMirFunction function, MirStage stage, out string error)
     {
-        error = new MirValidator(function, stage).ValidateFunction() ?? string.Empty;
+        error = new Validator(function, stage).ValidateFunction() ?? string.Empty;
         return error.Length == 0;
     }
 
@@ -75,7 +75,7 @@ public sealed class MirValidator
 
         foreach (var function in program.MirFunctions)
         {
-            if (new MirValidator(function, stage).ValidateFunction() is { } report)
+            if (new Validator(function, stage).ValidateFunction() is { } report)
                 reports.Add(report);
         }
 

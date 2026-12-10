@@ -28,7 +28,7 @@ public sealed class ConstEvaluator
         var evaluator = new ConstEvaluator(program, compilation, diagnosticBag);
         foreach (var function in program.MirFunctions)
             evaluator.Evaluate(function);
-        MirValidator.AssertValid(program, MirStage.ConstEvaluated);
+        Validator.AssertValid(program, MirStage.ConstEvaluated);
 
         return diagnosticBag.DiagnosticCount == diagnosticCount;
     }
