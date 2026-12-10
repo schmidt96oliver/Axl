@@ -227,10 +227,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             MemberAccessExprSyntax memberAccess => BindMemberAccess(memberAccess, implicitBase, lookupOptions),
             ImplicitMemberAccessExprSyntax implicitMemberAccess => BindImplicitMemberAccess(implicitMemberAccess, implicitBase, lookupOptions),
             CallExprSyntax call => BindCall(call, implicitBase),
-            _ => BindExpr(syntax, lookupOptions, ValueUsage.Read, expectedType: null),
+            _ => null,
         };
-        SideEffects.ResolveBoundNode(bound);
-        return bound;
+        
+        if (bound is { })
+            SideEffects.ResolveBoundNode(bound);
+        return bound ?? BindExpr(syntax, lookupOptions, ValueUsage.Read, expectedType: null);
     }
     
     

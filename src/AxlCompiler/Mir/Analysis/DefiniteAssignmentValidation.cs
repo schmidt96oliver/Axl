@@ -12,7 +12,7 @@ public sealed class DefiniteAssignmentValidation : DefiniteAssignmentAnalysis
         _formatter = formatter;
     }
 
-    public static string? Check(MutMirFunction function, MirFormatter formatter, MirStage stage)
+    public static string? Check(MutMirFunction function, MirFormatter formatter)
     {
         var checker = new DefiniteAssignmentValidation(function, formatter);
         checker.Run();

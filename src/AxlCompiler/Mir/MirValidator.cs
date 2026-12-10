@@ -127,7 +127,7 @@ public sealed class MirValidator
         if (_stage >= MirStage.Monomorphized)
         {
             CheckEverythingIsConcrete();
-            if (DefiniteAssignmentValidation.Check(_function, _formatter, _stage) is { } error)
+            if (DefiniteAssignmentValidation.Check(_function, _formatter) is { } error)
                 Fail(error);
         }
 
