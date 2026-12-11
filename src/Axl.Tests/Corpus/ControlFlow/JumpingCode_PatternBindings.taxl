@@ -1,0 +1,18 @@
+//@run
+
+enum Maybe[T] { Some(T); None; }
+
+// Fixed: The binding was lowered into the wrong branch and thus,
+//        this caused miri to crash with a wrong active variant (rightfully so).
+let x: Maybe[I32] = .None;
+if (x is .Some(let v) || x is .None)
+    PrintLine("yes");
+//= yes
+
+// Fixed: Same bug as above, this time a compiler crash, because lowering
+//        wanted to write twice into the target branch.
+let a: Maybe[I32] = .Some(1);
+let b: Maybe[I32] = .Some(2);
+if (a is .Some(let x) || b is .Some(let y))
+    PrintLine("yes");
+//= yes

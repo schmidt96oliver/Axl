@@ -341,15 +341,13 @@ public class Lowerer
 
     private Void BranchOnLetPattern(BoundLetPattern letPattern, Place input, MutBasicBlock onMatch)
     {
-        Debug.Assert(onMatch.Instructions.Count == 0, "This should be the first instruction in the match block.");
-        
         if(!_localDefsBySymbol.TryGetValue(letPattern.Binding, out var localDef))
         {
             localDef = _mirFun.AddLocal(letPattern.Binding);
             _localDefsBySymbol[letPattern.Binding] = localDef;
         }
         
-        onMatch.Add(new Instruction.Assign(
+        Emit(new Instruction.Assign(
             Target: new Place.Local(localDef), 
             Value: new Operand.Copy(input), 
             Syntax:letPattern.Syntax));
