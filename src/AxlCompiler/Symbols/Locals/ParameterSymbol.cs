@@ -3,6 +3,7 @@ using AxlCompiler.Binding;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
+using AxlCompiler.Text;
 
 namespace AxlCompiler.Symbols;
 
@@ -43,6 +44,14 @@ public sealed class ParameterSymbol : LocalSymbol
             return field;
         }
     }
+
+    /// <inheritdoc />
+    // A parameter is visible where it is declared in scope.
+    public override SourceLocation? VisibleFrom => null;
+
+    /// <inheritdoc />
+    // Parameters are created with their type directly.
+    internal override bool IsFinalized => true;
 
     /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => Definition.DeclaringSyntax;

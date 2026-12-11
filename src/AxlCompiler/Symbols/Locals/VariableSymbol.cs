@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
+using AxlCompiler.Text;
 
 namespace AxlCompiler.Symbols;
 
@@ -13,9 +14,11 @@ public enum VariableKind
     Var,
 }
 
-public class VariableSymbol(string name, Symbol owner, VariableKind kind, TypeSymbol type, VarDeclSyntax declarationSyntax)
+public class VariableSymbol(string name, Symbol owner, VariableKind kind, VarDeclSyntax declarationSyntax)
     : LocalSymbol(name, owner)
 {
+    private TypeSymbol? _type = null;
+    
     public VarDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
     public VariableKind Kind { get; } = kind;
 
@@ -26,8 +29,8 @@ public class VariableSymbol(string name, Symbol owner, VariableKind kind, TypeSy
         VariableKind.Var => PlaceKind.MutPlace,
         _ => throw new UnreachableException($"Unknown {nameof(VariableKind)}.")
     };
-    
-    public override TypeSymbol Type { get; } = type;
+
+    public override TypeSymbol Type => _type ?? throw new InvalidOperationException("This local is not yet finalized.");
 
     /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [DeclarationSyntax];
@@ -38,4 +41,18 @@ public class VariableSymbol(string name, Symbol owner, VariableKind kind, TypeSy
     /// <inheritdoc />
     public override Symbol Substitute(TypeMap map)
         => throw new InvalidOperationException("Substitution reached a variable, which doesn't make sense.");
+
+    /// <inheritdoc />
+    // The variable is visible after it's declaration is finished. It
+    // is _not_ visible inside its own initializer.
+    public override SourceLocation? VisibleFrom => SourceLocation.EmptyAfter(DeclarationSyntax.Location);
+
+    /// <inheritdoc />
+    internal override bool IsFinalized => _type is { };
+
+    internal void Finalize(TypeSymbol type)
+    {
+        Guard.IsState(!IsFinalized);
+        _type = type;
+    }
 }

@@ -1022,8 +1022,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             syntax.Name.Text.ToString(),
             Scope.Owner,
             syntax.VarOrLetKwToken.Kind is TokenKind.LetKw ? VariableKind.Let : VariableKind.Var,
-            variableType,
             syntax);
+        variable.Finalize(variableType);
 
         return new BoundVarDecl(variable, boundInitializer, syntax);
     }
@@ -2622,7 +2622,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (syntax.Name.Text is "")
             return new BoundErrorPattern([], ErrorType, syntax);
 
-        var binding = new PatternVariableSymbol(Scope.Owner, inputType, syntax);
+        var binding = new PatternVariableSymbol(Scope.Owner, syntax);
+        binding.Finalize(inputType);
         return new BoundLetPattern(binding, syntax);
     }
     
