@@ -1,0 +1,14 @@
+//@check
+
+// If arms have an error, then don't report an unreachable arm.
+// Errors should never match.
+
+enum Color { Red; Blue; }
+enum Maybe[T] { Some(T); None; }
+
+let x: Maybe[Color] = .Some(.Red);
+let n = switch (x) {
+    .Some(Nope) => 1,       //~error UndefinedName
+    .Some(let v) => 2,
+    .None => 3,
+};

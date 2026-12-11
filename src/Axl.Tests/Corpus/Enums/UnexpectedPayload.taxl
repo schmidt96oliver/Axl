@@ -18,3 +18,12 @@ let n = switch (t) {
     .Red(let thing) => thing,   //~error UnexpectedPayload
     .Blue(let b) => b,
 };
+
+// Fixed: In a naive approach to cascade suppression, the case below reported
+//        _no_ errors at all. It bound the inner pattern eagerly with the error
+//        type without reporting an error. Bad!
+let t: Thing = .Red;
+let a = switch (t) {
+    .Red(.Blue) => 1,       //~error UnexpectedPayload
+    else => 2,
+};

@@ -15,5 +15,8 @@ public sealed class BoundErrorPattern(ImmutableArray<BoundPattern> recoveredPatt
     public override ImmutableArray<LocalSymbol> Bindings => [.. RecoveredPatterns.SelectMany(p => p.Bindings)];
 
     /// <inheritdoc />
-    public override bool IsIrrefutable => true;
+    // We use the information about recovered patterns that we have here to reduce
+    // error cascades. If there is no such information, an error must be seen
+    // as never matching.
+    public override bool IsIrrefutable => RecoveredPatterns.Length > 0 && RecoveredPatterns.All(p => p.IsIrrefutable);
 }

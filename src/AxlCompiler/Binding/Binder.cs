@@ -1637,6 +1637,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         Void CheckVariantPattern(BoundVariantPattern pattern)
         {
+            // Nested patterns that could match negatively don't contribute to
+            // coverage check (yet).
+            if (pattern.PayloadPattern?.IsIrrefutable == false)
+                return new Void();
+            
             var variant = pattern.Variant;
             if (!seenVariants.Add(variant) && pattern.PayloadPattern is not BoundErrorPattern)
                 SideEffects.ReportError(new Diagnostic.UnreachableArm(pattern.Syntax!));
@@ -2591,15 +2596,17 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundPattern BindVariantPayloadPattern(PatternSyntax syntax, VariantSymbol variant)
     {
-        var pattern = BindPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType);
-        
         if (!variant.HasPayload)
         {
-            if (pattern is not BoundErrorPattern)
-                SideEffects.ReportError(new Diagnostic.UnexpectedPayload(variant, syntax));
-            return new BoundErrorPattern([pattern], ErrorType, syntax);
+            SideEffects.ReportError(new Diagnostic.UnexpectedPayload(variant, syntax));
+            
+            // Bind the payload with an error type to provide good editor support
+            // and still suppress cascades.
+            return new BoundErrorPattern([BindPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType)], 
+                ErrorType, syntax);
         }
 
+        var pattern = BindPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType);
         if (!pattern.IsIrrefutable)
         {
             if (pattern is not BoundErrorPattern)
