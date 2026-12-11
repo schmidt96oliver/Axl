@@ -255,7 +255,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         
         valueBinder = exprLocals.Length > 0 ? WithScope(new BlockScope(Scope, exprLocals)) : this;
         var bound = valueBinder.BindUnscopedValue(syntax, expectedType, usage);
-        FinalizeLocals(exprLocals);
+        AssertLocalsAreFinalized(exprLocals);
         
         return bound;
     }
@@ -1007,7 +1007,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var locals = MakeBlockLocalSymbols([syntax]);
         stmtBinder = locals.Length > 0 ? WithScope(new BlockScope(Scope, locals)) : this;
         var bound = stmtBinder.BindUnscopedStmt(syntax);
-        FinalizeLocals(locals);
+        AssertLocalsAreFinalized(locals);
         return bound;
     }
 
@@ -1087,7 +1087,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var condition = conditionBinder.BindCondition(syntax.Condition);
         
         var body = conditionBinder.WithAdditionalFlags(BindingFlags.InsideLoop).BindScopedStmt(syntax.Body, out _);
-        FinalizeLocals(conditionLocals);
+        AssertLocalsAreFinalized(conditionLocals);
         
         return new BoundWhile(condition, body, syntax);
     }
@@ -1507,12 +1507,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var stmts = syntax.Children.OfType<StmtSyntax>()
             .Select(inBlockBinder.BindUnscopedStmt)
             .ToImmutableArray();
-        FinalizeLocals(locals);
+        AssertLocalsAreFinalized(locals);
         
         return new BoundBlock(stmts, Unit, syntax);
     }
 
-    private void FinalizeLocals(ImmutableArray<LocalSymbol> locals)
+    private void AssertLocalsAreFinalized(ImmutableArray<LocalSymbol> locals)
     {
         // By now, all created locals should be finalized.
         var unfinalizedLocals = locals.Where(l => !l.IsFinalized).ToImmutableArray();
@@ -2658,7 +2658,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         patternBinder = exprLocals.Length > 0 ? WithScope(new BlockScope(Scope, exprLocals)) : this;
         var bound = patternBinder.BindUnscopedPattern(syntax, inputType);
-        FinalizeLocals(exprLocals);
+        AssertLocalsAreFinalized(exprLocals);
 
         return bound;
     }

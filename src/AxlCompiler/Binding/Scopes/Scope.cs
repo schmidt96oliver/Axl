@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Symbols;
-using AxlCompiler.Syntax;
 using AxlCompiler.Text;
 
 namespace AxlCompiler.Binding.Scopes;
