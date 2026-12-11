@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
@@ -14,8 +13,8 @@ public enum VariableKind
     Var,
 }
 
-public class VariableSymbol(string name, Symbol owner, VariableKind kind, VarDeclSyntax declarationSyntax)
-    : LocalSymbol(name, owner)
+public class VariableSymbol(Symbol owner, VariableKind kind, VarDeclSyntax declarationSyntax)
+    : LocalSymbol(declarationSyntax.Name.Text.ToString(), owner)
 {
     private TypeSymbol? _type = null;
     

@@ -102,11 +102,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return WithScope(new FunBodyScope(Scope));
     }
 
-    public Binder EnterBlock()
-    {
-        return WithScope(new BlockScope(Scope));
-    }
-
     public Binder WithAdditionalFlags(BindingFlags flags)
     {
         return WithScope(new FlagsScope(Scope, Scope.Flags | flags));
@@ -553,14 +548,6 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     }
 
 
-    public BoundBlock BindScriptBody(FileSyntax syntax)
-    {
-        var inBlockBinder = EnterBlock();
-
-        var stmts = inBlockBinder.BindStmts([.. syntax.SyntaxNodes()]);
-        return new BoundBlock(stmts, Unit, syntax);
-    }
-
     public ImmutableArray<Symbol> BindScriptMembers(FileSyntax syntax, out LazyUsingsScope usingsScope)
     {
         usingsScope = new LazyUsingsScope(Scope, [.. syntax.UsingDirectives]);
@@ -1000,6 +987,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundStmt BindVarDecl(VarDeclSyntax syntax)
     {
+        var variable = (Scope as BlockScope)?.DeclaredLocal(syntax) as VariableSymbol
+                       ?? throw new UnreachableException("Locals must be forward-declared on a block scope.");
+        
         var variableType = syntax.TypeAnnotation is not null
             ? BindType(syntax.TypeAnnotation, TypeUsage.Local).Type
             : null;
@@ -1026,13 +1016,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 CheckType(boundInitializer, variableType);
         }
 
-        var variable = new VariableSymbol(
-            syntax.Name.Text.ToString(),
-            Scope.Owner,
-            syntax.VarOrLetKwToken.Kind is TokenKind.LetKw ? VariableKind.Let : VariableKind.Var,
-            syntax);
         variable.Finalize(variableType);
-
         return new BoundVarDecl(variable, boundInitializer, syntax);
     }
 
@@ -1068,7 +1052,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         var loopBinder = WithAdditionalFlags(BindingFlags.InsideLoop);
         var body = loopBinder
-            .WithScope(new BlockScope(loopBinder.Scope).WithLocals(iterationVariable))
+            .WithScope(new BlockScope(loopBinder.Scope, [iterationVariable]))
             .BindStmt(syntax.Body);
 
         if (Base.RangeInfo is not { } rangeInfo)
@@ -1464,49 +1448,39 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     public BoundBlock BindBlock(SyntaxNode syntax)
     {
-        var inBlockBinder = EnterBlock();
+        var locals = MakeBlockLocalSymbols(syntax.Children.OfType<StmtSyntax>());
+        var blockScope = new BlockScope(Scope, locals);
+        var inBlockBinder = WithScope(blockScope);
 
-        var stmts = inBlockBinder.BindStmts([.. syntax.SyntaxNodes()]);
+        var stmts = syntax.Children.OfType<StmtSyntax>()
+            .Select(inBlockBinder.BindStmt)
+            .ToImmutableArray();
+        
+        // By now, all created locals should be finalized.
+        var unfinalizedLocals = locals.Where(l => !l.IsFinalized).ToImmutableArray();
+        if (unfinalizedLocals.Length > 0)
+            throw new UnreachableException($"Locals {string.Join(", ", unfinalizedLocals.Select(l => l.Name))} are not finalized after block binding.");
+        
         return new BoundBlock(stmts, Unit, syntax);
     }
 
-    private ImmutableArray<BoundStmt> BindStmts(ImmutableArray<SyntaxNode> childNodes)
-    {
-        if (Scope is not BlockScope blockScope)
-            throw new InvalidOperationException("Must be on block scope.");
-
-        var stmts = ImmutableArray.CreateBuilder<BoundStmt>();
-        for (var i = 0; i < childNodes.Length; i++)
-        {
-            var node = childNodes[i];
-            if (node is StmtSyntax stmtSyntax)
+    private ImmutableArray<LocalSymbol> MakeBlockLocalSymbols(IEnumerable<StmtSyntax> stmts)
+        =>
+        [
+            .. stmts.SelectMany<StmtSyntax, LocalSymbol>(stmt => stmt switch
             {
-                var boundStmt = BindStmt(stmtSyntax);
-                stmts.Add(boundStmt);
-                if (boundStmt is BoundVarDecl boundVarDecl)
-                {
-                    // Create an adjacent scope and continue from there.
-                    if (i + 1 < childNodes.Length)
-                    {
-                        var adjacentBinder = WithScope(blockScope.WithLocals(boundVarDecl.Variable));
-                        stmts.AddRange(adjacentBinder.BindStmts(childNodes[(i + 1)..]));
-                    }
+                VarDeclSyntax varDecl => [new VariableSymbol(Scope.Owner, 
+                    varDecl.VarOrLetKwToken.Kind is TokenKind.LetKw ? VariableKind.Let : VariableKind.Var, 
+                    varDecl)],
 
-                    return stmts.DrainToImmutable();
-                }
-            }
-            else if (node is StructOrClassDeclSyntax or FunDeclSyntax or UsingDirectiveSyntax or ConstDeclSyntax or EnumDeclSyntax)
-            {
-                // This is only allowed on scripts and is handled separately.
-            }
-            else if (node is NamespaceDeclSyntax)
-                throw new UnreachableException($"{nameof(NamespaceDeclSyntax)} cannot be inside script or block.");
-            else
-                SideEffects.ReportError(new Diagnostic.UnsupportedFeature(node));
-        }
+                // For and while introduce variables into their own block.
+                ForStmtSyntax => [],
+                WhileStmtSyntax => [],
 
-        return stmts.DrainToImmutable();
-    }
+                //TODO: Add pattern variables.
+                ExprStmtSyntax => [],
+            })
+        ];
 
     private BoundValue BindCondition(ExprSyntax syntax)
     {
@@ -1594,7 +1568,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var label = BindSwitchArmLabel(syntax.Label, subjectType);
 
         // Bind value in a new block with all the patterns bindings
-        var armBinder = WithScope(new BlockScope(Scope).WithLocals(label.Pattern?.Bindings ?? []));
+        var armBinder = WithScope(new BlockScope(Scope, label.Pattern?.Bindings ?? []));
         var value = armBinder.BindValue(syntax.Body, expectedType, usage);
         
         if (usage is ValueUsage.None)

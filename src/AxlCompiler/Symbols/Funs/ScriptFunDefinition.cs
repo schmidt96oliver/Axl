@@ -46,7 +46,7 @@ public sealed class ScriptFunDefinition(
                 _isBindingBody = true;
 
                 field = new Binder(new FunSignatureScope(enclosingScope.WithOwner(Identity)), _sideEffects)
-                    .BindScriptBody(ScriptSyntax);
+                    .BindBlock(ScriptSyntax);
 
                 _isBindingBody = false;
             }
