@@ -1,0 +1,18 @@
+//@run
+
+// A while loop binds its condition locals only inside the
+// loops body, which means the the first `i` here is shadowed
+// by the pattern `i` only inside the while loop.
+
+enum Maybe[T] { Some(T); None; }
+
+let i = 9;
+var x: Maybe[I32] = .Some(4);
+while (x is .Some(let i))
+{
+    Print("{i}");
+    x = if (i > 0) .Some(i - 1) else .None;
+}
+
+PrintLine(" {i}");
+//= 43210 9

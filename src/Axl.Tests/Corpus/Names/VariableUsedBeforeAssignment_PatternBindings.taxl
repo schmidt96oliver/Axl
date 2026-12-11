@@ -1,0 +1,18 @@
+//@check
+
+enum Maybe[T] { Some(T); None; }
+
+let x: Maybe[I32] = .Some(2);
+
+if (x is .Some(let r) || x is .None)
+{
+    let b = r;  //~error VariableUsedBeforeAssignment
+}
+let b = r;  //~error VariableUsedBeforeAssignment
+
+if (x is .Some(let r) || 
+                          r != 2) //~error VariableUsedBeforeAssignment
+{ }
+if (!(x is .Some(let r)) && 
+                          r != 2) //~error VariableUsedBeforeAssignment
+{ }

@@ -157,9 +157,7 @@ public partial class Parser
                 // This is deliberately different from the anchor for EatStmt above.
                 // If the parser is already confused, we recover to any position that
                 // can start a new statement.
-                var recoverAnchor = Anchor.From(FirstSet.Stmt)
-                                    | FirstSet.StructOrClassDecl | FirstSet.FunDecl
-                                    | TokenKind.Semicolon;
+                var recoverAnchor =  fileAnchor | FirstSet.Stmt | FirstSet.FunDecl | TokenKind.Semicolon;
                 var recovered = RecoverToAndReport(recoverAnchor, ExpectedSyntax.Stmt);
 
                 if (_scanner.IsAt(TokenKind.Semicolon, isGrammarCheck: false))

@@ -140,7 +140,12 @@ public class Lowerer
         {
             case BoundLocal variable:
             {
-                var localDef = _localDefsBySymbol[variable.Local];
+                if (!_localDefsBySymbol.TryGetValue(variable.Local, out var localDef))
+                {
+                    // The local has not been seen yet. Which means, that it was probably
+                    // declared in an expression that became a bound error.
+                    return new Place.Error(Error);
+                }
 
                 // Anything that came in as a ref needs to be dereferenced.
                 if (localDef.Type is RefTypeSymbol)

@@ -1,0 +1,11 @@
+//@run 
+
+// Fixed: The expression search for local bindings forgot the variable initializer,
+//        so this crashed.
+
+enum Maybe[T] { Some(T); None; }
+let x = Maybe[I32].Some(1);
+
+let a = if (x is .Some(let t)) t else 0;
+Print("{a}");
+//= 1

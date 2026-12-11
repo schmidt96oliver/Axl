@@ -1032,9 +1032,13 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundStmt BindWhile(WhileStmtSyntax syntax)
     {
-        var condition = BindCondition(syntax.Condition);
-        var body = WithAdditionalFlags(BindingFlags.InsideLoop).BindStmt(syntax.Body);
-
+        var conditionLocals = MakeExprLocalSymbols(syntax.Condition);
+        var conditionBinder = WithScope(new BlockScope(Scope, conditionLocals));
+        var condition = conditionBinder.BindCondition(syntax.Condition);
+        
+        var body = conditionBinder.WithAdditionalFlags(BindingFlags.InsideLoop).BindStmt(syntax.Body);
+        FinalizeLocals(conditionLocals);
+        
         return new BoundWhile(condition, body, syntax);
     }
 
@@ -1357,17 +1361,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         var left = BindValue(syntax.Left, expectedType: Bool, ValueUsage.Read);
         var right = BindValue(syntax.Right, expectedType: Bool, ValueUsage.Read);
-        if (left.Type is ErrorTypeSymbol || right.Type is ErrorTypeSymbol)
-        {
-            // Some operands have an error. So don't type-check them
-            // be silent and wrap in an error expression.
-            return new BoundError(ErrorType, syntax);
-        }
-
+        
         // Type-check against bool
-        if (!CheckType(left, Bool) ||
-            !CheckType(right, Bool))
-            return new BoundError(ErrorType, syntax);
+        if (!CheckType(left, Bool))
+            left = new BoundError(ErrorType, syntax);
+        if (!CheckType(right, Bool))
+            right = new BoundError(ErrorType, syntax);
 
         if (syntax.Operator.Kind is TokenKind.DoubleAmpersand)
             return new BoundLogicAnd(left, right, Bool, syntax);
@@ -1455,13 +1454,17 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var stmts = syntax.Children.OfType<StmtSyntax>()
             .Select(inBlockBinder.BindStmt)
             .ToImmutableArray();
+        FinalizeLocals(locals);
         
+        return new BoundBlock(stmts, Unit, syntax);
+    }
+
+    private void FinalizeLocals(ImmutableArray<LocalSymbol> locals)
+    {
         // By now, all created locals should be finalized.
         var unfinalizedLocals = locals.Where(l => !l.IsFinalized).ToImmutableArray();
         if (unfinalizedLocals.Length > 0)
             throw new UnreachableException($"Locals {string.Join(", ", unfinalizedLocals.Select(l => l.Name))} are not finalized after block binding.");
-        
-        return new BoundBlock(stmts, Unit, syntax);
     }
 
     private ImmutableArray<LocalSymbol> MakeBlockLocalSymbols(IEnumerable<StmtSyntax> stmts)
@@ -1469,18 +1472,34 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         [
             .. stmts.SelectMany<StmtSyntax, LocalSymbol>(stmt => stmt switch
             {
-                VarDeclSyntax varDecl => [new VariableSymbol(Scope.Owner, 
+                VarDeclSyntax varDecl => 
+                [
+                    // The order is important here, since a scope expects declarations in source order.
+                    // Initializer locals come _before_ the actual variable is declared.
+                    
+                    .. varDecl.Initializer is { } ? MakeExprLocalSymbols(varDecl.Initializer) : [],
+                    new VariableSymbol(Scope.Owner, 
                     varDecl.VarOrLetKwToken.Kind is TokenKind.LetKw ? VariableKind.Let : VariableKind.Var, 
-                    varDecl)],
+                    varDecl),
+                ],
 
                 // For and while introduce variables into their own block.
                 ForStmtSyntax => [],
                 WhileStmtSyntax => [],
 
-                //TODO: Add pattern variables.
-                ExprStmtSyntax => [],
-            })
+                // Expressions contribute pattern variables recursively
+                ExprStmtSyntax exprStmt => MakeExprLocalSymbols(exprStmt.Expr),
+            }),
         ];
+
+    private ImmutableArray<LocalSymbol> MakeExprLocalSymbols(ExprSyntax syntax)
+        => [.. syntax.Traverse().OfType<IsPatternExprSyntax>().SelectMany(p => MakePatternLocals(p.Pattern))];
+
+    private ImmutableArray<LocalSymbol> MakePatternLocals(PatternSyntax syntax) => syntax switch
+    {
+        LetPatternSyntax letPattern => [new PatternVariableSymbol(Scope.Owner, letPattern)],
+        NamePatternSyntax namePattern => namePattern.SubPattern is { } ? MakePatternLocals(namePattern.SubPattern) : [],
+    };
 
     private BoundValue BindCondition(ExprSyntax syntax)
     {
@@ -1565,10 +1584,15 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundSwitchArm  BindSwitchArm(SwitchArmSyntax syntax, TypeSymbol subjectType, TypeSymbol? expectedType, ValueUsage usage)
     {
-        var label = BindSwitchArmLabel(syntax.Label, subjectType);
+        var armLocals = syntax.Label switch
+        {
+            SwitchArmPatternLabelSyntax patternLabel => MakePatternLocals(patternLabel.Pattern),
+            SwitchArmElseLabelSyntax => []
+        };
 
-        // Bind value in a new block with all the patterns bindings
-        var armBinder = WithScope(new BlockScope(Scope, label.Pattern?.Bindings ?? []));
+        var armBinder = WithScope(new BlockScope(Scope, armLocals));
+        
+        var label = armBinder.BindSwitchArmLabel(syntax.Label, subjectType);
         var value = armBinder.BindValue(syntax.Body, expectedType, usage);
         
         if (usage is ValueUsage.None)
@@ -2601,12 +2625,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     
     private BoundPattern BindLetPattern(LetPatternSyntax syntax, TypeSymbol inputType)
     {
-        if (syntax.Name.Text is "")
-            return new BoundErrorPattern([], ErrorType, syntax);
+        var variable = (Scope as BlockScope)?.DeclaredLocal(syntax) as PatternVariableSymbol
+                       ?? throw new UnreachableException("Locals must be forward-declared on a block scope.");
 
-        var binding = new PatternVariableSymbol(Scope.Owner, syntax);
-        binding.Finalize(inputType);
-        return new BoundLetPattern(binding, syntax);
+        variable.Finalize(inputType);
+        return new BoundLetPattern(variable, syntax);
     }
     
     #endregion

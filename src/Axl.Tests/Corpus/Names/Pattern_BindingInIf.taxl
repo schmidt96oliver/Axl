@@ -1,0 +1,14 @@
+//@run
+
+enum Maybe[T] { Some(T); None; }
+
+let x: Maybe[I32] = .Some(2);
+let y: Maybe[I32] = .Some(3);
+
+if (x is .Some(let a) && y is .Some(let b))
+    PrintLine("{a} {b}");
+//= 2 3
+
+if (!(x is .Some(let r))) return;
+Print("{r}");
+//= 2

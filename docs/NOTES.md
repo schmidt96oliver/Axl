@@ -4,14 +4,6 @@
 
 # Now
 
-* Decision: while/for: loop scoped or not?
-* Finalize step in binder: Forward-declare all variables in that statement. Thereafter validate that all have been bound
-                           or assign error type
-* Every Local gets "Visible From" property, so lookup needs to filter based on that.
-* Scopes can forward-declare variables, but they are only visible after finishing
-       their declaration.****
-
-
 * ?? This allows a `ScopeFactory` which creates scopes in a centralized way
   * Only problem is lazy usings scope, which needs a diagnostic bag (or is completed from outside)
 * This could generalize SemanticModel to use that
@@ -36,7 +28,6 @@
   * Use for `IoError`
 * Enums with single anonymous payload `Thing(String)`
   * Struct layout check
-  * `x is Variant v` with v narrowed to type
   * Generics
   * Use for `Maybe[T], Result[T, Error]`
   * `T?` sugar for `Option[T]`
