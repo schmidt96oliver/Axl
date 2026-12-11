@@ -47,9 +47,6 @@ public sealed class ConstSymbol : Symbol
         }
     }
 
-    // Value is specialized during monomorphization.
-    public BoundValue BoundValue => Definition.BoundValue;
-
     public override ConstSymbol Substitute(TypeMap map)
         => Definition.Specialize(Owner.Substitute(map), []);
 

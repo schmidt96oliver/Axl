@@ -68,16 +68,17 @@ public closed class SyntaxElement
     /// so elements appear in source order. Includes this node,
     /// if not excluded via <paramref name="excludeSelf"/>.
     /// </summary>
-    public IEnumerable<SyntaxElement> Traverse(bool excludeSelf = false)
+    public IEnumerable<SyntaxElement> Traverse(bool excludeSelf = false, Predicate<SyntaxNode>? descendInto = null)
     {
         var stack = new Stack<SyntaxElement>();
+
         stack.Push(this);
 
         while (stack.TryPop(out var current))
         {
             if (!excludeSelf || current != this)
                 yield return current;
-            if (current is SyntaxNode currentNode)
+            if (current is SyntaxNode currentNode && descendInto?.Invoke(currentNode) != false)
             {
                 for (var i = currentNode.Children.Length - 1; i >= 0; i--)
                     stack.Push(currentNode.Children[i]);

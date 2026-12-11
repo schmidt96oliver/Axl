@@ -236,12 +236,36 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     
     private BoundValue BindGroup(GroupExprSyntax groupExprSyntax, TypeSymbol? expectedType)
     {
-        var bound = BindValue(groupExprSyntax.Inner, expectedType, ValueUsage.Read);
+        var bound = BindUnscopedValue(groupExprSyntax.Inner, expectedType, ValueUsage.Read);
         SideEffects.ResolveBoundNode(bound, groupExprSyntax);
         return bound;
     }
 
-    public BoundValue BindValue(ExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
+    /// <summary>
+    /// Binds an expression which binds inside its own scope. E.g. switch arms,
+    /// fun expression bodies, const initializers, ...
+    /// </summary>
+    /// <param name="valueBinder">
+    /// The binder that was used to bind the scoped value. Useful,
+    /// if the caller wants to continue binding in that scope.
+    /// </param>
+    public BoundValue BindScopedValue(ExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage, out Binder valueBinder)
+    {
+        var exprLocals = MakeExprLocalSymbols(syntax);
+        
+        valueBinder = exprLocals.Length > 0 ? WithScope(new BlockScope(Scope, exprLocals)) : this;
+        var bound = valueBinder.BindUnscopedValue(syntax, expectedType, usage);
+        FinalizeLocals(exprLocals);
+        
+        return bound;
+    }
+    
+    /// <summary>
+    /// Binds an expression which binds in the enclosing scope. Use
+    /// <see cref="BindScopedValue"/>, if the value should create its
+    /// own scope.
+    /// </summary>
+    public BoundValue BindUnscopedValue(ExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
         var bound = BindExpr(syntax, LookupOptions.Any, usage, expectedType);
         bound = ReplaceBoundValueOrTypeRef(bound, null);
@@ -732,7 +756,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (Scope.Owner is not ConstSymbol constOwner)
             throw new InvalidOperationException("Const value fun can only be bound on consts.");
 
-        var value = BindValue(syntax, expectedType: constOwner.Type, ValueUsage.Read);
+        var value = BindScopedValue(syntax, expectedType: constOwner.Type, ValueUsage.Read, out _);
         if (!CheckType(value, constOwner.Type))
             value = new BoundError(ErrorType, syntax);
 
@@ -829,7 +853,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         // --- Expression body
         if (syntax.IsExpressionBodied)
         {
-            var value = bodyBinder.BindReturnValue(syntax.Expr, syntax.MutKw, expectedType: fun.ReturnType);
+            var value = bodyBinder.BindScopedValue(syntax.Expr, 
+                expectedType: fun.ReturnType, 
+                usage: syntax.MutKw is { } ? ValueUsage.ReturnAsMut : ValueUsage.Read, 
+                out _);
+            if (!bodyBinder.CheckReturnValue(value, syntax.MutKw))
+                value = new BoundError(ErrorType, syntax.Expr);
             return new BoundBlock([new BoundReturn(value, syntax.MutKw is not null, NeverType)], Unit);
         }
 
@@ -966,12 +995,33 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     #region Stmts
 
-    private BoundStmt BindStmt(StmtSyntax syntax)
+    /// <summary>
+    /// Binds a statement which binds inside its own scope. E.g. loop bodies.
+    /// </summary>
+    /// <param name="stmtBinder">
+    /// The binder that was used to bind the scoped statement. Useful,
+    /// if the caller wants to continue binding in that scope.
+    /// </param>
+    public BoundStmt BindScopedStmt(StmtSyntax syntax, out Binder stmtBinder)
+    {
+        var locals = MakeBlockLocalSymbols([syntax]);
+        stmtBinder = locals.Length > 0 ? WithScope(new BlockScope(Scope, locals)) : this;
+        var bound = stmtBinder.BindUnscopedStmt(syntax);
+        FinalizeLocals(locals);
+        return bound;
+    }
+
+    /// <summary>
+    /// Binds a statement which binds in the enclosing scope. Use
+    /// <see cref="BindScopedStmt"/>, if the statement should create its
+    /// own scope.
+    /// </summary>
+    private BoundStmt BindUnscopedStmt(StmtSyntax syntax)
     {
         var boundStmt = syntax switch
         {
             VarDeclSyntax varDeclSyntax => BindVarDecl(varDeclSyntax),
-            ExprStmtSyntax exprStmt => BindValue(exprStmt.Expr, expectedType: null, ValueUsage.None),
+            ExprStmtSyntax exprStmt => BindUnscopedValue(exprStmt.Expr, expectedType: null, ValueUsage.None),
             WhileStmtSyntax whileStmtSyntax => BindWhile(whileStmtSyntax),
             ForStmtSyntax forStmtSyntax => BindForStmt(forStmtSyntax),
         };
@@ -1026,7 +1076,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 return BindError(syntax, new Diagnostic.MissingInitializer(syntax));
 
         return syntax.Initializer is { }
-            ? BindValue(syntax.Initializer, expectedType, ValueUsage.Read)
+            ? BindUnscopedValue(syntax.Initializer, expectedType, ValueUsage.Read)
             : null;
     }
 
@@ -1036,7 +1086,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var conditionBinder = WithScope(new BlockScope(Scope, conditionLocals));
         var condition = conditionBinder.BindCondition(syntax.Condition);
         
-        var body = conditionBinder.WithAdditionalFlags(BindingFlags.InsideLoop).BindStmt(syntax.Body);
+        var body = conditionBinder.WithAdditionalFlags(BindingFlags.InsideLoop).BindScopedStmt(syntax.Body, out _);
         FinalizeLocals(conditionLocals);
         
         return new BoundWhile(condition, body, syntax);
@@ -1044,7 +1094,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundStmt BindForStmt(ForStmtSyntax syntax)
     {
-        var iterator = BindValue(syntax.IterableExpr, expectedType: null, ValueUsage.Read);
+        // Don't make pattern variables that the iterator binds available.
+        // I don't think it makes much sense.
+        
+        var iterator = BindScopedValue(syntax.IterableExpr, expectedType: null, ValueUsage.Read, out _);
         var iterationItemType = CheckType(iterator, Base.Range)
             ? I32
             : ErrorType;
@@ -1057,7 +1110,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var loopBinder = WithAdditionalFlags(BindingFlags.InsideLoop);
         var body = loopBinder
             .WithScope(new BlockScope(loopBinder.Scope, [iterationVariable]))
-            .BindStmt(syntax.Body);
+            .BindScopedStmt(syntax.Body, out _);
 
         if (Base.RangeInfo is not { } rangeInfo)
             return new BoundError(ErrorType, syntax);
@@ -1245,7 +1298,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return BindStringConst("", syntax);
         }
 
-        var boundExpr = BindValue(syntax.Expr, expectedType: String, ValueUsage.Read);
+        var boundExpr = BindUnscopedValue(syntax.Expr, expectedType: String, ValueUsage.Read);
 
         if (IsAssignableTo(boundExpr.Type, String))
             return boundExpr;
@@ -1286,7 +1339,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return boundLiteral;
         }
 
-        var left = BindValue(syntax.Operand, expectedType: null, ValueUsage.Read);
+        var left = BindUnscopedValue(syntax.Operand, expectedType: null, ValueUsage.Read);
 
         var opName = syntax.Operator.Text.ToString();
         if (FindMethod(left, opName, arity: 0) is not { } op)
@@ -1325,17 +1378,17 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         // The right side must be bound with correct expected type.
         
-        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Read);
+        var left = BindUnscopedValue(syntax.Left, expectedType: null, ValueUsage.Read);
 
         var opName = syntax.Operator.Text.ToString();
         if (FindMethod(left, opName, arity: 1) is not { } op)
         {
             // Bind the right value for good error messages
-            return Error(BindValue(syntax.Right, expectedType: null, ValueUsage.Read));
+            return Error(BindUnscopedValue(syntax.Right, expectedType: null, ValueUsage.Read));
         }
         
         Debug.Assert(op.Arity == 1);
-        var right = BindValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Read);
+        var right = BindUnscopedValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Read);
 
         if (!IsAssignableTo(right.Type, op.Parameters[0].Type))
             return Error(right);
@@ -1359,8 +1412,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         Debug.Assert(syntax.Operator.Kind is TokenKind.DoubleAmpersand or TokenKind.DoubleVerticalBar);
 
-        var left = BindValue(syntax.Left, expectedType: Bool, ValueUsage.Read);
-        var right = BindValue(syntax.Right, expectedType: Bool, ValueUsage.Read);
+        var left = BindUnscopedValue(syntax.Left, expectedType: Bool, ValueUsage.Read);
+        var right = BindUnscopedValue(syntax.Right, expectedType: Bool, ValueUsage.Read);
         
         // Type-check against bool
         if (!CheckType(left, Bool))
@@ -1380,8 +1433,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         Debug.Assert(syntax.Operator.Kind is TokenKind.Equal);
 
-        var target = BindValue(syntax.Left, expectedType: null, ValueUsage.Assign);
-        var value = BindValue(syntax.Right, expectedType: target.Type, ValueUsage.Read);
+        var target = BindUnscopedValue(syntax.Left, expectedType: null, ValueUsage.Assign);
+        var value = BindUnscopedValue(syntax.Right, expectedType: target.Type, ValueUsage.Read);
 
         if (target is BoundError)
             return new BoundError(ErrorType, syntax);
@@ -1394,18 +1447,18 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundValue BindCompoundAssign(BinaryExprSyntax syntax)
     {
-        var target = BindValue(syntax.Left, expectedType: null, ValueUsage.Assign | ValueUsage.Read);
+        var target = BindUnscopedValue(syntax.Left, expectedType: null, ValueUsage.Assign | ValueUsage.Read);
 
         Debug.Assert(syntax.Operator.Text.Length >= 2 && syntax.Operator.Text[^1] is '=');
         var opName = syntax.Operator.Text[..^1].ToString();
         if (FindMethod(target, opName, arity: 1) is not { } op)
         {
             // Bind the right value for good error messages
-            return Error(BindValue(syntax.Right, expectedType: null, ValueUsage.Read));
+            return Error(BindUnscopedValue(syntax.Right, expectedType: null, ValueUsage.Read));
         }
 
         Debug.Assert(op.Arity == 1);
-        var right = BindValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Read);
+        var right = BindUnscopedValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Read);
         
         if (!IsAssignableTo(right.Type, op.Parameters[0].Type))
             return Error(right);
@@ -1427,8 +1480,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundValue BindRange(BinaryExprSyntax syntax)
     {
-        var left = BindValue(syntax.Left, expectedType: Base.I32, ValueUsage.Read);
-        var right = BindValue(syntax.Right, expectedType: Base.I32, ValueUsage.Read);
+        var left = BindUnscopedValue(syntax.Left, expectedType: Base.I32, ValueUsage.Read);
+        var right = BindUnscopedValue(syntax.Right, expectedType: Base.I32, ValueUsage.Read);
         if (!CheckType(left, I32) | !CheckType(right, I32))
             return new BoundError(ErrorType, syntax);
 
@@ -1452,7 +1505,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var inBlockBinder = WithScope(blockScope);
 
         var stmts = syntax.Children.OfType<StmtSyntax>()
-            .Select(inBlockBinder.BindStmt)
+            .Select(inBlockBinder.BindUnscopedStmt)
             .ToImmutableArray();
         FinalizeLocals(locals);
         
@@ -1493,7 +1546,45 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         ];
 
     private ImmutableArray<LocalSymbol> MakeExprLocalSymbols(ExprSyntax syntax)
-        => [.. syntax.Traverse().OfType<IsPatternExprSyntax>().SelectMany(p => MakePatternLocals(p.Pattern))];
+        =>
+        [
+            // The only thing we care about here are expressions that could contain a pattern
+            // (these can bind variables). We must filter all syntax that creates its own
+            // scope.
+            
+            .. syntax.Traverse(descendInto: element => element switch
+            {
+                // Descend into everything that does not create a scope on its own.
+                ArgListSyntax or ArgSyntax or BinaryExprSyntax or BreakExprSyntax or CallExprSyntax or
+                    ConditionClauseSyntax or ContinueExprSyntax or ElseClauseSyntax or ErrorExprSyntax or
+                    FalseLiteralSyntax or TrueLiteralSyntax or GroupExprSyntax or IfExprSyntax or ImplicitMemberAccessExprSyntax or
+                    MemberAccessExprSyntax or NameRefSyntax or NumberLiteralSyntax or SelfSyntax or StringExprSyntax or
+                    SubscriptArgListSyntax or SubscriptExprSyntax or UnaryExprSyntax or ReturnExprSyntax or
+                    StringPartSyntax or IsPatternExprSyntax => true,
+
+                // Don't descend into the pattern, because that is our leaf for here. It
+                // is descended using MakePatternLocals.
+                PatternSyntax => false,
+
+                // Don't descend into syntax that creates their own scope or syntax that belongs to that.
+                BlockExprSyntax or SwitchExprSyntax or SwitchSubjectSyntax or SwitchArmSyntax or
+                    SwitchArmLabelSyntax or SwitchBodySyntax => false,
+
+                // Don't descend into statements or syntax that belongs to them.
+                // They shouldn't even be here.
+                StmtSyntax or TypeAnnotationClauseSyntax or InitializerClauseSyntax => false,
+
+                // Don't descend into garbage.
+                GarbageSyntax => false,
+
+                // Don't descend into syntax that declares or belongs to declarations.
+                // They shouldn't even be here.
+                FileSyntax or MemberDeclSyntax or EnumBodySyntax or FunBodySyntax or StructOrClassBodySyntax
+                    or NamespaceDeclSyntax or NamespaceNameSyntax or ParamListSyntax or ParamSyntax
+                    or TypeParamListSyntax or ReturnTypeAnnotationSyntax or UsingDirectiveSyntax or FunNameSyntax
+                    or VariantPayloadSyntax or TypeParamSyntax => false,
+            }).OfType<PatternSyntax>().SelectMany(p => MakePatternLocals(p)),
+        ];
 
     private ImmutableArray<LocalSymbol> MakePatternLocals(PatternSyntax syntax) => syntax switch
     {
@@ -1503,7 +1594,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundValue BindCondition(ExprSyntax syntax)
     {
-        var condition = BindValue(syntax, expectedType: Bool, ValueUsage.Read);
+        var condition = BindUnscopedValue(syntax, expectedType: Bool, ValueUsage.Read);
         if (!CheckType(condition, Bool))
             condition = new BoundError(ErrorType, syntax);
 
@@ -1515,9 +1606,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         var branchUsage = usage is ValueUsage.None ? ValueUsage.None : ValueUsage.Read;
         
         var condition = BindCondition(syntax.Condition);
-        var body = BindValue(syntax.Body, expectedType, branchUsage);
+        var body = BindUnscopedValue(syntax.Body, expectedType, branchUsage);
         var @else = syntax.ElseBody is not null
-            ? BindValue(syntax.ElseBody, expectedType, branchUsage)
+            ? BindUnscopedValue(syntax.ElseBody, expectedType, branchUsage)
             : null;
 
         if (usage is ValueUsage.None)
@@ -1546,9 +1637,9 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundValue BindSwitch(SwitchExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
-        var subject = BindValue(syntax.Subject, expectedType: null, ValueUsage.Read);
+        var subject = BindScopedValue(syntax.Subject, expectedType: null, ValueUsage.Read, out var conditionBinder);
         var arms = syntax.Arms
-            .Select(arm => BindSwitchArm(arm, subjectType: subject.Type, expectedType: expectedType, usage))
+            .Select(arm => conditionBinder.BindSwitchArm(arm, subjectType: subject.Type, expectedType: expectedType, usage))
             .ToImmutableArray();
 
         var type = arms.Length > 0
@@ -1572,11 +1663,12 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return new BoundSwitch(subject, arms, type, syntax);
     }
 
-    private BoundSwitchArmLabel BindSwitchArmLabel(SwitchArmLabelSyntax syntax, TypeSymbol subjectType)
+    private BoundSwitchArmLabel BindScopedSwitchArmLabel(SwitchArmLabelSyntax syntax, TypeSymbol subjectType, out Binder labelBinder)
     {
+        labelBinder = this;
         var pattern = syntax switch
         {
-            SwitchArmPatternLabelSyntax patternLabel => BindPattern(patternLabel.Pattern, subjectType),
+            SwitchArmPatternLabelSyntax patternLabel => BindScopedPattern(patternLabel.Pattern, subjectType, out labelBinder),
             SwitchArmElseLabelSyntax => null,
         };
         return new BoundSwitchArmLabel(pattern, syntax);
@@ -1584,16 +1676,8 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundSwitchArm  BindSwitchArm(SwitchArmSyntax syntax, TypeSymbol subjectType, TypeSymbol? expectedType, ValueUsage usage)
     {
-        var armLocals = syntax.Label switch
-        {
-            SwitchArmPatternLabelSyntax patternLabel => MakePatternLocals(patternLabel.Pattern),
-            SwitchArmElseLabelSyntax => []
-        };
-
-        var armBinder = WithScope(new BlockScope(Scope, armLocals));
-        
-        var label = armBinder.BindSwitchArmLabel(syntax.Label, subjectType);
-        var value = armBinder.BindValue(syntax.Body, expectedType, usage);
+        var label = BindScopedSwitchArmLabel(syntax.Label, subjectType, out var labelBinder);
+        var value = labelBinder.BindScopedValue(syntax.Body, expectedType, usage, out _);
         
         if (usage is ValueUsage.None)
             value = new BoundBlock([value], Unit);
@@ -1685,7 +1769,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             // Still bind the return value, so that everything gets a bound node.
             if (syntax.Expr is not null)
-                BindValue(syntax.Expr, expectedType: null, ValueUsage.Read);
+                BindUnscopedValue(syntax.Expr, expectedType: null, ValueUsage.Read);
             SideEffects.ReportError(new Diagnostic.ReturnOutsideFun(syntax));
             return new BoundError(ErrorType, syntax);
         }
@@ -1701,31 +1785,35 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             return new BoundReturn(null, false, NeverType, syntax);
         }
 
-        var value = BindReturnValue(syntax.Expr, syntax.MutKw, expectedType: fun.ReturnType);
+        var value = BindUnscopedValue(syntax.Expr, expectedType: fun.ReturnType, syntax.MutKw is { } ? ValueUsage.ReturnAsMut : ValueUsage.Read);
+        if (!CheckReturnValue(value, syntax.MutKw))
+            value = new BoundError(ErrorType, syntax);
         return new BoundReturn(value, syntax.MutKw is not null, NeverType, syntax);
     }
 
-    private BoundValue BindReturnValue(ExprSyntax syntax, Token? mutKw, TypeSymbol? expectedType)
+    private bool CheckReturnValue(BoundValue value, Token? mutKw)
     {
         if (Scope.OwnerAsFun is not FunSymbol fun)
             throw new InvalidOperationException("Return values can only be bound on fun bodies.");
-
-        var value = BindValue(syntax, expectedType, mutKw is not null ? ValueUsage.ReturnAsMut : ValueUsage.Read);
-
+        
         if (mutKw is not null && !fun.IsReturnMut)
-            return BindError(syntax, new Diagnostic.UnexpectedMutReturn(mutKw, fun));
+        {
+            SideEffects.ReportError(new Diagnostic.UnexpectedMutReturn(mutKw, fun));
+            return false;
+        }
 
         if (value is BoundError)
-            return new BoundError(ErrorType, syntax);
+            return false;
 
         if (mutKw is null && fun.IsReturnMut)
-            return BindError(syntax, new Diagnostic.MissingMutReturn(syntax, fun));
+        {
+            SideEffects.ReportError(new Diagnostic.MissingMutReturn(value.Syntax!, fun));
+            return false;
+        }
 
-        if (!CheckType(value, fun.ReturnType))
-            return new BoundError(ErrorType, syntax);
-        return value;
+        return CheckType(value, fun.ReturnType);
     }
-
+    
     #endregion
 
     #region Names, Member access and Subscript
@@ -2225,11 +2313,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
     {
         if (syntax.MutKw is not null)
         {
-            var value = BindValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), ValueUsage.PassAsMut);
+            var value = BindUnscopedValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), ValueUsage.PassAsMut);
             return new BoundArgument(value, parameter, true, syntax);
         }
 
-        return new BoundArgument(BindValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), ValueUsage.Read), parameter, false, syntax);
+        return new BoundArgument(BindUnscopedValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), ValueUsage.Read), parameter, false, syntax);
     }
 
     private static TypeSymbol? ArgumentExpectedType(ParameterSymbol? parameter)
@@ -2538,7 +2626,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             SideEffects.ReportError(new Diagnostic.PayloadCannotBeNamed(variant, payloadSyntax.Name));
 
         Debug.Assert(variant.HasPayload);
-        var payload = BindValue(payloadSyntax.Expr, expectedType: variant.PayloadType, ValueUsage.Read);
+        var payload = BindUnscopedValue(payloadSyntax.Expr, expectedType: variant.PayloadType, ValueUsage.Read);
         if (!CheckType(payload, variant.PayloadType))
             payload = new BoundError(ErrorType, payloadSyntax.Expr);
 
@@ -2551,13 +2639,36 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundValue BindIsPattern(IsPatternExprSyntax syntax)
     {
-        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Read);
-        var pattern = BindPattern(syntax: syntax.Pattern, inputType: left.Type);
+        var left = BindUnscopedValue(syntax.Left, expectedType: null, ValueUsage.Read);
+        var pattern = BindUnscopedPattern(syntax: syntax.Pattern, inputType: left.Type);
 
         return new BoundIsPattern(left, pattern, Bool, syntax);
     }
 
-    private BoundPattern BindPattern(PatternSyntax syntax, TypeSymbol inputType)
+    /// <summary>
+    /// Binds a pattern which binds inside its own scope. E.g. switch arm labels.
+    /// </summary>
+    /// <param name="patternBinder">
+    /// The binder that was used to bind the scoped patern. Useful,
+    /// if the caller wants to continue binding in that scope.
+    /// </param>
+    public BoundPattern BindScopedPattern(PatternSyntax syntax, TypeSymbol inputType, out Binder patternBinder)
+    {
+        var exprLocals = MakePatternLocals(syntax);
+
+        patternBinder = exprLocals.Length > 0 ? WithScope(new BlockScope(Scope, exprLocals)) : this;
+        var bound = patternBinder.BindUnscopedPattern(syntax, inputType);
+        FinalizeLocals(exprLocals);
+
+        return bound;
+    }
+
+    /// <summary>
+    /// Binds a pattern which binds in the enclosing scope. Use
+    /// <see cref="BindScopedPattern"/>, if the pattern should create its
+    /// own scope.
+    /// </summary>
+    private BoundPattern BindUnscopedPattern(PatternSyntax syntax, TypeSymbol inputType)
     {
         var bound = syntax switch
         {
@@ -2581,7 +2692,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (variant is null)
         {
             return new BoundErrorPattern(recoveredPatterns:
-                syntax.SubPattern is { } ? [BindPattern(syntax.SubPattern, ErrorType)] : [],
+                syntax.SubPattern is { } ? [BindUnscopedPattern(syntax.SubPattern, ErrorType)] : [],
                 ErrorType, syntax);
         }
 
@@ -2589,7 +2700,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         {
             SideEffects.ReportError(new Diagnostic.PatternTypeMismatch(inputType, variant, syntax));
             return new BoundErrorPattern(recoveredPatterns:
-                syntax.SubPattern is { } ? [BindPattern(syntax.SubPattern, ErrorType)] : [],
+                syntax.SubPattern is { } ? [BindUnscopedPattern(syntax.SubPattern, ErrorType)] : [],
                 ErrorType, syntax);
         }
         
@@ -2608,11 +2719,11 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             
             // Bind the payload with an error type to provide good editor support
             // and still suppress cascades.
-            return new BoundErrorPattern([BindPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType)], 
+            return new BoundErrorPattern([BindUnscopedPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType)], 
                 ErrorType, syntax);
         }
 
-        var pattern = BindPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType);
+        var pattern = BindUnscopedPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType);
         if (!pattern.IsIrrefutable)
         {
             if (pattern is not BoundErrorPattern)

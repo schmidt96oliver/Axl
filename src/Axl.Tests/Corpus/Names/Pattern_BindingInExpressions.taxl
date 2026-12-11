@@ -1,0 +1,48 @@
+//@run
+
+// Some of these read really weird. They test different positions where
+// expressions can appear. Everywhere where expressions can appear, a pattern
+// can bind new variables and these need to be available in some scope.
+
+// Fixed: These would all crash the compiler, since they forgot to handle
+//        their scope correctly.
+
+enum Maybe[T] { Some(T); None; }
+let a: Maybe[I32] = .Some(1);
+
+// --- Nested blocks
+if (true) { if (a is .Some(let v)) PrintLine("{v}"); }
+//= 1
+
+// --- Switch body
+let b = switch (a) { .Some(let i) => a is .Some(let j), .None => false };
+PrintLine("{b}");
+//= true
+
+// --- While bodies without block
+while (false) let a = 2;
+while (false) a is .Some(let v);
+for (i in 0..2) a is .Some(let v);
+
+// --- For iterator
+for (i in 0..(if (a is .Some(let r)) r else 0))
+    PrintLine("{i}");
+//= 0
+
+// --- Fun expression body
+fun A(x: Maybe[I32]): Bool = x is .Some(let r);
+PrintLine("{A(.Some(1))}");
+//= true
+
+// --- Switch subject
+let nested: Maybe[Maybe[I32]] = .Some(.Some(1));
+fun PrintContortedOne(nested: Maybe[Maybe[I32]])
+{
+    switch (if (nested is .Some(let a)) a else Maybe[I32].Some(0))
+    {
+        .Some(let r) => Print("{r}"),
+        .None => Print("nope"),
+    } 
+}
+PrintContortedOne(.Some(.Some(1)));
+//= 1
