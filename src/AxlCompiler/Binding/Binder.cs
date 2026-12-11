@@ -9,6 +9,7 @@ using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
+using AxlCompiler.Text;
 
 namespace AxlCompiler.Binding;
 
@@ -427,14 +428,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         };
     }
 
-    public LookupResult LookupName(string name, LookupOptions options)
+    public LookupResult LookupName(string name, SourceLocation at, LookupOptions options)
     {
         var result = new LookupResult(options);
 
         for (var scope = Scope; scope != null; scope = scope.EnclosingScope)
         {
             var here = new LookupResult(options);
-            foreach (var s in scope.Lookup(name))
+            foreach (var s in scope.Lookup(name, at))
                 here.MergeSingle(s, GetViability(s, options));
 
             result.MergeWith(here);
@@ -446,7 +447,10 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         return result;
     }
 
-    private ImmutableArray<Symbol> LookupVisibleSymbols(LookupOptions options)
+    public LookupResult LookupName(SyntaxElement nameSyntax, LookupOptions options)
+        => LookupName(nameSyntax.Text.ToString(), nameSyntax.Location, options);
+
+    private ImmutableArray<Symbol> LookupVisibleSymbols(SourceLocation at, LookupOptions options)
     {
         // Mirror the lookup by name exactly, but lookup all visible
         // symbols.
@@ -455,7 +459,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
         for (var scope = Scope; scope != null; scope = scope.EnclosingScope)
         {
-            var byName = scope.VisibleSymbols.Where(s => s.Name is not "").GroupBy(s => s.Name);
+            var byName = scope.VisibleSymbolsAt(at).Where(s => s.Name is not "").GroupBy(s => s.Name);
 
             foreach (var grp in byName)
             {
@@ -924,10 +928,14 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                          _ => [],
                      })
                      .FirstOrDefault() is { } hiddenTypeParameter)
+        {
             SideEffects.ReportError(new Diagnostic.TypeParametersHideOuterTypeParameter(syntax, hiddenTypeParameter));
-        else if (symbol.Name is not "" && LookupName(symbol.Name, LookupOptions.OnlyType) is
+        }
+        else if (symbol.Name is not "" && LookupName(symbol.Name, at: syntax.Location, LookupOptions.OnlyType) is
                      { Viability: LookupViability.Viable, Symbols: [TypeSymbol hiddenType, ..] })
+        {
             SideEffects.ReportLint(new Diagnostic.TypeParameterHidesType(symbol, hiddenType));
+        }
 
         return symbol;
     }
@@ -1832,7 +1840,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (syntax.Token == Scope.Compilation.Probe)
         {
             // The probed symbol will for sure return nothing useful.
-            ResolveProbe(LookupVisibleSymbols(lookupOptions), null, lookupOptions, syntax);
+            ResolveProbe(LookupVisibleSymbols(at: syntax.Location, lookupOptions), null, lookupOptions, syntax);
             return new BoundError(ErrorType, syntax);
         }
 
@@ -1847,7 +1855,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
                 lookupResult.MergeSingle(magic, GetViability(magic, lookupOptions));
         }
         else
-            lookupResult = LookupName(syntax.Token.Text.ToString(), lookupOptions);
+            lookupResult = LookupName(syntax.Token, lookupOptions);
         
         return BindLookupResult(lookupResult, null, syntax);
     }
@@ -1981,7 +1989,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
         if (nameSyntax.Text.SequenceEqual(field.Type.Name))
         {
             // Try to bind it as type as well.
-            var typeLookup = LookupName(nameSyntax.Text.ToString(), LookupOptions.OnlyType);
+            var typeLookup = LookupName(nameSyntax, LookupOptions.OnlyType);
             if (typeLookup.SingleViable is TypeSymbol { TypeParameters.Length: 0 } type)
                 asTypeRef = new BoundTypeRef(type, [], syntax);
         }

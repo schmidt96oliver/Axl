@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Symbols;
+using AxlCompiler.Text;
 
 namespace AxlCompiler.Binding.Scopes;
 
@@ -13,14 +14,15 @@ public sealed class GlobalScope(Compilation compilation)
     public override Symbol Owner => compilation.RootNamespace;
 
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> SymbolsInScope() // Everything on Base is implicitly visible.
+    protected override IEnumerable<Symbol> DeclaredSymbolsAt(SourceLocation at)
     {
-    return
-    [
-        .. Compilation.RootNamespace.MembersVisibleFrom(Compilation),
-        .. Compilation.ReferencedCompilations.SelectMany(refCompilation =>
-            refCompilation.RootNamespace.MembersVisibleFrom(Compilation)),
-        .. Compilation.BaseLibrary.BaseNamespace.MembersVisibleFrom(Compilation)
-    ];
+        // Everything on Base is implicitly visible.
+        return
+        [
+            .. Compilation.RootNamespace.MembersVisibleFrom(Compilation),
+            .. Compilation.ReferencedCompilations.SelectMany(refCompilation =>
+                refCompilation.RootNamespace.MembersVisibleFrom(Compilation)),
+            .. Compilation.BaseLibrary.BaseNamespace.MembersVisibleFrom(Compilation)
+        ];
     }
 }

@@ -1,5 +1,7 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Symbols;
+using AxlCompiler.Syntax;
+using AxlCompiler.Text;
 
 namespace AxlCompiler.Binding.Scopes;
 
@@ -28,19 +30,6 @@ public closed class Scope
 
     public BindingFlags Flags { get; }
 
-    /// <summary>
-    ///     Returns symbols that are visible here.
-    /// </summary>
-    public ImmutableArray<Symbol> VisibleSymbols
-    {
-        get
-        {
-            if (field.IsDefault)
-                field = [.. SymbolsInScope().Where(s => s.IsVisibleFrom(Compilation))];
-            return field;
-        }
-    }
-
 
     public FunSymbol? OwnerAsFun => Owner as FunSymbol;
 
@@ -51,19 +40,30 @@ public closed class Scope
     public bool IsInsideLoop => (Flags & BindingFlags.InsideLoop) != 0;
 
 
-    public ImmutableArray<Symbol> Lookup(string name)
-    {
-        return [.. VisibleSymbols.Where(s => s.Name == name)];
-    }
+    /// <summary>
+    /// All declared symbols which match <paramref name="name"/> and are declared
+    /// and usable and the given location. Does not need to filter by visibility.
+    /// </summary>
+    protected virtual IEnumerable<Symbol> LookupDeclaredSymbols(string name, SourceLocation at)
+        => name.Length > 0 ? DeclaredSymbolsAt(at).Where(s => s.Name == name) : [];
 
     /// <summary>
-    ///     Called only once and then cached. Returns all symbols that are in scope here.
-    ///     Including those that might not be visible. Results are filtered by visibility
-    ///     thereafter, so it can return anything.
+    /// All declared symbols which are usable at the given location. Does not need to
+    /// filter by visibility.
     /// </summary>
-    protected abstract ImmutableArray<Symbol> SymbolsInScope();
+    protected abstract IEnumerable<Symbol> DeclaredSymbolsAt(SourceLocation at);
 
+    public ImmutableArray<Symbol> VisibleSymbolsAt(SourceLocation at)
+        => [.. DeclaredSymbolsAt(at).Where(s => s.IsVisibleFrom(Compilation))];
+    
+    /// <summary>
+    /// Finds all symbols with the matching <paramref name="name"/> that
+    /// are visible inside this scope at the given location.
+    /// </summary>
+    public ImmutableArray<Symbol> Lookup(string name, SourceLocation at)
+        => name.Length > 0 ? [.. LookupDeclaredSymbols(name, at).Where(s => s.IsVisibleFrom(Compilation))] : [];
 
+    
     public Scope WithOwner(Symbol owner)
     {
         return new OwnerScope(this, owner);

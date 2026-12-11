@@ -1,15 +1,19 @@
 ﻿using System.Collections.Immutable;
+using System.Diagnostics;
 using AxlCompiler.Symbols;
+using AxlCompiler.Text;
 
 namespace AxlCompiler.Binding.Scopes;
 
 public sealed class BlockScope : Scope
 {
-    private readonly ImmutableArray<Symbol> _locals;
+    private readonly ImmutableArray<LocalSymbol> _locals;
 
-    private BlockScope(Scope enclosingScope, ImmutableArray<Symbol> locals)
+    private BlockScope(Scope enclosingScope, ImmutableArray<LocalSymbol> locals)
         : base(enclosingScope)
     {
+        Debug.Assert(locals.OrderBy(l => l.VisibleFrom is { } visibleFrom ? visibleFrom.Start : 0).SequenceEqual(locals),
+            "Locals must be given in source order.");
         _locals = locals;
     }
 
@@ -29,13 +33,48 @@ public sealed class BlockScope : Scope
 
         // The new locals will shadow those with the same name.
 
-        var adjacentVars = _locals.Where(v => !locals.Any(l => l.Name == v.Name));
-        return new BlockScope(EnclosingScope, [.. adjacentVars, .. locals]);
+        
+        //TODO: Rework construction and comments here entirely
+        
+        // var adjacentVars = _locals.Where(v => !locals.Any(l => l.Name == v.Name));
+        return new BlockScope(EnclosingScope, [.. _locals, .. locals]);
     }
 
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> SymbolsInScope()
+    protected override IEnumerable<Symbol> DeclaredSymbolsAt(SourceLocation at)
     {
-        return _locals;
+        var seenNames = new HashSet<string>();
+
+        for (var i = _locals.Length - 1; i >= 0; i--)
+        {
+            var local = _locals[i];
+            if (local.Name.Length == 0) continue;
+            if (local.VisibleFrom is { } visibleFrom && at.Start < visibleFrom.Start)
+                continue;
+            if (!seenNames.Add(local.Name))
+                continue;
+
+            yield return local;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override IEnumerable<Symbol> LookupDeclaredSymbols(string name, SourceLocation at)
+    {
+        if (name.Length == 0) return [];
+        
+        // Locals can be shadowed, so we need to find the last one that matches.
+        
+        for (var i = _locals.Length - 1; i >= 0; i--)
+        {
+            var local = _locals[i];
+            if (local.Name != name) continue;
+            if (local.VisibleFrom is { } visibleFrom && at.Start < visibleFrom.Start)
+                continue;
+
+            return [local];
+        }
+
+        return [];
     }
 }

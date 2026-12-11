@@ -174,10 +174,10 @@ public static class SymbolFormatter
             if (semanticModel.TryScopeAtUnmapped(location) is not { } unmappedScope)
                 return symbol.FullName;
 
-            return symbol.MinimalDisplayName(unmappedScope);
+            return symbol.MinimalDisplayName(unmappedScope, location);
         }
         
-        private string MinimalDisplayName(Scope unmappedScope)
+        private string MinimalDisplayName(Scope unmappedScope, SourceLocation location)
         {
             var symbolParts = symbol.SelfAndOwners()
                 .Where(s => s.CanBeReferencedByName)
@@ -199,9 +199,9 @@ public static class SymbolFormatter
                     return string.Join('.', parts.Select(s => s switch
                     {
                         TypeSymbol { TypeParameters.Length: > 0 } type =>
-                            $"{type.Name}[{string.Join(", ", type.TypeArguments.Select(t => t.MinimalDisplayName(unmappedScope)))}]",
+                            $"{type.Name}[{string.Join(", ", type.TypeArguments.Select(t => t.MinimalDisplayName(unmappedScope, location)))}]",
                         FunSymbol { TypeParameters.Length: > 0 } fun =>
-                            $"{fun.Name}[{string.Join(", ", fun.TypeArguments.Select(p => p.MinimalDisplayName(unmappedScope)))}]",
+                            $"{fun.Name}[{string.Join(", ", fun.TypeArguments.Select(p => p.MinimalDisplayName(unmappedScope, location)))}]",
                         _ => s.Name
                     }));
                 }
@@ -212,7 +212,7 @@ public static class SymbolFormatter
             Symbol? Lookup(string name, Symbol? parent)
             {
                 var result = parent is null
-                    ? binder.LookupName(name, LookupOptions.Any)
+                    ? binder.LookupName(name, location, LookupOptions.Any)
                     : binder.LookupMembers(parent, name, LookupOptions.Any);
                 if (result.SingleViable is not null)
                     return result.SingleViable;

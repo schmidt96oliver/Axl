@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Symbols;
+using AxlCompiler.Text;
 
 namespace AxlCompiler.Binding.Scopes;
 
@@ -12,7 +13,7 @@ public sealed class FunSignatureScope : Scope
     }
 
     /// <inheritdoc />
-    protected override ImmutableArray<Symbol> SymbolsInScope()
+    protected override IEnumerable<Symbol> DeclaredSymbolsAt(SourceLocation at)
     {
         return [.. OwnerAsFun!.TypeParameters];
     }
