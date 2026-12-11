@@ -24,11 +24,6 @@ while (false) let a = 2;
 while (false) a is .Some(let v);
 for (i in 0..2) a is .Some(let v);
 
-// --- For iterator
-for (i in 0..(if (a is .Some(let r)) r else 0))
-    PrintLine("{i}");
-//= 0
-
 // --- Fun expression body
 fun A(x: Maybe[I32]): Bool = x is .Some(let r);
 PrintLine("{A(.Some(1))}");

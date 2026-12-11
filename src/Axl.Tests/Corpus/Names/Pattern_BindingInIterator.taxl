@@ -1,0 +1,22 @@
+//@check
+
+// Variables bound in iterator expressions are carried into the body.
+// They rarely make sense, but here it works. This is mainly to keep
+// a single rule at hand: A name refers to the last bound variable read
+// top-to-bottom, left-to-right.
+
+enum Maybe[T] { Some(T); None; }
+
+let t: Maybe[I32] = .Some(2);
+
+for (i in 0..(if (t is .Some(let end)) end else return))
+    PrintLine("{i} {end}");
+//= 0 2
+//= 1 2
+
+let t: Maybe[I32] = .Some(0);
+
+for (i in (if (t is .Some(let start)) start else return)..2)
+    PrintLine("{i} {start}");
+//= 0 0
+//= 1 0

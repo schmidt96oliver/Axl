@@ -1094,10 +1094,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
 
     private BoundStmt BindForStmt(ForStmtSyntax syntax)
     {
-        // Don't make pattern variables that the iterator binds available.
-        // I don't think it makes much sense.
-        
-        var iterator = BindScopedValue(syntax.IterableExpr, expectedType: null, ValueUsage.Read, out _);
+        var iterator = BindScopedValue(syntax.IterableExpr, expectedType: null, ValueUsage.Read, out var iteratorBinder);
         var iterationItemType = CheckType(iterator, Base.Range)
             ? I32
             : ErrorType;
@@ -1107,7 +1104,7 @@ public sealed class Binder(Scope scope, BinderSideEffects sideEffects)
             iterationItemType,
             syntax);
 
-        var loopBinder = WithAdditionalFlags(BindingFlags.InsideLoop);
+        var loopBinder = iteratorBinder.WithAdditionalFlags(BindingFlags.InsideLoop);
         var body = loopBinder
             .WithScope(new BlockScope(loopBinder.Scope, [iterationVariable]))
             .BindScopedStmt(syntax.Body, out _);
