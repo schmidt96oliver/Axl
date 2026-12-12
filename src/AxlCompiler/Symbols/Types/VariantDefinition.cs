@@ -1,15 +1,11 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class VariantDefinition(
-    VariantDeclSyntax declarationSyntax,
-    Scope enclosingScope,
-    TypeSymbol owner)
+public sealed class VariantDefinition(VariantDeclSyntax declarationSyntax, TypeSymbol owner)
     : Definition<VariantSymbol>(owner.Compilation, declarationSyntax.Name.Text.ToString(),
         owner)
 {
@@ -48,7 +44,7 @@ public sealed class VariantDefinition(
                 throw new CycleException();
             _isBindingPayloadType = true;
 
-            field = new Binder(enclosingScope, _sideEffects)
+            field = new Binder(Compilation, _sideEffects)
                 .BindType(DeclarationSyntax.PayloadTypeName, TypeUsage.Signature)
                 .Type;
             

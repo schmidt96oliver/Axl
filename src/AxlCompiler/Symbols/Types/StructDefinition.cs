@@ -1,13 +1,10 @@
 ﻿using AxlCompiler.Binding;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class StructDefinition(
-    StructOrClassDeclSyntax declarationSyntax,
-    Scope enclosingScope)
-    : SourceStructOrClassDefinition(declarationSyntax, enclosingScope)
+public sealed class StructDefinition(StructOrClassDeclSyntax declarationSyntax, Symbol owner)
+    : SourceStructOrClassDefinition(declarationSyntax, owner)
 {
     public override bool IsValueType => true;
     public override bool IsReferenceType => false;

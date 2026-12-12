@@ -1,7 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
 using AxlCompiler.Binding.BoundTree;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Text;
 
 namespace AxlCompiler.Symbols;
@@ -147,44 +146,36 @@ public static class SymbolFormatter
             FunSymbol fun => $"{fun.KindName} {fun.FullName}{ fun.FullParameterDisplayText }: {fun.FullReturnTypeDisplayText}",
         };
 
-        public string MinimalDisplayText(SemanticModel model, SourceLocation location) => symbol switch
+        public string MinimalDisplayText(Compilation atCompilation, SourceLocation atLocation) => symbol switch
         {
             MagicTypeSymbol => symbol.Name,
             
-            ParameterSymbol parameter => $"parameter {parameter.Name}: {parameter.ParameterTypeMinimalDisplayText(model, location)}",
-            VariableSymbol { Kind: VariableKind.Var } variable => $"var {variable.Name}: {variable.Type.MinimalDisplayName(model, location)}",
-            VariableSymbol variable => $"let {variable.Name}: {variable.Type.MinimalDisplayName(model, location)}",
-            PatternVariableSymbol variable => $"let {variable.Name}: {variable.Type.MinimalDisplayName(model, location)}",
-            IterationVariableSymbol iterVar => $"let {iterVar.Name}: {iterVar.Type.MinimalDisplayName(model, location)}",
-            ConstSymbol constSymbol => $"const {constSymbol.MinimalDisplayName(model, location)}: {constSymbol.Type.MinimalDisplayName(model, location)}",
-            FieldSymbol fieldSymbol => $"field {fieldSymbol.MinimalDisplayName(model, location)}: {fieldSymbol.Type.MinimalDisplayName(model, location)}",
+            ParameterSymbol parameter => $"parameter {parameter.Name}: {parameter.ParameterTypeMinimalDisplayText(atCompilation, atLocation)}",
+            VariableSymbol { Kind: VariableKind.Var } variable => $"var {variable.Name}: {variable.Type.MinimalDisplayName(atCompilation, atLocation)}",
+            VariableSymbol variable => $"let {variable.Name}: {variable.Type.MinimalDisplayName(atCompilation, atLocation)}",
+            PatternVariableSymbol variable => $"let {variable.Name}: {variable.Type.MinimalDisplayName(atCompilation, atLocation)}",
+            IterationVariableSymbol iterVar => $"let {iterVar.Name}: {iterVar.Type.MinimalDisplayName(atCompilation, atLocation)}",
+            ConstSymbol constSymbol => $"const {constSymbol.MinimalDisplayName(atCompilation, atLocation)}: {constSymbol.Type.MinimalDisplayName(atCompilation, atLocation)}",
+            FieldSymbol fieldSymbol => $"field {fieldSymbol.MinimalDisplayName(atCompilation, atLocation)}: {fieldSymbol.Type.MinimalDisplayName(atCompilation, atLocation)}",
 
             NamespaceSymbol or TypeSymbol or VariantSymbol 
-                => $"{symbol.KindName} {symbol.MinimalDisplayName(model, location)}",
+                => $"{symbol.KindName} {symbol.MinimalDisplayName(atCompilation, atLocation)}",
 
-            FunSymbol fun => $"{fun.KindName} {fun.MinimalDisplayName(model, location)}{
-                fun.MinimalParameterDisplayText(model, location)}: {fun.MinimalReturnTypeDisplayText(model, location)}",
+            FunSymbol fun => $"{fun.KindName} {fun.MinimalDisplayName(atCompilation, atLocation)}{
+                fun.MinimalParameterDisplayText(atCompilation, atLocation)}: {fun.MinimalReturnTypeDisplayText(atCompilation, atLocation)}",
         };
         
-        public string MinimalDisplayName(SemanticModel semanticModel, SourceLocation location)
+        public string MinimalDisplayName(Compilation atCompilation, SourceLocation atLocation)
         {
             if (symbol is ErrorTypeSymbol) return "???";
             if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
-
-            if (semanticModel.TryScopeAtUnmapped(location) is not { } unmappedScope)
-                return symbol.FullName;
-
-            return symbol.MinimalDisplayName(unmappedScope, location);
-        }
-        
-        private string MinimalDisplayName(Scope unmappedScope, SourceLocation location)
-        {
+            
             var symbolParts = symbol.SelfAndOwners()
                 .Where(s => s.CanBeReferencedByName)
                 .Reverse()
                 .ToImmutableArray();
 
-            var binder = new Binder(unmappedScope, new BinderSideEffects());
+            var binder = new Binder(atCompilation, new BinderSideEffects());
             for (var partCount = 1; partCount <= symbolParts.Length; partCount++)
             {
                 // Lookup each thing A.B.C
@@ -199,9 +190,9 @@ public static class SymbolFormatter
                     return string.Join('.', parts.Select(s => s switch
                     {
                         TypeSymbol { TypeParameters.Length: > 0 } type =>
-                            $"{type.Name}[{string.Join(", ", type.TypeArguments.Select(t => t.MinimalDisplayName(unmappedScope, location)))}]",
+                            $"{type.Name}[{string.Join(", ", type.TypeArguments.Select(t => t.MinimalDisplayName(atCompilation, atLocation)))}]",
                         FunSymbol { TypeParameters.Length: > 0 } fun =>
-                            $"{fun.Name}[{string.Join(", ", fun.TypeArguments.Select(p => p.MinimalDisplayName(unmappedScope, location)))}]",
+                            $"{fun.Name}[{string.Join(", ", fun.TypeArguments.Select(p => p.MinimalDisplayName(atCompilation, atLocation)))}]",
                         _ => s.Name
                     }));
                 }
@@ -212,7 +203,7 @@ public static class SymbolFormatter
             Symbol? Lookup(string name, Symbol? parent)
             {
                 var result = parent is null
-                    ? binder.LookupName(name, location, LookupOptions.Any)
+                    ? binder.LookupName(name, atLocation, LookupOptions.Any)
                     : binder.LookupMembers(parent, name, LookupOptions.Any);
                 if (result.SingleViable is not null)
                     return result.SingleViable;
@@ -230,13 +221,13 @@ public static class SymbolFormatter
 
         private string FullParameterDisplayText
             => $"({string.Join(", ", fun.Parameters.Select(p => $"{p.Name}: {p.ParameterTypeFullDisplayText}"))})";
-        private string MinimalParameterDisplayText(SemanticModel model, SourceLocation location)
-            => $"({string.Join(", ", fun.Parameters.Select(p => $"{p.Name}: {p.ParameterTypeMinimalDisplayText(model, location)}"))})";
+        private string MinimalParameterDisplayText(Compilation atCompilation, SourceLocation atLocation)
+            => $"({string.Join(", ", fun.Parameters.Select(p => $"{p.Name}: {p.ParameterTypeMinimalDisplayText(atCompilation, atLocation)}"))})";
 
         private string FullReturnTypeDisplayText
             => (fun.IsReturnMut ? "mut " : "") + fun.ReturnType.FullName;
-        private string MinimalReturnTypeDisplayText(SemanticModel model, SourceLocation location)
-            => (fun.IsReturnMut ? "mut " : "") + fun.ReturnType.MinimalDisplayName(model, location);
+        private string MinimalReturnTypeDisplayText(Compilation atCompilation, SourceLocation atLocation)
+            => (fun.IsReturnMut ? "mut " : "") + fun.ReturnType.MinimalDisplayName(atCompilation, atLocation);
     }
 
     extension(ImmutableArray<TypeSymbol> typeList)
@@ -252,8 +243,8 @@ public static class SymbolFormatter
         public string ParameterTypeFullDisplayText
             => parameter.IsMut ? $"mut {parameter.Type.FullName}" : parameter.Type.FullName;
         
-        public string ParameterTypeMinimalDisplayText(SemanticModel model, SourceLocation location)
-            => parameter.IsMut ? $"mut {parameter.Type.MinimalDisplayName(model, location)}" : parameter.Type.MinimalDisplayName(model, location);
+        public string ParameterTypeMinimalDisplayText(Compilation atCompilation, SourceLocation atLocation)
+            => parameter.IsMut ? $"mut {parameter.Type.MinimalDisplayName(atCompilation, atLocation)}" : parameter.Type.MinimalDisplayName(atCompilation, atLocation);
     }
     extension(BoundArgument argument)
     {

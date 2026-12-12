@@ -1,15 +1,11 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class FieldDefinition(
-    FieldDeclSyntax declarationSyntax,
-    Scope enclosingScope,
-    TypeSymbol owner)
+public sealed class FieldDefinition(FieldDeclSyntax declarationSyntax, TypeSymbol owner)
     : Definition<FieldSymbol>(owner.Compilation, declarationSyntax.Name.Text.ToString(),
         owner)
 {
@@ -34,7 +30,7 @@ public sealed class FieldDefinition(
                     throw new CycleException();
                 _isBindingType = true;
 
-                field = new Binder(enclosingScope.WithOwner(Identity), _sideEffects)
+                field = new Binder(Compilation, _sideEffects)
                     .BindType(DeclarationSyntax.TypeExpr, TypeUsage.Signature).Type;
 
                 _isBindingType = false;

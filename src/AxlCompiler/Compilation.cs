@@ -75,7 +75,7 @@ public class Compilation
         }
     }
 
-    public NamespaceSymbol RootNamespace
+    public SourceNamespaceSymbol RootNamespace
     {
         get
         {
@@ -89,13 +89,13 @@ public class Compilation
     ///     <see cref="SyntaxTree" /> is represented in exactly one of them.
     /// </summary>
     public IEnumerable<NamespaceSymbol> TopLevelSymbols
-        => Scripts.Concat(RootNamespace.MembersVisibleFrom(this).OfType<NamespaceSymbol>());
+        => Scripts.Concat(RootNamespace.DeclaredMembers.OfType<NamespaceSymbol>());
 
-    public GlobalScope GlobalScope
+    internal ScopeFactory ScopeFactory
     {
         get
         {
-            field ??= new GlobalScope(this);
+            field ??= new ScopeFactory(this);
             return field;
         }
     }
@@ -234,7 +234,7 @@ public class Compilation
     {
         var sideEffects = new BinderSideEffects();
         Complete(sideEffects);
-
+    
         Diagnostics = sideEffects.DiagnosticBag.Drain();
     }
 
@@ -246,6 +246,7 @@ public class Compilation
         RootNamespace.Complete(sideEffects);
         foreach (var script in Scripts)
             script.Complete(sideEffects);
+        ScopeFactory.Complete(sideEffects);
 
         sideEffects.DiagnosticBag.AddRange(BodyOwners
             .SelectMany(fun => LoweredBodyFor(fun).Diagnostics));
@@ -310,9 +311,22 @@ public class Compilation
         return SyntaxTreeFor(location.SourceText);
     }
 
-    public NamespaceSymbol FileSymbolFor(SyntaxTree tree)
+    public NamespaceSymbol NamespaceOfFile(SyntaxTree tree)
     {
         Guard.MustBe(SyntaxTrees.Contains(tree));
-        return TopLevelSymbols.Single(s => s.IsDeclaredIn(tree));
+
+        // Only walk down namespaces declared in this file, never asking a namespace
+        // for its members before it was asked by someone else.
+        var start = TopLevelSymbols.Single(s => s.IsDeclaredIn(tree));
+        if (start is not SourceNamespaceSymbol current)
+            return start;
+        
+        while (!current.Declaration.MemberRoots.Contains(tree.FileSyntax))
+        {
+            current = current.DeclaredMembers.OfType<SourceNamespaceSymbol>()
+                .First(ns => ns.Declaration.SyntaxTrees.Contains(tree));
+        }
+
+        return current;
     }
 }

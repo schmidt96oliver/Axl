@@ -6,9 +6,11 @@ using AxlCompiler.Text;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class IterationVariableSymbol(Symbol owner, TypeSymbol type, ForStmtSyntax syntax)
+public sealed class IterationVariableSymbol(Symbol owner, ForStmtSyntax syntax)
     : LocalSymbol(syntax.IterationVariableName.Text.ToString(), owner)
 {
+    private TypeSymbol? _type = null;
+    
     public ForStmtSyntax ForStmtSyntax { get; } = syntax;
 
     /// <inheritdoc />
@@ -20,14 +22,18 @@ public sealed class IterationVariableSymbol(Symbol owner, TypeSymbol type, ForSt
     /// <inheritdoc />
     public override PlaceKind PlaceKind => PlaceKind.ReadOnlyPlace;
 
-    /// <inheritdoc />
-    public override TypeSymbol Type { get; } = type;
+    public override TypeSymbol Type => _type ?? throw new InvalidOperationException("This local is not yet finalized.");
 
     /// <inheritdoc />
     // The iteration variable is visible inside it's loop block.
     public override SourceLocation? VisibleFrom => null;
 
     /// <inheritdoc />
-    // The iteration variable is created with a type directly.
-    internal override bool IsFinalized => true;
+    internal override bool IsFinalized => _type is { };
+
+    internal void Finalize(TypeSymbol type)
+    {
+        Guard.IsState(!IsFinalized);
+        _type = type;
+    }
 }

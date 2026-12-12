@@ -1,15 +1,12 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class ScriptFunDefinition(
-    FileSyntax scriptSyntax,
-    Scope enclosingScope)
-    : FunDefinition(enclosingScope.Compilation, "<script>", FunRole.None, owner: enclosingScope.Owner)
+public sealed class ScriptFunDefinition(FileSyntax scriptSyntax, Symbol owner)
+    : FunDefinition(owner.Compilation, "<script>", FunRole.None, owner)
 {
     public FileSyntax ScriptSyntax { get; } = scriptSyntax;
 
@@ -45,8 +42,7 @@ public sealed class ScriptFunDefinition(
                     throw new CycleException();
                 _isBindingBody = true;
 
-                field = new Binder(new FunSignatureScope(enclosingScope.WithOwner(Identity)), _sideEffects)
-                    .BindBlock(ScriptSyntax);
+                field = new Binder(Compilation, _sideEffects).BindBlock(ScriptSyntax);
 
                 _isBindingBody = false;
             }

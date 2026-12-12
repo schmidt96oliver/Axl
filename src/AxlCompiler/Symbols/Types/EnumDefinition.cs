@@ -1,14 +1,12 @@
 ﻿using System.Collections.Immutable;
-using System.Diagnostics;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class EnumDefinition(EnumDeclSyntax declarationSyntax, Scope enclosingScope)
-    : TypeDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), enclosingScope.Owner)
+public sealed class EnumDefinition(EnumDeclSyntax declarationSyntax, Symbol owner)
+    : TypeDefinition(owner.Compilation, declarationSyntax.Name.Text.ToString(), owner)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingMembers = false;
@@ -45,7 +43,7 @@ public sealed class EnumDefinition(EnumDeclSyntax declarationSyntax, Scope enclo
                     throw new CycleException();
                 _isBindingTypeParameters = true;
 
-                var binder = new Binder(enclosingScope.WithOwner(Identity), _sideEffects);
+                var binder = new Binder(Compilation, _sideEffects);
                 field = binder.BindTypeParameters(DeclarationSyntax.TypeParameterList);
 
                 _isBindingTypeParameters = false;
@@ -72,9 +70,10 @@ public sealed class EnumDefinition(EnumDeclSyntax declarationSyntax, Scope enclo
                     throw new CycleException();
                 _isBindingMembers = true;
 
-                var binder = new Binder(new MemberScope(enclosingScope, Identity), _sideEffects);
+                var binder = new Binder(Compilation, _sideEffects);
 
-                field = binder.BindAndCheckMemberDeclarations(DeclarationSyntax.Body.SyntaxNodes().OfType<MemberDeclSyntax>(),
+                field = binder.BindAndCheckMemberDeclarations(Identity,
+                    DeclarationSyntax.Body.SyntaxNodes().OfType<MemberDeclSyntax>(),
                     TypeParameters);
                 _isBindingMembers = false;
             }

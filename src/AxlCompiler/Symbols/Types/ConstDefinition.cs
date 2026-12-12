@@ -1,16 +1,12 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
 using AxlCompiler.Binding.BoundTree;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class ConstDefinition(
-    ConstDeclSyntax declarationSyntax,
-    Scope enclosingScope,
-    Symbol owner)
+public sealed class ConstDefinition(ConstDeclSyntax declarationSyntax, Symbol owner)
     : Definition<ConstSymbol>(owner.Compilation, declarationSyntax.Name.Text.ToString(),
         owner)
 {
@@ -36,7 +32,7 @@ public sealed class ConstDefinition(
                     throw new CycleException();
                 _isBindingType = true;
 
-                field = new Binder(enclosingScope.WithOwner(Identity), _sideEffects)
+                field = new Binder(Compilation, _sideEffects)
                     .BindType(DeclarationSyntax.TypeExpr, TypeUsage.Signature).Type;
 
                 _isBindingType = false;
@@ -56,7 +52,7 @@ public sealed class ConstDefinition(
                     throw new CycleException();
                 _isBindingValue = true;
 
-                field = new Binder(enclosingScope.WithOwner(Identity), _sideEffects)
+                field = new Binder(Compilation, _sideEffects)
                     .BindConstValue(DeclarationSyntax.ValueExpr);
 
                 _isBindingValue = false;

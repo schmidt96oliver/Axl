@@ -5,10 +5,8 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class SourceInitFunDefinition(
-    Scope enclosingScope,
-    InitDeclSyntax declarationSyntax)
-    : InitFunDefinition(enclosingScope.Owner, declarationSyntax)
+public sealed class SourceInitFunDefinition(InitDeclSyntax declarationSyntax, Symbol owner)
+    : InitFunDefinition(owner, declarationSyntax)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingParameters = false;
@@ -28,8 +26,7 @@ public sealed class SourceInitFunDefinition(
                     throw new CycleException();
                 _isBindingParameters = true;
 
-                var binder = MakeSignatureBinder();
-                field = binder.BindParameters(DeclarationSyntax.ParameterList!);
+                field = new Binder(Compilation, _sideEffects).BindParameters(DeclarationSyntax.ParameterList!);
 
                 _isBindingParameters = false;
             }
@@ -50,8 +47,7 @@ public sealed class SourceInitFunDefinition(
                     throw new CycleException();
                 _isBindingBody = true;
 
-                field = MakeSignatureBinder()
-                    .EnterFunBody()
+                field = new Binder(Compilation, _sideEffects)
                     .BindBlock(DeclarationSyntax.Body!);
 
                 _isBindingBody = false;
@@ -60,9 +56,6 @@ public sealed class SourceInitFunDefinition(
             return field;
         }
     }
-
-    private Binder MakeSignatureBinder()
-        => new(new FunSignatureScope(enclosingScope.WithOwner(Identity)), _sideEffects);
 
     /// <inheritdoc />
     public override void Complete(BinderSideEffects sideEffects)

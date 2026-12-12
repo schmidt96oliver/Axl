@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
@@ -10,12 +9,8 @@ namespace AxlCompiler.Symbols;
 /// Struct or class declared in source. All binding logic is shared,
 /// the kinds only differ in semantics.
 /// </summary>
-public closed class SourceStructOrClassDefinition(
-    StructOrClassDeclSyntax declarationSyntax,
-    Scope enclosingScope)
-    : TypeDefinition(enclosingScope.Owner.Compilation,
-        declarationSyntax.Name.Text.ToString(),
-        owner: enclosingScope.Owner)
+public closed class SourceStructOrClassDefinition(StructOrClassDeclSyntax declarationSyntax, Symbol owner)
+    : TypeDefinition(owner.Compilation, declarationSyntax.Name.Text.ToString(), owner)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingMembers = false;
@@ -46,7 +41,7 @@ public closed class SourceStructOrClassDefinition(
                     throw new CycleException();
                 _isBindingTypeParameters = true;
 
-                var binder = new Binder(enclosingScope.WithOwner(Identity), _sideEffects);
+                var binder = new Binder(Compilation, _sideEffects);
                 field = binder.BindTypeParameters(DeclarationSyntax.TypeParameterList);
 
                 _isBindingTypeParameters = false;
@@ -66,11 +61,12 @@ public closed class SourceStructOrClassDefinition(
                     throw new CycleException();
                 _isBindingMembers = true;
 
-                var binder = new Binder(new MemberScope(enclosingScope, Identity), _sideEffects);
-                field = DeclarationSyntax.Body is { } 
-                        ? binder.BindAndCheckMemberDeclarations(DeclarationSyntax.Body.SyntaxNodes().OfType<MemberDeclSyntax>(),
-                            TypeParameters) 
-                        : [];
+                var binder = new Binder(Compilation, _sideEffects);
+                field = DeclarationSyntax.Body is { }
+                    ? binder.BindAndCheckMemberDeclarations(Identity,
+                        DeclarationSyntax.Body.SyntaxNodes().OfType<MemberDeclSyntax>(),
+                        TypeParameters)
+                    : [];
                 _isBindingMembers = false;
 
                 CheckMembers(binder);

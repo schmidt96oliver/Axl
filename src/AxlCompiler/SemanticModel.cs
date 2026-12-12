@@ -18,7 +18,7 @@ public sealed class SemanticModel(Compilation compilation)
 
     public Symbol EnclosingSymbolAt(SourceLocation location)
     {
-        Symbol symbol = compilation.FileSymbolFor(compilation.SyntaxTreeFor(location));
+        Symbol symbol = compilation.NamespaceOfFile(compilation.SyntaxTreeFor(location));
 
         while (true)
         {
@@ -35,7 +35,7 @@ public sealed class SemanticModel(Compilation compilation)
         // Comparing against syntax, leading and trailing trivia does not match,
         // but for scripts, they should match.
         var matchingOwners = compilation.BodyOwners.Where(owner => owner.Symbol.DeclarationContains(location));
-        if (compilation.FileSymbolFor(compilation.SyntaxTreeFor(location)) is ScriptSymbol script)
+        if (compilation.NamespaceOfFile(compilation.SyntaxTreeFor(location)) is ScriptSymbol script)
             matchingOwners = matchingOwners.Concat([script.Fun]);
         
         // Bodies might be overlapping when a script contains funs or whenever
@@ -366,12 +366,6 @@ public sealed class SemanticModel(Compilation compilation)
     public ImmutableArray<Symbol> VisibleSymbolsAtUnmapped(SyntaxTree tree, int position)
     {
         return ProbeAt(tree, position)?.VisibleSymbolsAtProbe ?? [];
-    }
-
-
-    public Scope? TryScopeAtUnmapped(SourceLocation location)
-    {
-        return TryScopeAtUnmapped(compilation.SyntaxTreeFor(location.SourceText), location.Start);
     }
 
     public Scope? TryScopeAtUnmapped(SyntaxTree tree, int position)

@@ -23,7 +23,7 @@ public sealed class LazyUsingsScope(Scope enclosingScope, ImmutableArray<UsingDi
             throw new CycleException();
         _isBindingUsings = true;
 
-        var usedNamespaces = new Binder(EnclosingScope!, _sideEffects).BindUsingDirectives(usingSyntaxes);
+        var usedNamespaces = new Binder(Compilation, _sideEffects).BindUsingDirectives(usingSyntaxes);
         _isBindingUsings = false;
 
         _declaredSymbols = [.. usedNamespaces.SelectMany(ns => ns.MembersVisibleFrom(Compilation))];

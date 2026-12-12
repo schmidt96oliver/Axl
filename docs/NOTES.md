@@ -4,8 +4,14 @@
 
 # Now
 
-* ?? This allows a `ScopeFactory` which creates scopes in a centralized way
-  * Only problem is lazy usings scope, which needs a diagnostic bag (or is completed from outside)
+* `SemanticModel.ScopeAt`: Complete local scopes, go through `ScopeFactory`
+* ?? Try VisibleSymbolsAt through `ScopeAt` ??
+  * Might be a bigger refactor ... so yeah
+
+* Diagnostics to use minimal display names?
+
+* Review symbol formatter and minimal display name logic
+
 * This could generalize SemanticModel to use that
   * via `BoundBody`(Syntax -> BoundNode map + BoundBlock) on symbols
   * via lazy binding where that is not available

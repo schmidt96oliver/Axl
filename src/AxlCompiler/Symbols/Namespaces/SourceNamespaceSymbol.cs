@@ -10,18 +10,11 @@ namespace AxlCompiler.Symbols;
 // Because root is created as SourceNamespaceSymbol as well, we need
 // to pass compilation and owner separately and cannot derive it from
 // scope. Otherwise, asking the GlobalScope for it starts an infinite loop :/.
-public sealed class SourceNamespaceSymbol(
-    Compilation compilation,
-    NamespaceDeclaration declaration,
-    Symbol? owner,
-    Scope enclosingScope,
-    bool isRoot)
+public sealed class SourceNamespaceSymbol(Compilation compilation, NamespaceDeclaration declaration, Symbol? owner, bool isRoot)
     : NamespaceSymbol(compilation, isRoot ? "<root>" : declaration.Name, owner, isRoot)
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingMembers = false;
-
-    private ImmutableArray<LazyUsingsScope> _scopes;
 
     public NamespaceDeclaration Declaration { get; } = declaration;
 
@@ -50,36 +43,19 @@ public sealed class SourceNamespaceSymbol(
             _isBindingMembers = true;
 
             // Global scope already sees root namespace.
-            var binder = new Binder(Owner is null
-                    ? enclosingScope.WithOwner(this)
-                    : new MemberScope(enclosingScope, this),
-                _sideEffects);
-
-            // Binding namespace files produces the usings scopes of
-            // that file, which is lazy and must be completed by this
-            // symbol.
-            var scopes = ImmutableArray.CreateBuilder<LazyUsingsScope>();
+            var binder = new Binder(Compilation, _sideEffects);
 
             field =
             [
-                .. Declaration.MemberRoots.SelectMany(memberRoot => BindNamespaceFile(memberRoot)),
-                .. Declaration.Children.Select(binder.BindNamespaceDeclaration)
+                .. Declaration.MemberRoots.SelectMany(memberRoot => binder.BindNamespaceFile(this, memberRoot)),
+                .. Declaration.Children.Select(decl => binder.BindNamespaceDeclaration(this, decl)),
             ];
-
-            _scopes = scopes.DrainToImmutable();
 
             _isBindingMembers = false;
 
             binder.CheckDuplicateDeclarations(field);
 
             return field;
-
-            ImmutableArray<Symbol> BindNamespaceFile(FileSyntax memberRoot)
-            {
-                var result = binder.BindNamespaceFile(memberRoot, out var scope);
-                scopes.Add(scope);
-                return result;
-            }
         }
     }
 
@@ -87,10 +63,6 @@ public sealed class SourceNamespaceSymbol(
     {
         foreach (var member in DeclaredMembers)
             member.Complete(sideEffects);
-
-        Debug.Assert(!_scopes.IsDefault);
-        foreach (var scope in _scopes)
-            scope.Complete(sideEffects);
 
         sideEffects.MergeWith(_sideEffects);
     }

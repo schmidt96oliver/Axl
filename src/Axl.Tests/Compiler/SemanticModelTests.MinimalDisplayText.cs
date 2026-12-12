@@ -33,9 +33,9 @@ public partial class SemanticModelTests
                 .Select(token => $"'{token.Text}' " + model.SymbolFor(token) switch
                 {
                     SymbolReference.Resolved resolved
-                        => resolved.Symbol.MinimalDisplayText(model, resolved.ReferenceLocation),
+                        => resolved.Symbol.MinimalDisplayText(compilation, resolved.ReferenceLocation),
                     SymbolReference.Unresolved unresolved => $"Unresolved:\n   {
-                        string.Join("\n   ", unresolved.Candidates.Select(s => s.MinimalDisplayText(model, unresolved.ReferenceLocation)))}"
+                        string.Join("\n   ", unresolved.Candidates.Select(s => s.MinimalDisplayText(compilation, unresolved.ReferenceLocation)))}"
                 });
 
             return string.Join("\n", texts);

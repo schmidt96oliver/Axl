@@ -6,30 +6,30 @@ using AxlCompiler.Text;
 
 namespace AxlCompiler.Binding.Scopes;
 
-public sealed class BlockScope : Scope
+public sealed class LocalScope : Scope
 {
-    private readonly ImmutableArray<LocalSymbol> _locals;
+    public ImmutableArray<LocalSymbol> Locals { get; }
 
     /// <param name="locals">All declared locals in source order.</param>
-    public BlockScope(Scope enclosingScope, ImmutableArray<LocalSymbol> locals)
-        : base(enclosingScope)
+    public LocalScope(Scope enclosingScope, ImmutableArray<LocalSymbol> locals, BindingFlags? flags = null)
+        : base(enclosingScope, flags: flags)
     {
         Debug.Assert(locals.OrderBy(l => l.VisibleFrom is { } visibleFrom ? visibleFrom.Start : 0).SequenceEqual(locals),
             "Locals must be given in source order.");
-        _locals = locals;
+        Locals = locals;
     }
 
     internal LocalSymbol? DeclaredLocal(SyntaxNode declarationSyntax)
-        => _locals.FirstOrDefault(l => l.DeclaringSyntax.Contains(declarationSyntax));
+        => Locals.FirstOrDefault(l => l.DeclaringSyntax.Contains(declarationSyntax));
     
     /// <inheritdoc />
     protected override IEnumerable<Symbol> DeclaredSymbolsAt(SourceLocation at)
     {
         var seenNames = new HashSet<string>();
 
-        for (var i = _locals.Length - 1; i >= 0; i--)
+        for (var i = Locals.Length - 1; i >= 0; i--)
         {
-            var local = _locals[i];
+            var local = Locals[i];
             if (local.Name.Length == 0) continue;
             if (local.VisibleFrom is { } visibleFrom && at.Start < visibleFrom.Start)
                 continue;
@@ -47,9 +47,9 @@ public sealed class BlockScope : Scope
         
         // Locals can be shadowed, so we need to find the last one that matches.
         
-        for (var i = _locals.Length - 1; i >= 0; i--)
+        for (var i = Locals.Length - 1; i >= 0; i--)
         {
-            var local = _locals[i];
+            var local = Locals[i];
             if (local.Name != name) continue;
             if (local.VisibleFrom is { } visibleFrom && at.Start < visibleFrom.Start)
                 continue;

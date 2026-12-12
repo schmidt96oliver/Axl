@@ -32,7 +32,7 @@ public class HoverHandler : HoverHandlerBase
 
         var symbol = axlLocation.Compilation.SemanticModel.SymbolFor(word);
 
-        if (HoverTextFor(axlLocation.Compilation.SemanticModel, symbol) is { } markup)
+        if (HoverTextFor(axlLocation.Compilation, symbol) is { } markup)
         {
             var lspLocation = ProjectStore.TryMapToLsp(word.Location);
             if (lspLocation is null || lspLocation.Uri != uri)
@@ -48,20 +48,20 @@ public class HoverHandler : HoverHandlerBase
         return Task.FromResult<Hover?>(null);
     }
 
-    private static MarkupContent? HoverTextFor(SemanticModel model, SymbolReference reference) => reference switch
+    private static MarkupContent? HoverTextFor(Compilation compilation, SymbolReference reference) => reference switch
     {
         SymbolReference.Resolved resolved => new MarkupContent{ Kind = MarkupKind.Markdown, Value =
-            $"```axl\n{resolved.Symbol.MinimalDisplayText(model, resolved.ReferenceLocation)}\n```"
+            $"```axl\n{resolved.Symbol.MinimalDisplayText(compilation, resolved.ReferenceLocation)}\n```"
         },
-        SymbolReference.Unresolved unresolved => HoverTextFor(model, unresolved),
+        SymbolReference.Unresolved unresolved => HoverTextFor(compilation, unresolved),
     };
 
-    private static MarkupContent? HoverTextFor(SemanticModel model, SymbolReference.Unresolved unresolved)
+    private static MarkupContent? HoverTextFor(Compilation compilation, SymbolReference.Unresolved unresolved)
     {
         if (unresolved.Candidates.Length == 0)
             return null;
 
-        var candidatesText = string.Join('\n', unresolved.Candidates.Select(s => s.MinimalDisplayText(model, unresolved.ReferenceLocation)));
+        var candidatesText = string.Join('\n', unresolved.Candidates.Select(s => s.MinimalDisplayText(compilation, unresolved.ReferenceLocation)));
         return new MarkupContent { Kind = MarkupKind.Markdown, Value = $"Could mean any of:\n```axl\n{candidatesText}\n```" };
     }
 

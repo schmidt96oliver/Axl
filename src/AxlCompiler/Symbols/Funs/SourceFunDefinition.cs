@@ -1,17 +1,12 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public sealed class SourceFunDefinition(
-    FunDeclSyntax declarationSyntax,
-    Scope enclosingScope,
-    FunRole role)
-    : FunDefinition(enclosingScope.Compilation, declarationSyntax.Name.Text.ToString(), role,
-        owner: enclosingScope.Owner)
+public sealed class SourceFunDefinition(FunDeclSyntax declarationSyntax, Symbol owner, FunRole role)
+    : FunDefinition(owner.Compilation, declarationSyntax.Name.Text.ToString(), role, owner)
 {
     public FunDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
@@ -47,7 +42,7 @@ public sealed class SourceFunDefinition(
                     throw new CycleException();
                 _isBindingTypeParameters = true;
 
-                var binder = new Binder(enclosingScope.WithOwner(Identity), _sideEffects);
+                var binder = new Binder(Compilation, _sideEffects);
                 field = binder.BindTypeParameters(DeclarationSyntax.TypeParameterList);
 
                 _isBindingTypeParameters = false;
@@ -69,7 +64,7 @@ public sealed class SourceFunDefinition(
                     throw new CycleException();
                 _isBindingParameters = true;
 
-                var binder = MakeSignatureBinder();
+                var binder = new Binder(Compilation, _sideEffects);
                 field = binder.BindParameters(DeclarationSyntax.ParameterList);
 
                 _isBindingParameters = false;
@@ -89,7 +84,7 @@ public sealed class SourceFunDefinition(
         {
             if (!_isSelfParameterBound)
             {
-                field = MakeSignatureBinder().BindFunSelfParameter(DeclarationSyntax, this);
+                field = new Binder(Compilation, _sideEffects).BindFunSelfParameter(DeclarationSyntax, this);
                 _isSelfParameterBound = true;
             }
 
@@ -110,7 +105,7 @@ public sealed class SourceFunDefinition(
                     throw new CycleException();
                 _isBindingReturnType = true;
 
-                (_returnType, _isReturnMut) = MakeSignatureBinder()
+                (_returnType, _isReturnMut) = new Binder(Compilation, _sideEffects)
                     .BindFunReturnType(DeclarationSyntax.ReturnTypeAnnotation);
 
                 _isBindingReturnType = false;
@@ -132,7 +127,7 @@ public sealed class SourceFunDefinition(
                 _isBindingReturnType = true;
 
                 (_returnType, _isReturnMut) =
-                    MakeSignatureBinder().BindFunReturnType(DeclarationSyntax.ReturnTypeAnnotation);
+                    new Binder(Compilation, _sideEffects).BindFunReturnType(DeclarationSyntax.ReturnTypeAnnotation);
 
                 _isBindingReturnType = false;
             }
@@ -151,7 +146,7 @@ public sealed class SourceFunDefinition(
                     throw new CycleException();
                 _isBindingBody = true;
 
-                field = MakeSignatureBinder().BindSourceFunBody(DeclarationSyntax.Body);
+                field = new Binder(Compilation, _sideEffects).BindSourceFunBody(DeclarationSyntax.Body);
 
                 _isBindingBody = false;
             }
@@ -170,7 +165,4 @@ public sealed class SourceFunDefinition(
 
         sideEffects.MergeWith(_sideEffects);
     }
-
-    private Binder MakeSignatureBinder()
-        => new(new FunSignatureScope(enclosingScope.WithOwner(Identity)), _sideEffects);
 }
