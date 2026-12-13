@@ -10,6 +10,10 @@ public sealed class LocalScope : Scope
 {
     public ImmutableArray<LocalSymbol> Locals { get; }
 
+    /// <inheritdoc />
+    internal override bool IsCompletionRequired
+        => Locals.Any(l => !l.IsFinalized) || EnclosingScope?.IsCompletionRequired == true;
+
     /// <param name="locals">All declared locals in source order.</param>
     public LocalScope(Scope enclosingScope, ImmutableArray<LocalSymbol> locals, BindingFlags? flags = null)
         : base(enclosingScope, flags: flags)

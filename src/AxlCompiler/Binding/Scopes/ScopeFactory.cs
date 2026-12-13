@@ -198,11 +198,10 @@ internal sealed class ScopeFactory(Compilation compilation)
 
         ConstDeclSyntax => child switch
         {
-            TypeAnnotationClauseSyntax => Region.MemberHeader,
             ExprSyntax => Region.ConstValue,
-            _ => null,
+            _ => Region.MemberHeader,
         },
-        FieldDeclSyntax => child is TypeAnnotationClauseSyntax ? Region.MemberHeader : null,
+        FieldDeclSyntax => Region.MemberHeader,
 
         BlockExprSyntax => child is StmtSyntax ? Region.Block : null,
         WhileStmtSyntax => child switch

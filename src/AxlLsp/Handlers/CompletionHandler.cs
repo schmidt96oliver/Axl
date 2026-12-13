@@ -401,31 +401,21 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         var contextNode = context.TargetToken?.Ancestors().FirstOrDefault(n => n is
             ArgListSyntax or ParamListSyntax or ReturnTypeAnnotationSyntax or
             FunBodySyntax { IsExpressionBodied: true } or ReturnExprSyntax or
-            StructOrClassDeclSyntax);
+            StructOrClassDeclSyntax or EnumDeclSyntax);
 
         return contextNode is StructOrClassDeclSyntax { StructOrClassKw.Kind: TokenKind.StructKw }
             or not StructOrClassDeclSyntax and not null;
     }
 
-    private static bool IsStaticValid(SyntaxContext context)
-    {
-        return context.TargetToken?.Ancestors().OfType<StructOrClassDeclSyntax>().Any() == true;
-    }
+    private static bool IsStaticValid(SyntaxContext context) 
+        => context.ScopeAtCaret.OwnerAsType is { };
 
-    private static bool IsSelfValid(SyntaxContext context)
-    {
-        var scope = context.Compilation.SemanticModel.TryScopeAtUnmapped(context.SyntaxTree, context.Caret);
-        return scope?.InstanceType is not null;
-    }
+    private static bool IsSelfValid(SyntaxContext context) 
+        => context.ScopeAtTarget.InstanceType is { };
 
-    private static bool IsBreakOrContinueValid(SyntaxContext context)
-    {
-        var scope = context.Compilation.SemanticModel.TryScopeAtUnmapped(context.SyntaxTree, context.Caret);
-        return scope?.IsInsideLoop == true;
-    }
+    private static bool IsBreakOrContinueValid(SyntaxContext context) 
+        => context.ScopeAtTarget.IsInsideLoop;
 
     private static bool IsReturnValid(SyntaxContext context)
-    {
-        return context.TargetToken?.Ancestors().OfType<ConstDeclSyntax>().Any() is not true;
-    }
+        => context.ScopeAtTarget.Owner is FunSymbol or ScriptSymbol;
 }

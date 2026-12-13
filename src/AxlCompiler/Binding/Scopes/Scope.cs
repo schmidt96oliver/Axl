@@ -17,17 +17,26 @@ public closed class Scope
         (EnclosingScope, Owner, Flags) = (enclosingScope, owner, flags);
     }
 
+    
     public Compilation Compilation => Owner.Compilation;
 
     public Scope? EnclosingScope { get; }
 
-    /// <summary>
-    ///     The innermost <see cref="Symbol" /> the binder is currently
-    ///     inside.
-    /// </summary>
     public virtual Symbol Owner { get; }
 
     public BindingFlags Flags { get; }
+
+    /// <summary>
+    /// If full usage of the symbols this scope exposes requires completing
+    /// the surrounding context before.
+    /// <para>
+    /// Used for local scopes, where <see cref="LocalSymbol"/>s
+    /// are created by the scope, but still require a binder to run for types
+    /// to be determined.
+    /// </para>
+    /// </summary>
+    internal virtual bool IsCompletionRequired
+        => EnclosingScope?.IsCompletionRequired == true;
 
 
     public FunSymbol? OwnerAsFun => Owner as FunSymbol;

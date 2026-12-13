@@ -12,7 +12,6 @@ public sealed class BinderSideEffects
     public DiagnosticBag DiagnosticBag { get; } = new();
 
     public ImmutableArray<Symbol>? VisibleSymbolsAtProbe { get; private set; }
-    public Scope? ScopeAtProbe { get; private set; }
 
     public Dictionary<SyntaxNode, List<BoundNode>> BoundNodes { get; } = [];
 
@@ -36,7 +35,6 @@ public sealed class BinderSideEffects
     {
         DiagnosticBag.AddRange(sideEffects.DiagnosticBag.Diagnostics);
         VisibleSymbolsAtProbe ??= sideEffects.VisibleSymbolsAtProbe;
-        ScopeAtProbe ??= sideEffects.ScopeAtProbe;
 
         foreach (var kvp in sideEffects.BoundNodes)
         {
@@ -47,14 +45,13 @@ public sealed class BinderSideEffects
         }
     }
 
-    public void ResolveProbe(ImmutableArray<Symbol> symbols, Scope scope)
+    public void ResolveProbe(ImmutableArray<Symbol> symbols)
     {
         // Ignore if the probe has already been answered. This will not
         // commonly happen anyway. Only if the user wrote the probe itself :D.
-        if (VisibleSymbolsAtProbe is not null || ScopeAtProbe is not null)
+        if (VisibleSymbolsAtProbe is not null)
             return;
         VisibleSymbolsAtProbe = symbols;
-        ScopeAtProbe = scope;
     }
 
     /// <summary>

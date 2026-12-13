@@ -13,7 +13,25 @@ namespace AxlCompiler;
 public sealed class SemanticModel(Compilation compilation)
 {
     private readonly Dictionary<(SyntaxTree, int), BinderSideEffects?> _probes = [];
-    private BinderSideEffects? _compilationSideEffects;
+
+    /// <summary>
+    /// On access, this completes the entire <see cref="Compilation"/>. For
+    /// now, this is sufficient, but it might be better to complete
+    /// more fine-grained in the future for performance.
+    /// </summary>
+    private BinderSideEffects CompilationSideEffects
+    {
+        get
+        {
+            if (field is null)
+            {
+                field = new BinderSideEffects();
+                compilation.Complete(field);
+            }
+
+            return field;
+        }
+    }
 
 
     public Symbol EnclosingSymbolAt(SourceLocation location)
@@ -54,13 +72,7 @@ public sealed class SemanticModel(Compilation compilation)
 
     internal BoundNode? TryBoundNodeFor(ExprSyntax syntax)
     {
-        if (_compilationSideEffects is null)
-        {
-            _compilationSideEffects = new BinderSideEffects();
-            compilation.Complete(_compilationSideEffects);
-        }
-
-        if (_compilationSideEffects.BoundNodes.TryGetValue(syntax, out var boundNodes))
+        if (CompilationSideEffects.BoundNodes.TryGetValue(syntax, out var boundNodes))
             return boundNodes[^1];
 
         return null;
@@ -368,11 +380,20 @@ public sealed class SemanticModel(Compilation compilation)
         return ProbeAt(tree, position)?.VisibleSymbolsAtProbe ?? [];
     }
 
-    public Scope? TryScopeAtUnmapped(SyntaxTree tree, int position)
+    public Scope ScopeAt(SourceLocation location)
     {
-        return ProbeAt(tree, position)?.ScopeAtProbe;
-    }
+        var token = compilation.SyntaxTreeFor(location.SourceText).TokenAt(location.Start);
+        var scope = compilation.ScopeFactory.ScopeFor(token);
 
+        if (scope.IsCompletionRequired)
+        {
+            _ = CompilationSideEffects;
+            Debug.Assert(!scope.IsCompletionRequired);
+        }
+
+        return scope;
+    }
+    
     private BinderSideEffects? ProbeAt(SyntaxTree tree, int position)
     {
         const string probeText = "__AXL_HOH_HOH_CARET__";

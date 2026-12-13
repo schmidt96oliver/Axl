@@ -1,4 +1,5 @@
 ﻿using AxlCompiler;
+using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 using AxlCompiler.Text;
@@ -34,7 +35,26 @@ public sealed class SyntaxContext
     /// </summary>
     public bool IsInMagicIdentifier
         => LeftToken is { Kind: TokenKind.MagicIdentifier } or { Kind: TokenKind.UnknownCharacters, Text: "@" };
+
+    public Scope ScopeAtCaret
+    {
+        get
+        {
+            field ??= SemanticModel.ScopeAt(SourceLocation.EmptyAt(SyntaxTree.SourceText, Caret));
+            return field;
+        }
+    }
     
+    public Scope ScopeAtTarget
+    {
+        get
+        {
+            field ??= TargetToken is { } target
+                ? SemanticModel.ScopeAt(target.Location)
+                : SemanticModel.ScopeAt(SourceLocation.EmptyAt(SyntaxTree.SourceText, Caret));
+            return field;
+        }
+    }
     
     public Token? LeftToken
     {

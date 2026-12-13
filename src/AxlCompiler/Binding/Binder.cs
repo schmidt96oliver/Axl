@@ -1698,7 +1698,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             }
         }
 
-        sideEffects.ResolveProbe(symbols.DrainToImmutable(), Scope(probeSyntax));
+        sideEffects.ResolveProbe(symbols.DrainToImmutable());
     }
 
     /// <summary>

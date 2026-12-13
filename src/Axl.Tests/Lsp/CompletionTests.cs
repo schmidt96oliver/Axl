@@ -293,6 +293,7 @@ public sealed class CompletionTests
     [InlineData("namespace Test; |", false)]
     [InlineData("struct Test { | }", true)]
     [InlineData("class Test { | }", false)]
+    [InlineData("enum Test { | }", true)]
     [InlineData("fun A(|", true)]
     [InlineData("fun A(m|", true)]
     [InlineData("fun A(m|u", true)]
@@ -338,8 +339,16 @@ public sealed class CompletionTests
     [InlineData("|", false)]
     [InlineData("| fun A(){}", false)]
     [InlineData("namespace A; |", false)]
+    [InlineData("namespace Test; fun A() { } |", false)]
     [InlineData("struct A { | }", true)]
+    [InlineData("struct Test { fun A() { } | }", true)]
     [InlineData("struct A { | fun A(){} }", true)]
+    [InlineData("class A { | }", true)]
+    [InlineData("class A { | fun A(){} }", true)]
+    [InlineData("class A { fun A(){} | }", true)]
+    [InlineData("enum A { | }", true)]
+    [InlineData("enum A { | fun A(){} }", true)]
+    [InlineData("enum A { fun A(){} | }", true)]
     public void Static(string input, bool available)
     {
         if (available) ItemsWithBase(input).ShouldContain("static");
@@ -386,6 +395,8 @@ public sealed class CompletionTests
 
     [Theory]
     [InlineData("|", true)]
+    [InlineData("let a = 1; |", true)]
+    [InlineData("let a = b; | let c = 1;", true)]
     [InlineData("fun A() { | }", true)]
     [InlineData("const A: I32 = |", false)]
     [InlineData("const A: I32 = { | }", false)]

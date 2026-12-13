@@ -4,7 +4,6 @@
 
 # Now
 
-* `SemanticModel.ScopeAt`: Complete local scopes, go through `ScopeFactory`
 * ?? Try VisibleSymbolsAt through `ScopeAt` ??
   * Might be a bigger refactor ... so yeah
 
