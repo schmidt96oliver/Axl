@@ -1,7 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir;
@@ -123,11 +122,7 @@ public class Compilation
             {
                 return symbol switch
                 {
-                    FunSymbol { IsIdentity: true } funSymbol => funSymbol.Definition.Body switch
-                    {
-                        BoundBlock => [funSymbol],
-                        Magic => []
-                    },
+                    FunSymbol { IsIdentity: true } funSymbol => funSymbol.Definition.HasBody ? [funSymbol] : [],
                     FunSymbol => throw new UnreachableException("Specialized funs should not be on compilation."),
                     ScriptSymbol script => [.. Inner(script.Fun), .. script.DeclaredMembers.SelectMany(Inner)],
                     ConstSymbol @const => [@const],

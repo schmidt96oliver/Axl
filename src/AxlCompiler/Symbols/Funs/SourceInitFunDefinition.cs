@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.Scopes;
+using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
@@ -37,18 +37,18 @@ public sealed class SourceInitFunDefinition(InitDeclSyntax declarationSyntax, Sy
 
     
     /// <inheritdoc />
-    public override FunBody Body
+    public override BoundBody Body
     {
         get
         {
-            if (field.Value is null)
+            if (field is null)
             {
                 if (_isBindingBody)
                     throw new CycleException();
                 _isBindingBody = true;
 
                 field = new Binder(Compilation, _sideEffects)
-                    .BindBlock(DeclarationSyntax.Body!);
+                    .BindBlockBody(DeclarationSyntax.Body!);
 
                 _isBindingBody = false;
             }

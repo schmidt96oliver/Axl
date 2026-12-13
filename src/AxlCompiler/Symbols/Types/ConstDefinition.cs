@@ -12,7 +12,7 @@ public sealed class ConstDefinition(ConstDeclSyntax declarationSyntax, Symbol ow
 {
     private readonly BinderSideEffects _sideEffects = new();
     private bool _isBindingType = false;
-    private bool _isBindingValue = false;
+    private bool _isBindingBody = false;
 
     public ConstDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
@@ -42,20 +42,20 @@ public sealed class ConstDefinition(ConstDeclSyntax declarationSyntax, Symbol ow
         }
     }
 
-    public BoundValue BoundValue
+    public BoundBody Body
     {
         get
         {
             if (field is null)
             {
-                if (_isBindingValue)
+                if (_isBindingBody)
                     throw new CycleException();
-                _isBindingValue = true;
+                _isBindingBody = true;
 
                 field = new Binder(Compilation, _sideEffects)
-                    .BindConstValue(DeclarationSyntax.ValueExpr);
+                    .BindConstBody(DeclarationSyntax.ValueExpr);
 
-                _isBindingValue = false;
+                _isBindingBody = false;
             }
 
             return field;
@@ -66,7 +66,7 @@ public sealed class ConstDefinition(ConstDeclSyntax declarationSyntax, Symbol ow
     public override void Complete(BinderSideEffects sideEffects)
     {
         _ = Type;
-        _ = BoundValue;
+        _ = Body;
         sideEffects.MergeWith(_sideEffects);
     }
 

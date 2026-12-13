@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
+using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
@@ -136,11 +137,11 @@ public sealed class SourceFunDefinition(FunDeclSyntax declarationSyntax, Symbol 
         }
     }
 
-    public override FunBody Body
+    public override BoundBody Body
     {
         get
         {
-            if (field.Value is null)
+            if (field is null)
             {
                 if (_isBindingBody)
                     throw new CycleException();

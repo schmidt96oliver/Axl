@@ -1,12 +1,8 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
-using AxlCompiler.Binding.BoundTree;
-using AxlCompiler.Mir;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Symbols;
-
-public union FunBody(Magic, BoundBlock);
 
 public sealed class FunSymbol : GenericSymbol
 {

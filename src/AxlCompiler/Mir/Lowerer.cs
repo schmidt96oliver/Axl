@@ -61,10 +61,10 @@ public class Lowerer
 
     private Void LowerFunBody(FunDefinition fun)
     {
-        if (fun.Body is not BoundBlock body)
-            throw new ArgumentException("Cannot lower funs without blocks.", nameof(fun));
+        if (fun.Body is not { } body)
+            throw new ArgumentException("Cannot lower funs without body.", nameof(fun));
 
-        LowerStmt(body);
+        LowerStmt(body.Value);
 
         if (_currentBlock is not null && _currentBlock.Terminator is null)
         {
@@ -97,7 +97,7 @@ public class Lowerer
     
     private Void LowerConstBody(ConstDefinition @const)
     {
-        LowerInto(@const.BoundValue, new Place.Local(_mirFun.Return));
+        LowerInto(@const.Body.Value, new Place.Local(_mirFun.Return));
         Terminate(new Terminator.Return());
 
         return new Void();
@@ -684,10 +684,10 @@ public class Lowerer
     /// </summary>
     private Magic? TryGetInlinableMagic(FunSymbol fun)
     {
-        if (fun.Definition.Body is Magic directMagic)
+        if (fun.Definition is MagicFunDefinition { Magic: var directMagic })
             return IsInlinable(directMagic) ? directMagic : null;
-        
-        if (fun.Definition.Body is not BoundBlock { Stmts: [BoundReturn { Value: BoundCall { Fun.Definition.Body: Magic magic } call }] })
+
+        if (fun.Definition.Body?.Value is not BoundBlock { Stmts: [BoundReturn { Value: BoundCall { Fun.Definition: MagicFunDefinition { Magic: var magic } } call }] })
             return null;
 
         if (!IsInlinable(magic))
@@ -734,7 +734,7 @@ public class Lowerer
     {
         if (TryGetInlinableMagic(fun) is { } inlinableMagic)
             LowerMagic(inlinableMagic, target, arguments, syntax);
-        else if (fun.Definition.Body is Magic magic)
+        else if (fun.Definition is MagicFunDefinition { Magic: var magic })
             LowerMagic(magic, target, arguments, syntax);
         else
             Emit(new Instruction.Call(fun, target, arguments, syntax));

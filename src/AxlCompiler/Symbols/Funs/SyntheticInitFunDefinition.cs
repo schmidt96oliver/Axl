@@ -66,18 +66,18 @@ public sealed class SyntheticInitFunDefinition(
 
 
     /// <inheritdoc />
-    public override FunBody Body
+    public override BoundBody Body
     {
         get
         {
-            if (field.Value is null)
+            if (field is null)
             {
                 var self = new BoundLocal(SelfParameter);
                 var assigns = Fields.Zip(Parameters).Select(fieldAndParam => new BoundAssign(
                     target: new BoundField(self, fieldAndParam.First),
                     value: new BoundLocal(fieldAndParam.Second),
                     type: Compilation.BaseLibrary.Unit));
-                field = new BoundBlock([.. assigns], Compilation.BaseLibrary.Unit);
+                field = BoundBody.Synthesized(new BoundBlock([.. assigns], Compilation.BaseLibrary.Unit));
             }
 
             return field;

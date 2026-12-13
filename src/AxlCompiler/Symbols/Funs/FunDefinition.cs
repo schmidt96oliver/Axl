@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using AxlCompiler.Binding.BoundTree;
 
 namespace AxlCompiler.Symbols;
 
@@ -28,7 +29,15 @@ public closed class FunDefinition(Compilation compilation, string name, FunRole 
 
     public abstract bool IsReturnMut { get; }
 
-    public abstract FunBody Body { get; }
+    /// <summary>
+    /// Whether this fun has a <see cref="Body"/>. Unlike <see cref="Body"/>, this does not bind anything.
+    /// </summary>
+    public virtual bool HasBody => true;
+
+    /// <summary>
+    /// The bound body or <c>null</c> for funs without one (e.g. magic funs), see <see cref="HasBody"/>.
+    /// </summary>
+    public abstract BoundBody? Body { get; }
 
     protected override FunSymbol Create(Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)
         => new(this, owner, typeArguments);

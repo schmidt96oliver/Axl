@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Symbols;
@@ -18,7 +19,7 @@ public sealed class SyntheticFunDefinition(Compilation compilation, string name,
     private ImmutableArray<ParameterSymbol> _parameters;
     private ParameterSymbol? _selfParameter;
     private TypeSymbol? _returnType;
-    private FunBody? _body;
+    private BoundBody? _body;
 
     /// <inheritdoc />
     public override int Arity => Parameters.Length;
@@ -54,7 +55,7 @@ public sealed class SyntheticFunDefinition(Compilation compilation, string name,
     public override bool IsReturnMut => false;
 
     /// <inheritdoc />
-    public override FunBody Body =>
+    public override BoundBody Body =>
         _body ?? throw new InvalidOperationException($"{nameof(Body)} not bound yet.");
 
     public void SetSignature(ParameterSymbol? selfParameter,
@@ -70,7 +71,7 @@ public sealed class SyntheticFunDefinition(Compilation compilation, string name,
         _returnType = returnType;
     }
 
-    public void SetBody(FunBody body)
+    public void SetBody(BoundBody body)
     {
         Guard.MustBe(_body is null, "Body already bound.");
         _body = body;

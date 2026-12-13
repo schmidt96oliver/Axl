@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Mir;
 using AxlCompiler.Syntax;
 
@@ -36,7 +37,12 @@ public class MagicFunDefinition(Compilation compilation, string name, Magic magi
     public override bool IsReturnMut => _isMutReturn ?? throw new InvalidOperationException("Signature not set.");
 
     /// <inheritdoc />
-    public override FunBody Body { get; } = magic;
+    public override bool HasBody => false;
+
+    /// <inheritdoc />
+    public override BoundBody? Body => null;
+
+    public Magic Magic { get; } = magic;
 
     /// <inheritdoc />
     public override ImmutableArray<TypeParameterSymbol> TypeParameters

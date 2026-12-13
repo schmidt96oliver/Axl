@@ -719,7 +719,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return new ConstDefinition(constDecl, owner).Identity;
     }
 
-    public BoundValue BindConstValue(ExprSyntax syntax)
+    public BoundBody BindConstBody(ExprSyntax syntax)
+        => BindBody(binder => binder.BindConstValueCore(syntax));
+
+    private BoundValue BindConstValueCore(ExprSyntax syntax)
     {
         if (Scope(syntax).Owner is not ConstSymbol constOwner)
             throw new InvalidOperationException("Const value fun can only be bound on consts.");
@@ -805,7 +808,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     #region Fun Signature/Body
 
-    public BoundBlock BindSourceFunBody(FunBodySyntax syntax)
+    public BoundBody BindSourceFunBody(FunBodySyntax syntax)
+        => BindBody(binder => binder.BindSourceFunBodyCore(syntax));
+
+    private BoundBlock BindSourceFunBodyCore(FunBodySyntax syntax)
     {
         if (Scope(syntax).OwnerAsFun is not { Definition: SourceFunDefinition funDefinition } fun)
             throw new InvalidOperationException($"{nameof(BindSourceFunBody)} only valid on funs.");
@@ -831,6 +837,29 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         // --- Block body
         Debug.Assert(syntax.Expr is BlockExprSyntax);
         return BindBlock((BlockExprSyntax)syntax.Expr);
+    }
+
+    /// <summary>
+    /// Binds the statements of <paramref name="syntax"/> as a body, e.g. of scripts or inits.
+    /// </summary>
+    public BoundBody BindBlockBody(SyntaxNode syntax)
+        => BindBody(binder => binder.BindBlock(syntax));
+
+    /// <summary>
+    /// Binds a body with a binder on fresh side effects, so the body's map holds only the
+    /// nodes bound for the body and nothing that was recorded before (e.g. signature types).
+    /// Of each syntax, only the last (significant) bound node is kept. The side effects are
+    /// merged into this binder's side effects afterwards. This is a workaround until I can
+    /// pass only a <see cref="DiagnosticBag"/> into the binder. For now, <see cref="SemanticModel"/>
+    /// still needs the full version.
+    /// </summary>
+    private BoundBody BindBody(Func<Binder, BoundValue> bind)
+    {
+        var bodySideEffects = new BinderSideEffects();
+        var value = bind(new Binder(compilation, bodySideEffects));
+        sideEffects.MergeWith(bodySideEffects);
+
+        return new BoundBody(value, bodySideEffects.BoundNodes.ToDictionary(kvp => kvp.Key, kvp => kvp.Value[^1]));
     }
 
     public (TypeSymbol Type, bool IsMut) BindFunReturnType(ReturnTypeAnnotationSyntax? returnTypeAnnotation)
@@ -2254,7 +2283,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         
         // --- Arguments
         // Binder magic might bind arguments differently
-        if (fun.Definition is MagicFunDefinition { Body: Magic and BinderMagic binderMagic })
+        if (fun.Definition is MagicFunDefinition { Magic: BinderMagic binderMagic })
             return BindBinderMagic(fun, binderMagic, syntax);
         
         var arguments = BindArguments(fun, syntax.ArgList);

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
+using AxlCompiler.Binding.BoundTree;
 using AxlCompiler.Syntax;
 using AxlCompiler.Syntax.Tree;
 
@@ -32,17 +33,17 @@ public sealed class ScriptFunDefinition(FileSyntax scriptSyntax, Symbol owner)
     /// <inheritdoc />
     public override bool IsReturnMut => false;
 
-    public override FunBody Body
+    public override BoundBody Body
     {
         get
         {
-            if (field.Value is null)
+            if (field is null)
             {
                 if (_isBindingBody)
                     throw new CycleException();
                 _isBindingBody = true;
 
-                field = new Binder(Compilation, _sideEffects).BindBlock(ScriptSyntax);
+                field = new Binder(Compilation, _sideEffects).BindBlockBody(ScriptSyntax);
 
                 _isBindingBody = false;
             }

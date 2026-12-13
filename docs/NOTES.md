@@ -8,15 +8,12 @@
   * Might be a bigger refactor ... so yeah
 
 * Diagnostics to use minimal display names?
-
 * Review symbol formatter and minimal display name logic
 
 * This could generalize SemanticModel to use that
   * via `BoundBody`(Syntax -> BoundNode map + BoundBlock) on symbols
   * via lazy binding where that is not available
   * Problems: LookupOptions, expected type, implicit base. Practically not relevant for only type/namespace lookup
-
-* Remove `FunBody` union, move body to specific fun definitions; Only magic carries intrinsic
 
 * fix: Completion on lhs after `is`
   * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
