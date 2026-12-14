@@ -1,0 +1,43 @@
+//@run
+//@fuel 2000
+//= 25 primes < 100: 
+//= 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97
+
+let n = 100;
+let primes = Primes(n);
+PrintLine("{primes.Length()} primes < {n}: ");
+for (p in 0..primes.Length())
+    Print("{primes.At(p)} ");
+
+/// Returns all primes < n
+fun Primes(n: I32): MutList[I32] {
+    @Require(n > 2);
+
+    let sieve = MutList[Bool](capacity = n);
+    for (i in 0..n) sieve.Add(true);
+    
+    sieve.At(0) = false;
+    sieve.At(1) = false;
+    var p = 2;
+    while (p * p <= n) {
+        var multiple = p * 2;
+        while (multiple < n) {
+            sieve.At(multiple) = false;
+            multiple += p;
+        }
+
+        for (i in p + 1..n) {
+            if (sieve.At(i)) {
+                p = i;
+                break;
+            }
+        }
+    }
+
+    let primes = MutList[I32]();
+    for (i in 0..n) {
+        if (sieve.At(i)) primes.Add(i);
+    }
+    return primes;
+}
+
