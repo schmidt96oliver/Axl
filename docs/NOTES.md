@@ -4,21 +4,6 @@
 
 # Now
 
-* ?? Try VisibleSymbolsAt through `ScopeAt` ??
-  * Might be a bigger refactor ... so yeah
-
-* Diagnostics to use minimal display names?
-* Review symbol formatter and minimal display name logic
-
-* This could generalize SemanticModel to use that
-  * via `BoundBody`(Syntax -> BoundNode map + BoundBlock) on symbols
-  * via lazy binding where that is not available
-  * Problems: LookupOptions, expected type, implicit base. Practically not relevant for only type/namespace lookup
-
-* fix: Completion on lhs after `is`
-  * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
-  * Even if lookup options sees them, they would not pass speculative binding
-
 
 # Questions / Little ones
 
@@ -26,19 +11,14 @@
 
 # Milestones
 
-* Enums without payloads
-  * Use for `IoError`
-* Enums with single anonymous payload `Thing(String)`
-  * Struct layout check
-  * Generics
-  * Use for `Maybe[T], Result[T, Error]`
-  * `T?` sugar for `Option[T]`
-  * Switch guards
-* Moving on: Tuples and tuple enum variants ....
-
 # Loose Ends
 
 * Mut exclusivity check
+* Enums struct layout check
+
+* fix: Completion on lhs after `is`
+    * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
+    * Even if lookup options sees them, they would not pass speculative binding
 
 # Corpus holes
 
@@ -132,18 +112,3 @@ Smaller gaps
 # Ideas
 
 [Ideas](IDEAS.md)
-
-* refactor: Split (Lex)Token and SyntaxToken
-    * Id => .Text
-    * StringText => Text Token + StringEscape token; SyntaxFacts.IsEscape/GetEsxcapedText is source of truth
-    * NumLiteral => Split into Number + Suffix
-    * Lexer emits Token (struct, Kind + Range)
-    * Parser translates to SyntaxToken (Kind + Range, with Parent, trivia and whatnot)
-* refactor: Rework syntax tree; Trivia to Tokens; Concrete SyntaxNode construction
-    * SyntaxToken = SyntaxNode; removed SyntaxElement
-    * Put trivia on tokens; Range not nullable!!
-    * Put GarbageSyntax as trivia on tokens
-    * Parser TryXX returns null, if grammar does not start here. Remove FirstSets that way
-    * Remove diagnostics from events
-    * construct Tree directly; remove events
-    * Take slots in tree constructor

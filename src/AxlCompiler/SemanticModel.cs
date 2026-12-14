@@ -40,7 +40,7 @@ public sealed class SemanticModel(Compilation compilation)
 
         while (true)
         {
-            var next = symbol.MembersVisibleFrom(compilation).FirstOrDefault(member => member.DeclarationContains(location));
+            var next = symbol.DeclaredMembers.FirstOrDefault(member => member.DeclarationContains(location));
             if (next is null)
                 return symbol;
 
@@ -48,21 +48,18 @@ public sealed class SemanticModel(Compilation compilation)
         }
     }
 
-    public BodyOwner? BodyAt(SourceLocation location)
+    public BodyOwner? BodyOwnerAt(SourceLocation location)
     {
-        // Comparing against syntax, leading and trailing trivia does not match,
-        // but for scripts, they should match.
-        var matchingOwners = compilation.BodyOwners.Where(owner => owner.Symbol.DeclarationContains(location));
-        if (compilation.NamespaceOfFile(compilation.SyntaxTreeFor(location)) is ScriptSymbol script)
-            matchingOwners = matchingOwners.Concat([script.Fun]);
-        
-        // Bodies might be overlapping when a script contains funs or whenever
-        // I add local funs again or similar. In that case, take the most specific
-        // one, i.e. the one with the smallest declaration.
-        return matchingOwners
-            .OrderBy(owner => owner.Symbol.DeclaringSyntax.Sum(s => s.Location.Length))
-            .Select(BodyOwner? (owner) => owner)
-            .FirstOrDefault();
+        var enclosing = EnclosingSymbolAt(location);
+        if (enclosing is ScriptSymbol script)
+            return script.Fun;
+
+        if (enclosing is FunSymbol { IsIdentity: true, Definition.HasBody: true } fun)
+            return fun;
+        if (enclosing is ConstSymbol @const)
+            return @const;
+
+        return null; 
     }
 
     public BoundNode BoundNodeFor(ExprSyntax syntax)
@@ -70,12 +67,29 @@ public sealed class SemanticModel(Compilation compilation)
         return TryBoundNodeFor(syntax) ?? new BoundError(compilation.BaseLibrary.Error, syntax);
     }
 
+    /// <summary>
+    /// Expects that <paramref name="syntax"/> is bindable. Returns <c>null</c>,
+    /// otherwise.
+    /// </summary>
     internal BoundNode? TryBoundNodeFor(ExprSyntax syntax)
     {
-        if (CompilationSideEffects.BoundNodes.TryGetValue(syntax, out var boundNodes))
-            return boundNodes[^1];
+        if (syntax.SelfAndAncestors().OfType<TypeAnnotationClauseSyntax>().FirstOrDefault() is { Parent: ConstDeclSyntax or ParamSyntax or FieldDeclSyntax } ||
+            syntax.SelfAndAncestors().OfType<VariantDeclSyntax>().Any() ||
+            syntax.SelfAndAncestors().OfType<ReturnTypeAnnotationSyntax>().FirstOrDefault() is { Parent: FunDeclSyntax })
+        {
+            var binder = new Binder(compilation, new BinderSideEffects());
+            return syntax.Parent is TypeAnnotationClauseSyntax or ReturnTypeAnnotationSyntax
+                ? binder.BindExpr(syntax, LookupOptions.OnlyType, ValueUsage.Read)
+                : binder.BindExpr(syntax, LookupOptions.OnlyTypeOrNamespace, ValueUsage.Read);
+        }
 
-        return null;
+        if (syntax.SelfAndAncestors().OfType<UsingDirectiveSyntax>().Any())
+            return new Binder(compilation, new BinderSideEffects()).BindExpr(syntax, LookupOptions.OnlyNamespace, ValueUsage.Read);
+
+        if (BodyOwnerAt(syntax.Location) is not { } bodyOwner)
+            return null;
+        
+        return bodyOwner.Body.BoundNodes.GetValueOrDefault(syntax);
     }
 
 
@@ -387,7 +401,7 @@ public sealed class SemanticModel(Compilation compilation)
 
         if (scope.IsCompletionRequired)
         {
-            _ = CompilationSideEffects;
+            EnclosingSymbolAt(location).Complete(new BinderSideEffects());
             Debug.Assert(!scope.IsCompletionRequired);
         }
 

@@ -63,11 +63,11 @@ public sealed class ConstDefinition(ConstDeclSyntax declarationSyntax, Symbol ow
     }
     
     /// <inheritdoc />
-    public override void Complete(BinderSideEffects sideEffects)
+    public override void Complete(BinderSideEffects? sideEffects)
     {
         _ = Type;
         _ = Body;
-        sideEffects.MergeWith(_sideEffects);
+        sideEffects?.MergeWith(_sideEffects);
     }
 
     protected override ConstSymbol Create(Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)

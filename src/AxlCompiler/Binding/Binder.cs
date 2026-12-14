@@ -161,7 +161,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     }
 
 
-    private BoundNode BindExpr(ExprSyntax syntax, LookupOptions lookupOptions, ValueUsage usage, TypeSymbol? expectedType = null)
+    public BoundNode BindExpr(ExprSyntax syntax, LookupOptions lookupOptions, ValueUsage usage, TypeSymbol? expectedType = null)
     {
         var node = syntax switch
         {
@@ -577,7 +577,15 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private NamespaceSymbol? BindUsingDirective(UsingDirectiveSyntax syntax)
     {
-        var boundExpr = BindExpr(syntax.NameExpr, LookupOptions.OnlyNamespace, ValueUsage.None);
+        if (BindNamespace(syntax.NameExpr) is not BoundNamespaceRef nsRef) 
+            return null;
+
+        return nsRef.Namespace;
+    }
+
+    public BoundNode BindNamespace(ExprSyntax syntax)
+    {
+        var boundExpr = BindExpr(syntax, LookupOptions.OnlyNamespace, ValueUsage.None);
         if (boundExpr is not BoundNamespaceRef nsRef)
         {
             if (boundExpr is not BoundError)
@@ -587,10 +595,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
                 sideEffects.ReportError(new Diagnostic.NotANamespace([], syntax));
             }
 
-            return null;
+            return new BoundError(ErrorType, syntax);
         }
 
-        return nsRef.Namespace;
+        return nsRef;
     }
 
     public ImmutableArray<NamespaceSymbol> BindUsingDirectives(ImmutableArray<UsingDirectiveSyntax> syntaxes)

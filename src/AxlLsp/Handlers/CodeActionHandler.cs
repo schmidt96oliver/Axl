@@ -33,7 +33,7 @@ public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandler
         if (clientName?.Contains("Visual Studio Code", StringComparison.InvariantCultureIgnoreCase) == false)
             yield break;
 
-        if (axlLocation.Compilation.SemanticModel.BodyAt(axlLocation.Location) is { } body)
+        if (axlLocation.Compilation.SemanticModel.BodyOwnerAt(axlLocation.Location) is { } body)
         {
             yield return new Command
             {

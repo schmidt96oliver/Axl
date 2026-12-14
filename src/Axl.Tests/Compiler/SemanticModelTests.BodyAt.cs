@@ -15,7 +15,7 @@ public partial class SemanticModelTests
             var sourceText = SourceText.From(input);
             var compilation = Compilation.From(sourceText).WithBaseLibrary();
             return string.Join("\n", carets.Select(caret => compilation.SemanticModel
-                    .BodyAt(SourceLocation.EmptyAt(sourceText, caret)) switch
+                    .BodyOwnerAt(SourceLocation.EmptyAt(sourceText, caret)) switch
                 {
                     null => "<null>",
                     ConstSymbol constSymbol => constSymbol.FullInternalName,

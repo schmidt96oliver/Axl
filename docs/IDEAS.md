@@ -27,8 +27,6 @@ Just like the Axolotl, Axl's animal.
 
 # Adventures to go on
 
-* Local: Drop initializers, definite assignment, maybe `let a = undefined;`
-
 * Panic: Line numbers and stacktraces
 * Panic: `@_Transparent` (from Swift) forces inlining, hides from stacktrace
 

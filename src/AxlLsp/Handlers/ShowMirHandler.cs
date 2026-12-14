@@ -41,7 +41,7 @@ public class ShowMirHandler : IShowMirHandler
 
     private static string? LoweredMirAt(ProjectLocation location)
     {
-        if (location.Compilation.SemanticModel.BodyAt(location.Location) is { } body)
+        if (location.Compilation.SemanticModel.BodyOwnerAt(location.Location) is { } body)
         {
             return MirFormatter.Format(location.Compilation.LoweredBodyFor(body).MirFunction);
         }

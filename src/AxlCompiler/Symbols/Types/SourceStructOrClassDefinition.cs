@@ -68,14 +68,14 @@ public closed class SourceStructOrClassDefinition(StructOrClassDeclSyntax declar
                         TypeParameters)
                     : [];
                 _isBindingMembers = false;
-
-                CheckMembers(binder);
             }
 
             return field;
         }
     }
 
+    private bool _hasCheckedMembers = false;
+    
     /// <summary>
     /// Kind specific checks after members have been bound.
     /// </summary>
@@ -88,6 +88,15 @@ public closed class SourceStructOrClassDefinition(StructOrClassDeclSyntax declar
         _ = TypeParameters;
         foreach (var member in DeclaredMembers)
             member.Complete(sideEffects);
+        
+        // Run check members here, because running it directly after member bindings
+        // means, that the members property evaluates the members of this type. This
+        // created weird cycle bugs. Here, it's safer.
+        if (!_hasCheckedMembers)
+        {
+            _hasCheckedMembers = true;
+            CheckMembers(new Binder(Compilation, _sideEffects));
+        }
 
         sideEffects.MergeWith(_sideEffects);
     }
