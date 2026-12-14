@@ -112,7 +112,9 @@ public sealed partial class SemanticModelTests
             => InlineSnapshot.Validate(VisibleSymbolsAt("""
                                                         Base.|
                                                         """, showBase: true), """
+                Maybe (enum Base.Maybe[T])
                 MutList (class Base.MutList[T])
+                MutString (class Base.MutString)
                 Panic (fun Base.Panic(message: Base.String): Base.Never)
                 Panic (fun Base.Panic(): Base.Never)
                 Unreachable (fun Base.Unreachable(): Base.Never)

@@ -1,0 +1,6 @@
+namespace Base;
+
+enum Maybe[T] {
+    Some(T);
+    None;
+}

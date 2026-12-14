@@ -49,6 +49,19 @@ class MutList[T]
         @_BufferAt(_buffer, _length - 1) = item;
     }
 
+    fun _AddBuffer(buffer: _UnsafeMutBuffer[T], start: I32, length: I32) {
+        @Require(start >= 0);
+        @Require(length >= 0 && start + length <= @_BufferLength(buffer));
+
+        if (length == 0) return;
+
+        _EnsureCapacity(_length + length);
+        @_BufferCopy(source = buffer, sourceStart = start, 
+            target = _buffer, targetStart = _length,
+            length = length);
+        _length += length;
+    }
+
     fun RemoveAt(index: I32)
     {
         @Require(index >= 0 && index < _length);

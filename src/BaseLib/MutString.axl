@@ -1,0 +1,32 @@
+namespace Base;
+
+class MutString {
+    _utf8: MutList[U8];
+
+    init(capacity: I32) {
+        @Require(capacity > 0);
+        _utf8 = MutList[U8](capacity);
+    }
+
+    init() { 
+        _utf8 = MutList[U8](capacity = 2);
+    }
+
+    fun Append(string: String) {
+        _utf8._AddBuffer(string._utf8, 0, string.Length());
+    }
+
+    fun AppendLine(string: String) {
+        Append(string);
+        Append("\n");
+    }
+
+    fun AppendLine() = Append("\n");
+
+    fun ToString(): String {
+        let buffer = @_BufferNew[U8](_utf8.Length());
+        @_BufferCopy(source = _utf8._buffer, sourceStart = 0,
+            target = buffer, targetStart = 0, length = _utf8.Length());
+        return String(buffer);
+    }
+}
