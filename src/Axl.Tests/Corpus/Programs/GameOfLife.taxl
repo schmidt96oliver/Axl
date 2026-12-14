@@ -1,0 +1,141 @@
+//@build 
+
+Run(width = 40, height = 10, limit = .None);
+
+fun Run(width: I32, height: I32, limit: Maybe[I32]) {
+    var old = Board(width, height);
+    var new = Board(width, height);
+    Setup(new);
+
+    var iterations = 0;
+    while (limit is .None || limit is .Some(let limit) && iterations < limit) {
+        Show(new);
+        Swap(mut old, mut new);
+
+        Simulate(old, new);
+        iterations += 1;
+    }
+}
+
+fun Setup(board: Board) {
+    board.Clear();
+
+    board.AddOscillator(1, 1);
+    board.AddGlider(5, 0);
+}
+
+fun Simulate(old: Board, new: Board) {
+    new.Clear();
+
+    for (x in 0..old.Width) 
+    for (y in 0..old.Height) {
+        let alive = old.At(x, y);
+        let aliveNeighbors = old.AliveNeighbors(x, y);
+
+        if (alive && (aliveNeighbors == 2 || aliveNeighbors == 3)) {
+            new.At(x, y) = true;
+        } else if (!alive && aliveNeighbors == 3) {
+            new.At(x, y) = true;
+        }
+
+        // In all other cases, the cell dies. Since the board
+        // is cleared before, do nothing.
+    }
+}
+
+fun Swap[T](mut a: T, mut b: T) {
+    let temp = a;
+    a = b;
+    b = temp;
+}
+
+fun Show(board: Board) {
+    let output = MutString(capacity = (board.Width + 3) * (board.Height + 2));
+
+    // Top border
+    for (i in 0..board.Width + 2)
+        output.Append("-");
+    output.AppendLine();
+
+    // Lines
+    for (y in 0..board.Height)
+    {
+        output.Append("|");
+        for (x in 0..board.Width)
+            output.Append(if (board.At(x, y)) "x" else " ");
+        output.AppendLine("|");
+    }
+
+    // Bottom border
+    for (i in 0..board.Width + 2)
+        output.Append("-");
+    output.AppendLine();
+
+    Print(output.ToString());
+}
+
+class Board {
+    Cells: MutList[Bool];
+    Width: I32;
+    Height: I32;
+
+    init(width: I32, height: I32) {
+        @Require(width > 1 && height > 1);
+        Cells = MutList[Bool](capacity = width * height);
+        Width = width;
+        Height = height;
+        for (i in 0..Width * Height)
+            Cells.Add(false);
+    }
+
+    fun Clear() {
+        for (x in 0..Width)
+        for (y in 0..Height)
+            At(x, y) = false;
+    }
+
+    fun At(x: I32, y: I32): mut Bool {
+        @Require(x >= 0 && x < Width);
+        @Require(y >= 0 && y < Height);
+        return mut Cells.At(y * Width + x);
+    }
+
+    fun AliveNeighbors(x: I32, y: I32): I32 {
+        @Require(x >= 0 && x < Width);
+        @Require(y >= 0 && y < Height);
+
+        var alive = 0;
+        for (px in x-1..x+2)
+        for (py in y-1..y+2) {
+            if (px < 0 || px >= Width || py < 0 || py >= Height)
+                continue;
+            if (px == x && py == y)
+                continue;
+            
+            if (At(px, py))
+                alive += 1;
+        }
+
+        return alive;
+    }
+
+    fun AddOscillator(x: I32, y: I32) {
+        At(x + 0, y) = true;
+        At(x + 1, y) = true;
+        At(x + 2, y) = true;
+    }
+
+    fun AddGlider(x: I32, y: I32) {
+        At(x + 0, y + 0) = false;
+        At(x + 1, y + 0) = true;
+        At(x + 2, y + 0) = false;
+
+        At(x + 0, y + 1) = false;
+        At(x + 1, y + 1) = false;
+        At(x + 2, y + 1) = true;
+
+        At(x + 0, y + 2) = true;
+        At(x + 1, y + 2) = true;
+        At(x + 2, y + 2) = true;
+    }
+}
