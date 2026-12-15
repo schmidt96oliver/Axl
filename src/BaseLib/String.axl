@@ -11,20 +11,13 @@ struct String
     }
 
 
-    fun Bytes(): Slice[U8]
-        = Slice(_utf8, start = 0, length = @_BufferLength(_utf8));
+    fun Bytes(): List[U8]
+        = List(_utf8);
 
     fun Concat(right: String): String
     {
-        let thisLength = @_BufferLength(_utf8);
-        let rightLength = @_BufferLength(right._utf8);
-        let concatBuffer = @_BufferNew[U8](thisLength + rightLength);
-
-        @_BufferCopy(_utf8, 0, concatBuffer, 0, thisLength);
-        @_BufferCopy(right._utf8, 0, concatBuffer, thisLength, rightLength);
-        @_BufferFreeze(concatBuffer);
-
-        return String(concatBuffer);
+        let concat = Bytes().Concat(right.Bytes());
+        return String(concat._buffer);
     }
 
     fun Length(): I32

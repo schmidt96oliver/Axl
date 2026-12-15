@@ -18,6 +18,17 @@ class MutList[T]
         _length = 0;
     }
 
+
+    fun Length(): I32 
+        = _length;
+
+    fun IsEmpty(): Bool
+        = _length == 0;
+
+    fun Indices(): Range 
+        = 0.._length;
+
+
     fun _EnsureCapacity(capacity: I32)
     {
         let currentCapacity = @_BufferLength(_buffer);
@@ -31,9 +42,6 @@ class MutList[T]
         @_BufferCopy(_buffer, 0, newBuffer, 0, currentCapacity);
         _buffer = newBuffer;
     }
-
-    fun Length(): I32 
-        = _length;
 
     fun At(index: I32): mut T
     {
@@ -60,6 +68,17 @@ class MutList[T]
         _length += 1;
     }
 
+    fun Swap(i: I32, j: I32) {
+        @Require(i >= 0 && i < _length);
+        @Require(j >= 0 && j < _length);
+
+        if (i == j) return;
+
+        let temp = At(i);
+        At(i) = At(j);
+        At(j) = temp;
+    }
+
     fun _AddBuffer(buffer: _UnsafeMutBuffer[T], start: I32, length: I32) {
         @Require(start >= 0);
         @Require(length >= 0 && start + length <= @_BufferLength(buffer));
@@ -73,12 +92,25 @@ class MutList[T]
         _length += length;
     }
 
-    fun RemoveAt(index: I32)
-    {
+    fun Clear() {
+        _length = 0;
+    }
+
+    fun RemoveAt(index: I32) {
         @Require(index >= 0 && index < _length);
 
         if (index < _length - 1)
             @_BufferCopy(_buffer, index + 1, _buffer, index, _length - index - 1);
         _length = _length - 1;
+    }
+
+    fun RemoveLast() {
+        RemoveAt(_length - 1);
+    }
+
+    fun ToList(): List[T] {
+        let listBuffer = @_BufferNew[T](_length);
+        @_BufferCopy(_buffer, 0, listBuffer, 0, _length);
+        return List(listBuffer);
     }
 }

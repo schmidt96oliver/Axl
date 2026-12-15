@@ -18,7 +18,7 @@ for (i in 0..list.Length())
 fun InsertionSort(list: MutList[I32]) {
     if (list.Length() <= 1) return;
 
-    for (cursor in 1..list.Length()) {
+    for (cursor in list.Indices()) {
         let item = list.At(cursor);
         var index = 0;
         while (index < cursor && list.At(index) < item)

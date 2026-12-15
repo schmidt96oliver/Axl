@@ -3,4 +3,16 @@ namespace Base;
 enum Maybe[T] {
     Some(T);
     None;
+
+    fun Or(default: T): T 
+        = switch (self) {
+            .Some(let value) => value,
+            .None => default
+        };
+
+    fun Unwrap(): T
+        = switch (self) {
+            .Some(let value) => value,
+            .None => Panic("Maybe has no value.")
+        };
 }

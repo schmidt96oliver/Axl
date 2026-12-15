@@ -1,0 +1,64 @@
+namespace Base;
+
+struct List[T] {
+    _buffer: _UnsafeMutBuffer[T];
+    _start: I32;
+    _length: I32;
+
+    _init(buffer: _UnsafeMutBuffer[T], start: I32, length: I32) {
+        @Require(start >= 0);
+        @Require(length >= 0);
+        @Require(start + length <= @_BufferLength(buffer));
+        
+        @_BufferFreeze(buffer);
+
+        _buffer = buffer;
+        _start = start;
+        _length = length;
+    }
+
+    _init(buffer: _UnsafeMutBuffer[T]) {
+        @_BufferFreeze(buffer);
+
+        _buffer = buffer;
+        _start = 0;
+        _length = @_BufferLength(buffer);
+    }
+
+    fun Length(): I32 = _length;
+
+    fun IsEmpty(): Bool = _length == 0;
+
+    fun At(index: I32): T {
+        @Require(index >= 0 && index < _length);
+        return @_BufferAt(_buffer, index + _start);
+    }
+
+
+    /// @param start: Start of the slice
+    /// @param end: Exclusive end of the slice.
+    fun Slice(start: I32, end: I32): List[T] {
+        @Require(start >= 0 && end >= 0);
+        @Require(end <= start + _length);
+
+        return List(_buffer, start + _start, length = end - start);
+    }
+
+    fun Indices(): Range 
+        = 0.._length;
+
+    fun Concat(other: List[T]): List[T] {
+        var concat = @_BufferNew[T](_length + other._length);
+
+        @_BufferCopy(_buffer, _start, concat, 0, _length);
+        @_BufferCopy(other._buffer, other._start, concat, _length, other._length);
+        return List(concat);
+    }
+
+    fun ToMutList(): MutList[T] {
+        let capacity = if (_length < 2) 2 else _length;
+        let mutList = MutList[T](capacity);
+        mutList._AddBuffer(_buffer, _start, _length);
+        return mutList;
+    }
+}

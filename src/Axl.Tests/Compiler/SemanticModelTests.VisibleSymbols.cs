@@ -112,6 +112,7 @@ public sealed partial class SemanticModelTests
             => InlineSnapshot.Validate(VisibleSymbolsAt("""
                                                         Base.|
                                                         """, showBase: true), """
+                List (struct Base.List[T])
                 Maybe (enum Base.Maybe[T])
                 MutList (class Base.MutList[T])
                 MutString (class Base.MutString)
@@ -130,7 +131,6 @@ public sealed partial class SemanticModelTests
                 PrintLine (fun Base.PrintLine(): Base.Unit)
                 PrintLine (fun Base.PrintLine(string: Base.String): Base.Unit)
                 Range (struct Base.Range)
-                Slice (struct Base.Slice[T])
                 String (struct Base.String)
                 Io (namespace Base.Io)
                 """);

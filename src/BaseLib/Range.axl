@@ -8,6 +8,8 @@ struct Range
     
     init;
 
+    fun Length(): I32 = End - Start;
+
     fun ToString(): String
         = "{Start}..{End}";
 }
