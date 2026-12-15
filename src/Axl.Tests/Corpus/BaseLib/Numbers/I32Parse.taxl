@@ -1,0 +1,25 @@
+//@run 
+//@fuel 2000
+
+AssertEqual(I32.Min);
+AssertEqual(I32.Max);
+AssertEqual(0);
+AssertEqual(10);
+AssertEqual(-54532937);
+AssertEqual(999111000);
+AssertEqual(00055730123);
+
+AssertNone("2147483648");   // Max + 1
+AssertNone("-2147483649");   // Min - 1
+AssertNone(I64.Max.ToString());
+AssertNone("");
+AssertNone("-");
+AssertNone("x");
+
+fun AssertEqual(i: I32) {
+    @Assert(I32.Parse(i.ToString()) is .Some(let d) && i == d);
+}
+
+fun AssertNone(string: String) {
+    @Assert(I32.Parse(string) is .None);
+}

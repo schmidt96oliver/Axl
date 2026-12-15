@@ -10,6 +10,10 @@ struct String
         _utf8 = utf8;
     }
 
+
+    fun Bytes(): Slice[U8]
+        = Slice(_utf8, start = 0, length = @_BufferLength(_utf8));
+
     fun Concat(right: String): String
     {
         let thisLength = @_BufferLength(_utf8);
