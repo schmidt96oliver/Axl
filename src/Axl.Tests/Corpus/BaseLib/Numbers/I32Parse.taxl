@@ -1,5 +1,6 @@
 //@run 
 //@fuel 2000
+//=
 
 AssertEqual(I32.Min);
 AssertEqual(I32.Max);

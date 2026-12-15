@@ -130,6 +130,7 @@ public sealed partial class SemanticModelTests
                 PrintLine (fun Base.PrintLine(): Base.Unit)
                 PrintLine (fun Base.PrintLine(string: Base.String): Base.Unit)
                 Range (struct Base.Range)
+                Slice (struct Base.Slice[T])
                 String (struct Base.String)
                 Io (namespace Base.Io)
                 """);

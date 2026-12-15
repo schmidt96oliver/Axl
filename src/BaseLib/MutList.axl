@@ -42,11 +42,22 @@ class MutList[T]
     }
 
     fun Add(item: T)
-    {
-        _length = _length + 1;
+        = Insert(item, _length);
 
-        _EnsureCapacity(_length);
-        @_BufferAt(_buffer, _length - 1) = item;
+    fun Insert(item: T, index: I32) {
+        @Require(index >= 0 && index <= _length);
+
+        _EnsureCapacity(_length + 1);
+
+        let copyLength = _length - index;
+        if (copyLength > 0)
+        {
+            @_BufferCopy(source = _buffer, sourceStart = index,
+                target = _buffer, targetStart = index + 1,
+                length = copyLength);
+        }
+        @_BufferAt(_buffer, index) = item;
+        _length += 1;
     }
 
     fun _AddBuffer(buffer: _UnsafeMutBuffer[T], start: I32, length: I32) {

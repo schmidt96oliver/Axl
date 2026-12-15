@@ -1,0 +1,32 @@
+//@run
+
+let list = MutList[I32]();
+list.Add(4);
+list.Add(1);
+list.Add(8);
+list.Add(1);
+list.Add(6);
+list.Add(2);
+list.Add(754);
+list.Add(3);
+
+InsertionSort(list);
+for (i in 0..list.Length())
+    Print("{list.At(i)} ");
+//= 1 1 2 3 4 6 8 754
+
+fun InsertionSort(list: MutList[I32]) {
+    if (list.Length() <= 1) return;
+
+    for (cursor in 1..list.Length()) {
+        let item = list.At(cursor);
+        var index = 0;
+        while (index < cursor && list.At(index) < item)
+            index += 1;
+        if (index == cursor) continue;
+
+        list.RemoveAt(cursor);
+        list.Insert(item, index);
+    }
+
+}
