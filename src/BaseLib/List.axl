@@ -55,9 +55,9 @@ struct List[T] {
         return List(concat);
     }
 
-    fun ToMutList(): MutList[T] {
+    fun ToMutList(): &MutList[T] {
         let capacity = if (_length < 2) 2 else _length;
-        let mutList = MutList[T](capacity);
+        let mutList = &MutList[T](capacity);
         mutList._AddBuffer(_buffer, _start, _length);
         return mutList;
     }

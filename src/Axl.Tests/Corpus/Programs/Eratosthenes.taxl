@@ -10,10 +10,10 @@ for (p in 0..primes.Length())
     Print("{primes.At(p)} ");
 
 /// Returns all primes < n
-fun Primes(n: I32): MutList[I32] {
+fun Primes(n: I32): &MutList[I32] {
     @Require(n > 2);
 
-    let sieve = MutList[Bool](capacity = n);
+    let sieve = &MutList[Bool](capacity = n);
     for (i in 0..n) sieve.Add(true);
     
     sieve.At(0) = false;
@@ -34,7 +34,7 @@ fun Primes(n: I32): MutList[I32] {
         }
     }
 
-    let primes = MutList[I32]();
+    let primes = &MutList[I32]();
     for (i in 0..n) {
         if (sieve.At(i)) primes.Add(i);
     }

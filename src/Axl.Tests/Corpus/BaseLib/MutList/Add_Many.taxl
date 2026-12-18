@@ -1,6 +1,6 @@
 //@run
 
-let list = MutList[I32]();
+let list = &MutList[I32]();
 for (i in 0..10) 
     list.Add(i * 2);
     

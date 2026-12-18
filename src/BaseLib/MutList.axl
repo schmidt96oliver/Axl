@@ -1,6 +1,6 @@
 namespace Base;
 
-class MutList[T]
+refonly struct MutList[T]
 {
     _buffer: _UnsafeMutBuffer[T];
     _length: I32;
@@ -29,7 +29,7 @@ class MutList[T]
         = 0.._length;
 
 
-    fun _EnsureCapacity(capacity: I32)
+    mut fun _EnsureCapacity(capacity: I32)
     {
         let currentCapacity = @_BufferLength(_buffer);
         if (currentCapacity >= capacity) return;
@@ -49,10 +49,10 @@ class MutList[T]
         return mut @_BufferAt(_buffer, index);
     }
 
-    fun Add(item: T)
+    mut fun Add(item: T)
         = Insert(item, _length);
 
-    fun Insert(item: T, index: I32) {
+    mut fun Insert(item: T, index: I32) {
         @Require(index >= 0 && index <= _length);
 
         _EnsureCapacity(_length + 1);
@@ -79,7 +79,7 @@ class MutList[T]
         At(j) = temp;
     }
 
-    fun _AddBuffer(buffer: _UnsafeMutBuffer[T], start: I32, length: I32) {
+    mut fun _AddBuffer(buffer: _UnsafeMutBuffer[T], start: I32, length: I32) {
         @Require(start >= 0);
         @Require(length >= 0 && start + length <= @_BufferLength(buffer));
 
@@ -92,11 +92,11 @@ class MutList[T]
         _length += length;
     }
 
-    fun Clear() {
+    mut fun Clear() {
         _length = 0;
     }
 
-    fun RemoveAt(index: I32) {
+    mut fun RemoveAt(index: I32) {
         @Require(index >= 0 && index < _length);
 
         if (index < _length - 1)
@@ -104,7 +104,7 @@ class MutList[T]
         _length = _length - 1;
     }
 
-    fun RemoveLast() {
+    mut fun RemoveLast() {
         RemoveAt(_length - 1);
     }
 

@@ -3,8 +3,8 @@
 Run(width = 40, height = 10, limit = .None);
 
 fun Run(width: I32, height: I32, limit: Maybe[I32]) {
-    var old = Board(width, height);
-    var new = Board(width, height);
+    var old = &Board(width, height);
+    var new = &Board(width, height);
     Setup(new);
 
     var iterations = 0;
@@ -17,14 +17,14 @@ fun Run(width: I32, height: I32, limit: Maybe[I32]) {
     }
 }
 
-fun Setup(board: Board) {
+fun Setup(board: &Board) {
     board.Clear();
 
     board.AddOscillator(1, 1);
     board.AddGlider(5, 0);
 }
 
-fun Simulate(old: Board, new: Board) {
+fun Simulate(old: &Board, new: &Board) {
     new.Clear();
 
     for (x in 0..old.Width) 
@@ -49,8 +49,8 @@ fun Swap[T](mut a: T, mut b: T) {
     b = temp;
 }
 
-fun Show(board: Board) {
-    let output = MutString(capacity = (board.Width + 3) * (board.Height + 2));
+fun Show(board: &Board) {
+    let output = &MutString(capacity = (board.Width + 3) * (board.Height + 2));
 
     // Top border
     for (i in 0..board.Width + 2)
@@ -74,14 +74,14 @@ fun Show(board: Board) {
     Print(output.ToString());
 }
 
-class Board {
-    Cells: MutList[Bool];
+refonly struct Board {
+    Cells: &MutList[Bool];
     Width: I32;
     Height: I32;
 
     init(width: I32, height: I32) {
         @Require(width > 1 && height > 1);
-        Cells = MutList[Bool](capacity = width * height);
+        Cells = &MutList[Bool](capacity = width * height);
         Width = width;
         Height = height;
         for (i in 0..Width * Height)

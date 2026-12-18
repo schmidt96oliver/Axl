@@ -1,15 +1,15 @@
 namespace Base;
 
-class MutString {
-    _utf8: MutList[U8];
+refonly struct MutString {
+    _utf8: &MutList[U8];
 
     init(capacity: I32) {
         @Require(capacity > 0);
-        _utf8 = MutList[U8](capacity);
+        _utf8 = &MutList[U8](capacity);
     }
 
     init() { 
-        _utf8 = MutList[U8](capacity = 2);
+        _utf8 = &MutList[U8](capacity = 2);
     }
 
     fun Append(string: String) {

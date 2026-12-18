@@ -4,7 +4,7 @@
 
 for (capacity in 1..12)
 {
-    let list = MutList[I32](capacity);
+    let list = &MutList[I32](capacity);
     @Assert(Capacity(list) == capacity && list.Length() == 0);
 
     for (i in 0..capacity)
@@ -13,5 +13,5 @@ for (capacity in 1..12)
 }
 
 
-fun Capacity(list: MutList[I32]): I32
+fun Capacity(list: &MutList[I32]): I32
     = @_BufferLength(list._buffer);

@@ -239,7 +239,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (bound is not BoundValue value)
             return BindError(bound.Syntax!, new Diagnostic.NotAValue(bound));
         if (bound is BoundTypeInit { Type: NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } } refOnlyType })
-            return BindError(bound.Syntax!, new Diagnostic.RefOnlyWithoutRef(refOnlyType, bound.Syntax!));
+            return BindError(bound.Syntax!, new Diagnostic.RefOnlyInitWithoutRef(refOnlyType, bound.Syntax!));
 
         if (value is BoundError)
             return value;
