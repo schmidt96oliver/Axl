@@ -211,8 +211,8 @@ public sealed class Lexer
                 scanner.AddToken(scanner.Match('=') ? TokenKind.BangEqual : TokenKind.Bang);
                 break;
             
-            case '&' when scanner.Match('&'):
-                scanner.AddToken(TokenKind.DoubleAmpersand);
+            case '&':
+                scanner.AddToken(scanner.Match('&') ? TokenKind.DoubleAmpersand : TokenKind.Ampersand);
                 break;
             
             case '|' when scanner.Match('|'):

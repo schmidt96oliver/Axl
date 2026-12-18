@@ -370,6 +370,7 @@ public sealed class Miri
         Instruction.OperatorWithOverflow op => RunOperatorWithOverflow(frame, op),
         Instruction.NewClass newClass => RunNewClass(frame, newClass),
         Instruction.NewStruct newStruct => RunNewStruct(frame, newStruct),
+        Instruction.NewBox newBox => RunNewBox(frame, newBox),
         Instruction.VmCall vmCall => RunVmCall(frame, vmCall),
         Instruction.PanicIf panic => RunPanicIf(frame, panic),
         Instruction.Variant variant => RunVariant(frame, variant),
@@ -404,6 +405,15 @@ public sealed class Miri
         _context.Benchmark?.AddAllocation();
         var value = new ClassValue(newClass.Class);
         Store(newClass.Target, frame, value);
+        return new Void();
+    }
+
+    private Void RunNewBox(Frame frame, Instruction.NewBox newBox)
+    {
+        _context.Benchmark?.AddAllocation();
+        var value = new StructValue(newBox.Struct);
+        var ptr = new Pointer(new PointerRoot.Box(value));
+        Store(newBox.Target, frame, ptr);
         return new Void();
     }
 

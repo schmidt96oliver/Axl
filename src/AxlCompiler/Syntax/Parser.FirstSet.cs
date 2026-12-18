@@ -16,15 +16,14 @@ public partial class Parser
     /// </remarks>
     private static class FirstSet
     {
-        public static readonly TokenSet Expr = TokenSet.Of(
+        public static readonly TokenSet Expr = SyntaxFacts.PrefixOperators |
+            TokenSet.Of(TokenKind.OpenParen,
             TokenKind.TrueKw, TokenKind.FalseKw,
             TokenKind.NumberLiteral,
             TokenKind.Identifier, TokenKind.MagicIdentifier,
             TokenKind.SelfKw,
             TokenKind.StringStart,
-            TokenKind.OpenParen,
             TokenKind.Dot,
-            TokenKind.Minus, TokenKind.Bang,
             TokenKind.IfKw, TokenKind.SwitchKw, TokenKind.OpenBrace,
             TokenKind.BreakKw, TokenKind.ContinueKw, TokenKind.ReturnKw
         );

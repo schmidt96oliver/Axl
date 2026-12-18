@@ -84,7 +84,7 @@ Literal     = "true" | "false"
             | NumberLiteral
 
 Binary      = Expr ("+"|"-"|"*"|"/"|"<"|"<="|">"|">="  |"=="|"!=" |"&&"|"||") Expr
-Unary       = ("-" | "!") Expr
+Unary       = ("-" | "!" | "&") Expr
 
 MemberAccess= Expr "." IdName
             | "." IdName
@@ -114,7 +114,8 @@ TypeName        = IdName
                 | (TypeName ("." IdName))
                 | IdName "[" TypeName ("," TypeName)* "]"
                 | "." IdName
-> Deliberately a subset of MemberAccess. And the parser produces a MemberAccess
+                | "&" TypeName
+> Deliberately a subset of Expr. And the parser produces the corresponding Expr.
 
 TypeAnnotation  = ":" TypeName
 

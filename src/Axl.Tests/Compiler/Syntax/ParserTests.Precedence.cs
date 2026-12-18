@@ -7,6 +7,13 @@ public partial class ParserTests
     public sealed class Precedence
     {
         [Fact]
+        public void Reference_DotSubscript()
+            => InlineSnapshot.Validate(SExpr("&a.b[1];"), "(& ((a . b) ([ 1 ])))");
+        [Fact]
+        public void Reference_ArgList()
+            => InlineSnapshot.Validate(SExpr("&a(1);"), "(& (a (( (1) ))))");
+        
+        [Fact]
         public void IsPattern_1()
             => InlineSnapshot.Validate(SExpr("a == b is c;"), "(a == (b is (c)))");
         [Fact]

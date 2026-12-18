@@ -189,7 +189,7 @@
           }
         },
         {
-          "match": "\\b(newclass|newstruct)\\s+(\\w+)",
+          "match": "\\b(newclass|newstruct|newbox)\\s+(\\w+)",
           "captures": {
             "1": {
               "name": "keyword.other.mir"
@@ -212,8 +212,12 @@
           "name": "keyword.control.mir"
         },
         {
-          "match": "\\b(copy|ref|const|consteval|sizeof|deref|struct|class|payload|as)\\b",
+          "match": "\\b(copy|const|consteval|sizeof|struct|class|payload|as)\\b",
           "name": "storage.modifier.mir"
+        },
+        {
+          "match": "[&*]",
+          "name": "variable.other.mir"
         }
       ]
     },

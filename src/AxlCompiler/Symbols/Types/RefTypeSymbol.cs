@@ -8,12 +8,15 @@ namespace AxlCompiler.Symbols;
 ///     MIR.
 /// </summary>
 public sealed class RefTypeSymbol(TypeSymbol inner)
-    : TypeSymbol(inner.Compilation, $"ref {inner.Name}", null)
+    : TypeSymbol(inner.Compilation, $"&{inner.Name}", null)
 {
     public TypeSymbol Inner { get; } = inner;
 
     public override bool IsValueType => false;
-    public override bool IsReferenceType => false;
+    public override bool IsReferenceType => true;
+
+    /// <inheritdoc />
+    public override bool IsInternal => Inner.IsInternal;
 
     /// <inheritdoc />
     public override bool IsConcrete => Inner.IsConcrete;
@@ -43,8 +46,8 @@ public sealed class RefTypeSymbol(TypeSymbol inner)
     /// <inheritdoc />
     public override bool Equals(Symbol? other) // Ref types with the same inner type are equal.
     {
-    return other is RefTypeSymbol otherRef &&
-           otherRef.Inner.Equals(Inner);
+        return other is RefTypeSymbol otherRef &&
+               otherRef.Inner.Equals(Inner);
     }
 
     /// <inheritdoc />

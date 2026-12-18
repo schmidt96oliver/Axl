@@ -131,11 +131,11 @@ public partial record Diagnostic
                     _ => "it is not mutable",
                 },
                 BoundFunGroup => "it is a fun",
-                BoundNamespaceRef => "it is a namespace",
+                BoundNamespace => "it is a namespace",
                 
                 BoundUnappliedVariant => "it is an enum variant",
                 
-                BoundTypeRef or BoundUnspecializedTypeRef => "it is a type",
+                BoundType or BoundUnspecializedType => "it is a type",
                 BoundPattern => "it is a pattern",
                 BoundStmt => "it is a statement",
             };
@@ -149,6 +149,15 @@ public partial record Diagnostic
 
         public override string Message =>
             $"Cannot pass '{Node.Syntax?.Text.ToString() ?? ""}' as 'mut', because {CannotAssign.GetReasonText(Node)}.";
+    }
+    
+    public sealed record CannotTakeReference(BoundNode Node) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations
+            => [Node.Syntax!.Location];
+
+        public override string Message =>
+            $"Cannot take reference of '{Node.Syntax?.Text.ToString() ?? ""}', because {CannotAssign.GetReasonText(Node)}.";
     }
 
     public sealed record CannotReturnAsMut(BoundNode Node) : Error
@@ -232,8 +241,8 @@ public partial record Diagnostic
         public override string Message => Left switch
         {
             BoundValue value => $"‘{value.Type.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
-            BoundTypeRef type => $"‘{type.Type.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
-            BoundNamespaceRef ns => $"‘{ns.Namespace.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
+            BoundType type => $"‘{type.Type.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
+            BoundNamespace ns => $"‘{ns.Namespace.FullName}‘ has no member ‘{MemberLocation.Text.ToString()}‘.",
 
             _ => $"Cannot find member ‘{MemberLocation.Text.ToString()}‘.",
         };
@@ -432,10 +441,10 @@ public partial record Diagnostic
 
         public override string Message => BoundNode switch
         {
-            BoundTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
+            BoundType type => $"‘{type.Type.FullName}‘ is a type, not a value.",
             BoundUnappliedVariant variant => $"‘{variant.Variant.FullName}‘ is an enum variant, not a value.",
-            BoundUnspecializedTypeRef type => $"‘{type.Type.FullName}‘ is a type, not a value.",
-            BoundNamespaceRef ns => $"‘{ns.Namespace.FullName}‘ is a namespace, not a value.",
+            BoundUnspecializedType type => $"‘{type.Type.FullName}‘ is a type, not a value.",
+            BoundNamespace ns => $"‘{ns.Namespace.FullName}‘ is a namespace, not a value.",
             BoundFunGroup funGroup =>
                 $"‘{funGroup.Candidates[0].FullNameWithoutOwnTypeArgs}‘ is a fun, not a value. Did you mean to call it?",
             
@@ -738,15 +747,15 @@ public partial record Diagnostic
             $"The namespace '{Declaration.Name}' is already declared in a dependency. Namespaces are only open across the same project.";
     }
 
-    public sealed record InconsistentVisibility(BoundTypeRef TypeRef, Symbol? Owner) : Error
+    public sealed record InconsistentVisibility(BoundType Type, Symbol? Owner) : Error
     {
         /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(TypeRef.Syntax!)];
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.RightmostName(Type.Syntax!)];
 
         /// <inheritdoc />
         public override string Message => Owner is not null
-            ? $"{TypeRef.Type.ShortDisplayText} is less visible than {Owner.ShortDisplayText}."
-            : $"{TypeRef.Type.ShortDisplayText} is not globally visible.";
+            ? $"{Type.Type.ShortDisplayText} is less visible than {Owner.ShortDisplayText}."
+            : $"{Type.Type.ShortDisplayText} is not globally visible.";
     }
 
     public sealed record UnnecessaryUsing(UsingDirectiveSyntax Syntax) : Lint

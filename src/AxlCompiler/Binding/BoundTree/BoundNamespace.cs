@@ -3,8 +3,8 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundNamespaceRef(NamespaceSymbol @namespace, SyntaxNode syntax)
-    : BoundNode(syntax), IBoundSymbolRef
+public sealed class BoundNamespace(NamespaceSymbol @namespace, SyntaxNode syntax)
+    : BoundNode(syntax), IBoundSymbol
 {
     public NamespaceSymbol Namespace { get; } = @namespace;
 

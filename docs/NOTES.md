@@ -4,12 +4,15 @@
 
 # Now
 
+* `TypeInit` -> `StructInit`
+* "byref" keyword
+
+* LSP Rename
+* Move `String` to use `List[U8]`
 
 # Questions / Little ones
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
-
-# Milestones
 
 # Loose Ends
 
@@ -84,6 +87,7 @@ BaseLib API with no corpus use
 * [ ] U8 `==`, `ToString`, `Min`/`Max`
 * [ ] I64 `div 0` and `mod 0`
 * [ ] Printing `inf` and `NaN`
+* [ ] `List[T]` and `MutString`
 
 Inits
 
@@ -106,6 +110,10 @@ Smaller gaps
 * LSP: Rename (useful!)
 * LSP: Signature help
 * LSP: folding ranges
+
+* `test "name" { ... }`
+* `test Identifier { ... }`
+* `test %% { @ExpectPanic("matched sentence") ... }`
 
 * ?? Enums: Offer intrinsic `@_RawValue/Flag/Discriminant`
 

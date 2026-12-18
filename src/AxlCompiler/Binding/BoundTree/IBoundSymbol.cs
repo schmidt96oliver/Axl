@@ -3,7 +3,7 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public interface IBoundSymbolRef
+public interface IBoundSymbol
 {
     public Symbol Symbol { get; }
 

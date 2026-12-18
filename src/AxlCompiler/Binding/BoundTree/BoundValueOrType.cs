@@ -15,24 +15,24 @@ namespace AxlCompiler.Binding.BoundTree;
 /// a static field on the type Color and <c>Color.GetHue()</c>
 /// might refer to the field Color.
 /// </example>
-public sealed class BoundValueOrTypeRef : BoundValue
+public sealed class BoundValueOrType : BoundValue
 {
     public BoundValue AsValue { get; }
     
-    public BoundTypeRef AsTypeRef { get; }
+    public BoundType AsType { get; }
 
     /// <inheritdoc />
-    public override TypeSymbol Type => AsTypeRef.Type;
+    public override TypeSymbol Type => AsType.Type;
     
 
-    public BoundValueOrTypeRef(BoundValue asValue, BoundTypeRef asTypeRef)
+    public BoundValueOrType(BoundValue asValue, BoundType asType)
         : base(asValue.Syntax)
     {
-        Guard.MustBe(asValue.Syntax == asTypeRef.Syntax);
-        Guard.MustBe(asValue.Type == asTypeRef.Type);
+        Guard.MustBe(asValue.Syntax == asType.Syntax);
+        Guard.MustBe(asValue.Type == asType.Type);
         
         AsValue = asValue;
-        AsTypeRef = asTypeRef;
+        AsType = asType;
     }
 
     public override IEnumerable<BoundStmt> GetChildren()

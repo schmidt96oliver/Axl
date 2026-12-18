@@ -4,9 +4,9 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundTypeRef : BoundNode, IBoundSymbolRef
+public sealed class BoundType : BoundNode, IBoundSymbol
 {
-    public BoundTypeRef(TypeSymbol type, ImmutableArray<BoundTypeRef> typeArguments, SyntaxNode? syntax = null) : base(syntax)
+    public BoundType(TypeSymbol type, ImmutableArray<BoundType> typeArguments, SyntaxNode? syntax = null) : base(syntax)
     {
         Guard.MustBe(typeArguments.Select(a => a.Type).SequenceEqual(type.TypeArguments));
         
@@ -19,16 +19,16 @@ public sealed class BoundTypeRef : BoundNode, IBoundSymbolRef
     /// </summary>
     public TypeSymbol Type { get; }
     
-    public ImmutableArray<BoundTypeRef> TypeArguments { get; }
+    public ImmutableArray<BoundType> TypeArguments { get; }
 
     /// <inheritdoc />
     public Symbol Symbol => Type;
 
 
     /// <summary>
-    /// Returns a <see cref="BoundTypeRef"/> with type arguments filled in,
+    /// Returns a <see cref="BoundType"/> with type arguments filled in,
     /// all with syntax set to <c>null</c>.
     /// </summary>
-    public static BoundTypeRef WithoutSyntax(TypeSymbol type) 
+    public static BoundType WithoutSyntax(TypeSymbol type) 
         => new(type, [.. type.TypeArguments.Select(WithoutSyntax)]);
 }

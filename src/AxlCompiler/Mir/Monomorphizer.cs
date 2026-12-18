@@ -160,6 +160,11 @@ public class Monomorphizer
                 InstantiatePlace(originalNewClass.Target, instance),
                 originalNewClass.Class.Substitute(instance.Map),
                 originalNewClass.Syntax),
+            
+            Instruction.NewBox originalNewBox => new Instruction.NewBox(
+                InstantiatePlace(originalNewBox.Target, instance),
+                originalNewBox.Struct.Substitute(instance.Map),
+                originalNewBox.Syntax),
 
             Instruction.VmCall originalVmCall => new Instruction.VmCall(
                 originalVmCall.Kind,

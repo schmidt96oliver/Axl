@@ -4,7 +4,7 @@ using AxlCompiler.Syntax;
 namespace AxlCompiler.Binding.BoundTree;
 
 public sealed class BoundConstAccess(ConstSymbol constSymbol, SyntaxNode? syntax) 
-    : BoundValue(syntax), IBoundSymbolRef
+    : BoundValue(syntax), IBoundSymbol
 {
     public ConstSymbol ConstSymbol { get; } = constSymbol;
 

@@ -25,7 +25,7 @@ public enum Precedence
     LogicNot,
     Negate,
 
+    Reference,
     ArgList,
-
     Dot,
 }

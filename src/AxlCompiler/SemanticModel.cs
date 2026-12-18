@@ -130,7 +130,7 @@ public sealed class SemanticModel(Compilation compilation)
         };
 
         var boundNode = TryBoundNodeFor(bindableSyntax);
-        if (boundNode is BoundUnspecializedTypeRef or BoundFunGroup &&
+        if (boundNode is BoundUnspecializedType or BoundFunGroup &&
             bindableSyntax.Parent is SubscriptExprSyntax subscript &&
             subscript.Left == bindableSyntax)
         {
@@ -140,16 +140,16 @@ public sealed class SemanticModel(Compilation compilation)
 
         return boundNode switch
         {
-            BoundUnspecializedTypeRef unspecializedTypeRef => ReferencedSymbolFor(unspecializedTypeRef, bindableSyntax,
+            BoundUnspecializedType unspecializedTypeRef => ReferencedSymbolFor(unspecializedTypeRef, bindableSyntax,
                 syntax),
-            IBoundSymbolRef symbolRef => new SymbolReference.Resolved(symbolRef.Symbol, IsDeclaration: false, syntax.Location),
+            IBoundSymbol symbolRef => new SymbolReference.Resolved(symbolRef.Symbol, IsDeclaration: false, syntax.Location),
             BoundFunGroup funGroup => ReferencedSymbolFor(funGroup, bindableSyntax, syntax),
             BoundLookupError lookupError => new SymbolReference.Unresolved(lookupError.Candidates, syntax.Location),
             _ => null
         };
     }
 
-    private SymbolReference ReferencedSymbolFor(BoundUnspecializedTypeRef unspecializedTypeRef,
+    private SymbolReference ReferencedSymbolFor(BoundUnspecializedType unspecializedType,
         ExprSyntax bindableSyntax, NameRefSyntax nameSyntax)
     {
         // Types can still be specialized through or through a call (inferred type args). Subscripts are handled above already.
@@ -166,7 +166,7 @@ public sealed class SemanticModel(Compilation compilation)
             }
         }
 
-        return new SymbolReference.Unresolved([unspecializedTypeRef.Type], nameSyntax.Location);
+        return new SymbolReference.Unresolved([unspecializedType.Type], nameSyntax.Location);
     }
 
     private SymbolReference ReferencedSymbolFor(BoundFunGroup funGroup, ExprSyntax bindableSyntax, NameRefSyntax nameSyntax)

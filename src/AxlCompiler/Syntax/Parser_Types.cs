@@ -1,4 +1,5 @@
 using AxlCompiler.Diagnostics;
+using AxlCompiler.Syntax.Tree;
 
 // ReSharper disable UnusedMethodReturnValue.Local
 
@@ -8,6 +9,14 @@ public partial class Parser
 {
     private MarkClose EnsureTypeName(Anchor anchor, ExpectedSyntax? expectedSyntax = null)
     {
+        if (_scanner.IsAt(TokenKind.Ampersand))
+        {
+            var unary = _scanner.Open();
+            _scanner.Eat();
+            EnsureTypeName(anchor);
+            return _scanner.Close(unary, SyntaxKind.UnaryExpr);
+        }
+        
         // Parse into a MemberAccessExpr / SubscriptExpr, because it works exactly
         // the same way. It just needs to be a subset, so not all expressions are
         // allowed in type position.

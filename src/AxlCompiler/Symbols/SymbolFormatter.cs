@@ -41,7 +41,7 @@ public static class SymbolFormatter
 
                 TypeParameterSymbol => "type parameter",
                 ErrorTypeSymbol => "error",
-                RefTypeSymbol refType => $"ref {refType.Inner.KindName}",
+                RefTypeSymbol refType => refType.Inner.KindName,
                 MagicTypeSymbol => type.Name,
             },
 
@@ -59,6 +59,8 @@ public static class SymbolFormatter
             {
                 if (symbol is ErrorTypeSymbol) return "???";
                 if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
+                if (symbol is RefTypeSymbol refType) return "&" + refType.Inner.FullName;
+                
                 return string.Join(".", symbol.SelfAndOwners()
                     .Where(s => s.CanBeReferencedByName)
                     .Reverse()
@@ -81,6 +83,8 @@ public static class SymbolFormatter
             {
                 if (symbol is ErrorTypeSymbol) return "???";
                 if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
+                if (symbol is RefTypeSymbol refType) return "&" + refType.Inner.FullInternalName;
+                
                 return string.Join(".", symbol.SelfAndOwners()
                     .Reverse()
                     .Skip(1)        // First symbol is always root or script
@@ -102,6 +106,8 @@ public static class SymbolFormatter
             {
                 if (symbol is ErrorTypeSymbol) return "???";
                 if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
+                if (symbol is RefTypeSymbol refType) return "&" + refType.Inner.FullNameWithoutOwnTypeArgs;
+                
                 return string.Join(".", symbol.Owners()
                     .Where(s => s.CanBeReferencedByName)
                     .Reverse()
@@ -169,6 +175,7 @@ public static class SymbolFormatter
         {
             if (symbol is ErrorTypeSymbol) return "???";
             if (symbol is TypeParameterSymbol or MagicTypeSymbol) return symbol.Name;
+            if (symbol is RefTypeSymbol refType) return "&" + refType.Inner.MinimalDisplayName(atCompilation, atLocation);
             
             var symbolParts = symbol.SelfAndOwners()
                 .Where(s => s.CanBeReferencedByName)

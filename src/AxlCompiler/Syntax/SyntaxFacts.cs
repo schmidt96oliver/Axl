@@ -57,6 +57,7 @@ public static class SyntaxFacts
         TokenKind.Comma => ",",
         TokenKind.Semicolon => ";",
         TokenKind.Colon => ":",
+        TokenKind.Ampersand => "&",
         TokenKind.DoubleAmpersand => "&&",
         TokenKind.DoubleVerticalBar => "||",
         TokenKind.Bang => "!",
@@ -185,7 +186,7 @@ public static class SyntaxFacts
     public static bool IsIdentifierOrMagicIdentifier(ReadOnlySpan<char> name)
         => IsIdentifier(name) || name.Length > 0 && name[0] is '@' && IsIdentifier(name[1..]);
 
-    public static readonly TokenSet PrefixOperators = TokenSet.Of(TokenKind.Minus, TokenKind.Bang);
+    public static readonly TokenSet PrefixOperators = TokenSet.Of(TokenKind.Minus, TokenKind.Bang, TokenKind.Ampersand);
 
     public static readonly TokenSet InfixOperators = TokenSet.Of(
         TokenKind.Star, TokenKind.Slash, TokenKind.Plus, TokenKind.Minus, TokenKind.DivKw, TokenKind.ModKw,
@@ -215,6 +216,7 @@ public static class SyntaxFacts
         {
             TokenKind.Minus => Precedence.Negate,
             TokenKind.Bang => Precedence.LogicNot,
+            TokenKind.Ampersand => Precedence.Reference,
             _ => throw new UnreachableException(),
         };
     }

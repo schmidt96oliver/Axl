@@ -113,6 +113,7 @@ public class MirFormatter
 
             Instruction.NewClass newClass => $"{FormatPlace(newClass.Target)} = newclass {newClass.Class.FullName}",
             Instruction.NewStruct newStruct => $"{FormatPlace(newStruct.Target)} = newstruct {newStruct.Struct.FullName}",
+            Instruction.NewBox newBox => $"{FormatPlace(newBox.Target)} = newbox {newBox.Struct.FullName}",
 
             Instruction.PanicIf panic => $"panicif {FormatOperand(panic.Condition)}, {FormatOperand(panic.Message)}",
         };
@@ -122,7 +123,7 @@ public class MirFormatter
         {
             Place.Local local => FormatLocalName(local.Def),
             Place.Field { Receiver: var receiver, FieldSymbol: var field } => $"{FormatPlace(receiver)}.{field.Name}",
-            Place.Deref { Reference: var reference } => $"(deref {FormatPlace(reference)})",
+            Place.Deref { Reference: var reference } => $"(*{FormatPlace(reference)})",
             Place.Payload payload => $"(payload {FormatPlace(payload.Subject)} as {payload.AsVariant.Name})",
             Place.Discard => "_",
             Place.Error => "???",
@@ -132,7 +133,7 @@ public class MirFormatter
         => operand switch
         {
             Operand.Copy { Place: var place } => $"copy {FormatPlace(place)}",
-            Operand.Ref { Place: var place } => $"ref {FormatPlace(place)}",
+            Operand.Ref { Place: var place } => $"&{FormatPlace(place)}",
             Operand.Const { Value: var constValue } => $"{FormatConstValue(constValue)}",
             Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
 
@@ -170,9 +171,8 @@ public class MirFormatter
         return id >= 0 ? $"bb{id}" : "bb??";
     }
     
-    private static string FormatType(TypeSymbol type) => type is RefTypeSymbol refType
-        ? $"ref {FormatType(refType.Inner)}"
-        : type.FullInternalName;
+    private static string FormatType(TypeSymbol type) 
+        => type.FullInternalName;
 
     
     private static string FormatConstValue(ConstValue value) => value switch

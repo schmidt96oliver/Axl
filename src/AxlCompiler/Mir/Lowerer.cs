@@ -17,6 +17,8 @@ public class Lowerer
     private readonly Dictionary<LocalSymbol, LocalDef> _localDefsBySymbol = [];
     private readonly Stack<(MutBasicBlock Break, MutBasicBlock Continue)> _loopLabels = [];
 
+    private readonly HashSet<LocalDef> _mutParameters = [];
+    
     private TypeSymbol Unit => _baseLibrary.Unit;
     private TypeSymbol Never => _baseLibrary.Never;
     private TypeSymbol Error => _baseLibrary.Error;
@@ -89,6 +91,9 @@ public class Lowerer
         {
             var local = LocalDef.From(param);
             _localDefsBySymbol[param] = local;
+            if (param.IsMut)
+                _mutParameters.Add(local);
+            
             paramPlaces.Add(local);
         }
 
@@ -147,11 +152,15 @@ public class Lowerer
                     return new Place.Error(Error);
                 }
 
-                // Anything that came in as a ref needs to be dereferenced.
-                if (localDef.Type is RefTypeSymbol)
+                // Anything that came in as a mut parameter.
+                if (_mutParameters.Contains(localDef))
                     return new Place.Deref(localDef, value.Syntax);
                 return new Place.Local(localDef, value.Syntax);
             }
+            
+            case BoundDeref deref:
+                return new Place.Deref(LowerPlace(deref.RefPlace));
+                
             case BoundField field:
                 return new Place.Field(LowerPlace(field.Receiver), field.Field, field.Syntax);
             case BoundCall { IsMutReturn: true } call:
@@ -179,12 +188,15 @@ public class Lowerer
         
         BoundBlock boundBlock => LowerBlock(boundBlock),
 
+        BoundPlaceRef placeRef => new Operand.Ref(LowerPlace(placeRef.PlaceValue)),
+        BoundDeref deref => new Operand.Copy(LowerPlace(deref)),
+        
         BoundLocal boundVariable => new Operand.Copy(LowerPlace(boundVariable)),
         BoundConstLiteral boundConst => new Operand.Const(boundConst.Value, boundConst.Type, boundConst.Syntax),
         BoundField boundField => new Operand.Copy(LowerPlace(boundField)),
         BoundConstAccess boundConstAccess => new Operand.ConstEval(boundConstAccess.ConstSymbol,
             boundConstAccess.Syntax),
-
+        
         BoundIf boundIfExpr => LowerIf(boundIfExpr, MakeTempPlace(boundIfExpr.Type)),
         BoundSwitch boundSwitch => LowerSwitch(boundSwitch, MakeTempPlace(boundSwitch.Type)),
 
@@ -197,11 +209,12 @@ public class Lowerer
 
         BoundCall boundCall => LowerCallOperand(boundCall, MakeTempPlace(boundCall.Type)),
         BoundVariant variant => LowerVariant(variant, MakeTempPlace(variant.Type)),
-        BoundTypeInit boundTypeInit => LowerTypeInit(boundTypeInit),
+        BoundTypeInit boundTypeInit => LowerTypeInit(boundTypeInit, MakeTempPlace(boundTypeInit.Type), box: false),
+        BoundTypeInitRef boundTypeInitRef => LowerTypeInit(boundTypeInitRef.TypeInit, MakeTempPlace(boundTypeInitRef.Type), box: true),
 
         BoundError => new Operand.Error(Error),
 
-        BoundValueOrTypeRef => throw new UnreachableException(),
+        BoundValueOrType => throw new UnreachableException(),
     };
 
     private Operand LowerInto(BoundValue value, Place target)
@@ -222,6 +235,11 @@ public class Lowerer
                 return LowerCallOperand(call, target);
             case BoundVariant variant:
                 return LowerVariant(variant, target);
+            
+            case BoundTypeInit typeInit:
+                return LowerTypeInit(typeInit, target, box: false);
+            case BoundTypeInitRef typeInitRef:
+                return LowerTypeInit(typeInitRef.TypeInit, target, box: true);
         }
 
         // All others need to lower to a temp and explicitly assigned to the target.
@@ -889,10 +907,12 @@ public class Lowerer
         BoundContinue => true,
         BoundReturn => true,
         
+        BoundPlaceRef placeRef => MightHaveSideEffects(placeRef.PlaceValue),
+        BoundDeref deref => MightHaveSideEffects(deref.RefPlace),
         BoundVariant => false,
 
         BoundIf or BoundSwitch => true, // Lowers to temp anyway
-        BoundTypeInit => true, // Lowers to temp anyway
+        BoundTypeInit or BoundTypeInitRef => true, // Lowers to temp anyway
         BoundIsPattern isPattern => MightHaveSideEffects(isPattern.Input), 
 
         BoundConstLiteral => false,
@@ -905,31 +925,35 @@ public class Lowerer
         BoundLogicOr boundLogicOr => MightHaveSideEffects(boundLogicOr.Left) ||
                                      MightHaveSideEffects(boundLogicOr.Right),
 
-        BoundValueOrTypeRef => throw new UnreachableException(),
+        BoundValueOrType => throw new UnreachableException(),
     };
 
     
-    private Operand LowerTypeInit(BoundTypeInit typeInit)
+    private Operand LowerTypeInit(BoundTypeInit typeInit, Place target, bool box)
     {
         Debug.Assert(typeInit.Type is NamedTypeSymbol { Definition: SourceStructOrClassDefinition });
         var isClass = typeInit.Type is NamedTypeSymbol { Definition: ClassDefinition };
 
-        var temp = MakeTempPlace(typeInit.Type);
         var arguments = LowerArguments(typeInit.Arguments, typeInit.InitFun.Parameters);
 
-        if (isClass)
+        if (box && !isClass)
         {
-            Emit(new Instruction.NewClass(temp, typeInit.Type));
-            arguments = [new Operand.Copy(temp), .. arguments];
+            Emit(new Instruction.NewBox(target, typeInit.Type));
+            arguments = [new Operand.Copy(target), .. arguments];
+        }
+        else if (isClass)
+        {
+            Emit(new Instruction.NewClass(target, typeInit.Type));
+            arguments = [new Operand.Copy(target), .. arguments];
         }
         else
         {
-            Emit(new Instruction.NewStruct(temp, typeInit.Type));
-            arguments = [new Operand.Ref(temp), .. arguments];
+            Emit(new Instruction.NewStruct(target, typeInit.Type));
+            arguments = [new Operand.Ref(target), .. arguments];
         }
 
         LowerCallTo(typeInit.InitFun, new Place.Discard(Never), arguments, typeInit.Syntax);
-        return new Operand.Copy(temp);
+        return new Operand.Copy(target);
     }
 
     private Operand LowerVariant(BoundVariant variant, Place target)

@@ -21,6 +21,24 @@ public closed record PointerRoot
         public override bool IsFrozen => false;
     }
 
+    public sealed record Box(StructValue StructValue) : PointerRoot
+    {
+        public StructValue StructValue { get; private set; } = StructValue;
+        
+        /// <inheritdoc />
+        public override object Read() => StructValue;
+
+        /// <inheritdoc />
+        public override void Store(object value)
+        {
+            StructValue = (StructValue)value;
+        }
+
+        /// <inheritdoc />
+        public override bool IsFrozen => false;
+
+    }
+
     public sealed record BufferAt(BufferValue Buffer, int Index) : PointerRoot
     {
         /// <inheritdoc />

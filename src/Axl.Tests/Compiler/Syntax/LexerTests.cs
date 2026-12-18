@@ -171,7 +171,7 @@ public sealed class LexerTests
 
     [Fact]
     public void Symbols_Other()
-        => InlineSnapshot.Validate(NoWhitespace("()[]{}<>-...,;:+-*/&&||!"),
+        => InlineSnapshot.Validate(NoWhitespace("()[]{}<>-...,;:+-*/&&&||!"),
             """
             - OpenParen: "("
             - CloseParen: ")"
@@ -192,6 +192,7 @@ public sealed class LexerTests
             - Star: "*"
             - Slash: "/"
             - DoubleAmpersand: "&&"
+            - Ampersand: "&"
             - DoubleVerticalBar: "||"
             - Bang: "!"
             - Eof

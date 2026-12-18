@@ -60,6 +60,7 @@ public enum TokenKind
     Comma,
     Semicolon,
     Colon,
+    Ampersand,
     DoubleAmpersand,
     DoubleVerticalBar,
     Bang,

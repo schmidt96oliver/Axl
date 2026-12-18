@@ -183,7 +183,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
             // Operators
             BinaryExprSyntax binaryExprSyntax => BindBinary(binaryExprSyntax),
-            UnaryExprSyntax unaryExprSyntax => BindUnary(unaryExprSyntax, expectedType),
+            UnaryExprSyntax unaryExprSyntax => BindUnary(unaryExprSyntax, lookupOptions, expectedType),
 
             // Blocks and Control Flow
             BlockExprSyntax blockExprSyntax => BindBlock(blockExprSyntax),
@@ -232,18 +232,23 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     public BoundValue BindValue(ExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
         var bound = BindExpr(syntax, LookupOptions.Any, usage, expectedType);
+        return BindAsValue(bound, expectedType, usage);
+    }
+    
+    public BoundValue BindAsValue(BoundNode bound, TypeSymbol? expectedType, ValueUsage usage)
+    {
         bound = ReplaceBoundValueOrTypeRef(bound, null);
 
         if (bound is BoundUnappliedVariant unappliedVariant)
-            return BindError(syntax, new Diagnostic.MissingPayload(unappliedVariant.Variant, syntax));
+            return BindError(bound.Syntax!, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
         if (bound is not BoundValue value)
-            return BindError(syntax, new Diagnostic.NotAValue(bound));
+            return BindError(bound.Syntax!, new Diagnostic.NotAValue(bound));
 
         if (value is BoundError)
             return value;
 
         if (!CheckValueUsage(value, usage))
-            return new BoundError(ErrorType, syntax);
+            return new BoundError(ErrorType, bound.Syntax!);
 
         return value;
     }
@@ -258,7 +263,6 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
         if ((usage & ValueUsage.PassAsMut) != 0 && value.PlaceKind is not PlaceKind.MutPlace)
         {
-            // + BindCall will do an exclusivity check on the arguments.
             sideEffects.ReportError(new Diagnostic.CannotPassAsMut(value));
             return false;
         }
@@ -312,18 +316,23 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         };
     }
 
-    public BoundTypeRef BindType(ExprSyntax syntax, TypeUsage usage)
+    public BoundType BindType(ExprSyntax syntax, TypeUsage usage)
     {
-        var bound = BindExpr(syntax, LookupOptions.OnlyType, ValueUsage.None, expectedType: null);
-        if (bound is BoundUnspecializedTypeRef unspecializedTypeRef)
+        var bound = syntax switch
+        {
+            UnaryExprSyntax { Operator.Kind: TokenKind.Ampersand } unary => BindReference(unary, LookupOptions.OnlyType),
+            _ => BindExpr(syntax, LookupOptions.OnlyType, ValueUsage.None, expectedType: null)
+        };
+            
+        if (bound is BoundUnspecializedType unspecializedTypeRef)
         {
             sideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax));
-            return new BoundTypeRef(ErrorType, [], syntax);
+            return new BoundType(ErrorType, [], syntax);
         }
 
-        var typeRef = bound as BoundTypeRef;
-        if (bound is BoundValueOrTypeRef valueOrType)
-            typeRef = valueOrType.AsTypeRef;
+        var typeRef = bound as BoundType;
+        if (bound is BoundValueOrType valueOrType)
+            typeRef = valueOrType.AsType;
 
         if (typeRef is null)
         {
@@ -334,16 +343,16 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
                 sideEffects.ReportError(new Diagnostic.NotAType([], syntax));
             }
 
-            return new BoundTypeRef(ErrorType, [], syntax);
+            return new BoundType(ErrorType, [], syntax);
         }
 
         if (!CheckTypeUsage(typeRef, usage, syntax))
-            return new BoundTypeRef(ErrorType, [], syntax);
+            return new BoundType(ErrorType, [], syntax);
 
         return typeRef;
     }
 
-    private bool CheckTypeUsage(BoundTypeRef typeRef, TypeUsage usage, ExprSyntax syntax)
+    private bool CheckTypeUsage(BoundType type, TypeUsage usage, ExprSyntax syntax)
     {
         if (usage is TypeUsage.Local)
             return true;
@@ -355,18 +364,18 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (owner.IsInternal || compilation.CanSeeInternals)
             return true;
 
-        return CheckRecursive(typeRef);
+        return CheckRecursive(type);
 
-        bool CheckRecursive(BoundTypeRef currentRef)
+        bool CheckRecursive(BoundType current)
         {
-            if (currentRef.Type.IsInternal)
+            if (current.Type.IsInternal)
             {
                 sideEffects.DiagnosticBag.ReportError(
-                    new Diagnostic.InconsistentVisibility(currentRef, owner));
+                    new Diagnostic.InconsistentVisibility(current, owner));
                 return false;
             }
 
-            return currentRef.TypeArguments.All(CheckRecursive);
+            return current.TypeArguments.All(CheckRecursive);
         }
     }
 
@@ -577,7 +586,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private NamespaceSymbol? BindUsingDirective(UsingDirectiveSyntax syntax)
     {
-        if (BindNamespace(syntax.NameExpr) is not BoundNamespaceRef nsRef) 
+        if (BindNamespace(syntax.NameExpr) is not BoundNamespace nsRef) 
             return null;
 
         return nsRef.Namespace;
@@ -586,7 +595,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     public BoundNode BindNamespace(ExprSyntax syntax)
     {
         var boundExpr = BindExpr(syntax, LookupOptions.OnlyNamespace, ValueUsage.None);
-        if (boundExpr is not BoundNamespaceRef nsRef)
+        if (boundExpr is not BoundNamespace nsRef)
         {
             if (boundExpr is not BoundError)
             {
@@ -1294,8 +1303,11 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     #region Operators and Assignment
 
-    private BoundValue BindUnary(UnaryExprSyntax syntax, TypeSymbol? expectedType)
+    private BoundNode BindUnary(UnaryExprSyntax syntax, LookupOptions lookupOptions, TypeSymbol? expectedType)
     {
+        if (syntax.Operator.Kind is TokenKind.Ampersand)
+            return BindReference(syntax, lookupOptions);
+        
         // Special case "-10" to go into number literal binding directly,
         // because "2147483648" is too big, but "-2147483648" isn't.
         if (syntax.Operator.Kind is TokenKind.Minus &&
@@ -1325,6 +1337,29 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             receiver: new BoundArgument(left, op.SelfParameter, isMut: false, syntax: null),
             arguments: [],
             syntax);
+    }
+
+    private BoundNode BindReference(UnaryExprSyntax syntax, LookupOptions lookupOptions)
+    {
+        var bound = BindExpr(syntax.Operand, lookupOptions, ValueUsage.Read, expectedType: null);
+
+        if (bound is BoundUnappliedVariant unappliedVariant)
+            return BindError(bound.Syntax!, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
+        
+        if (bound is BoundTypeInit typeInit)
+            return new BoundTypeInitRef(typeInit, syntax);
+        if (bound is BoundValue { PlaceKind: PlaceKind.MutPlace } value)
+            return new BoundPlaceRef(value, syntax);
+        if (bound is BoundType type) 
+            return new BoundType(new RefTypeSymbol(type.Type), [], syntax);
+
+        if (bound is BoundUnspecializedType unspecializedType)
+        {
+            sideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedType.Type, syntax));
+            return new BoundType(ErrorType, [], syntax);
+        }
+
+        return BindError(syntax, new Diagnostic.CannotTakeReference(bound));
     }
 
     private BoundValue BindBinary(BinaryExprSyntax syntax)
@@ -1721,7 +1756,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             if (bound is BoundError)
                 continue;
 
-            if (bound is IBoundSymbolRef symbolRef)
+            if (bound is IBoundSymbol symbolRef)
                 symbols.Add(symbolRef.Symbol);
             else if (bound is BoundFunGroup funGroup)
             {
@@ -1782,10 +1817,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         var receiver = left is not null ? ReplaceBoundValueOrTypeRef(left, symbol) : null;
         var boundSymbol = symbol switch
         {
-            NamespaceSymbol @namespace => new BoundNamespaceRef(@namespace, syntax),
+            NamespaceSymbol @namespace => new BoundNamespace(@namespace, syntax),
             TypeSymbol type => type.TypeParameters.Length > 0
-                ? new BoundUnspecializedTypeRef(type, syntax)
-                : new BoundTypeRef(type, [], syntax),
+                ? new BoundUnspecializedType(type, syntax)
+                : new BoundType(type, [], syntax),
 
             LocalSymbol local => new BoundLocal(local, syntax),
             FieldSymbol field => BindFieldAccess(field, receiver, syntax),
@@ -1848,8 +1883,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
         Symbol lookupOn = left switch
         {
-            BoundTypeRef typeRef => typeRef.Type,
-            BoundNamespaceRef namespaceRef => namespaceRef.Namespace,
+            BoundType typeRef => typeRef.Type,
+            BoundNamespace namespaceRef => namespaceRef.Namespace,
             BoundValue value => value.Type,
             _ => throw new UnreachableException(),
         };
@@ -1877,9 +1912,13 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
         return left switch
         {
-            BoundValue or BoundTypeRef or BoundNamespaceRef => left,
+            // Insert automatic deref for refs
+            BoundValue { PlaceKind: PlaceKind.ReadOnlyPlace or PlaceKind.MutPlace, Type: RefTypeSymbol } value
+                => new BoundDeref(value),
+            
+            BoundValue or BoundType or BoundNamespace => left,
 
-            BoundUnspecializedTypeRef unspecializedTypeRef
+            BoundUnspecializedType unspecializedTypeRef
                 => BindError(syntax.Left, new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax.Left)),
             BoundUnappliedVariant unappliedVariant
                 => BindError(syntax.Left, new Diagnostic.MissingPayload(unappliedVariant.Variant, syntax.Left)),
@@ -1906,7 +1945,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (implicitBase is ErrorTypeSymbol)
             return new BoundLookupError([], ErrorType, syntax);
 
-        var boundLeft = BoundTypeRef.WithoutSyntax(implicitBase);
+        var boundLeft = BoundType.WithoutSyntax(implicitBase);
         
         if (syntax.Member.Token == compilation.Probe)
         {
@@ -1920,7 +1959,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     
     private BoundNode ReplaceBoundValueOrTypeRef(BoundNode node, Symbol? resolvedSymbol)
     {
-        if (node is not BoundValueOrTypeRef valueOrType)
+        if (node is not BoundValueOrType valueOrType)
             return node;
 
         BoundNode replaced = resolvedSymbol switch
@@ -1930,10 +1969,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             FieldSymbol or VariableSymbol => valueOrType.AsValue,
 
             // Funs can be static or instance members.
-            FunSymbol fun => fun.IsStatic ? valueOrType.AsTypeRef : valueOrType.AsValue,
+            FunSymbol fun => fun.IsStatic ? valueOrType.AsType : valueOrType.AsValue,
 
             // Types/Namespaces/Consts are always accessed through the type.
-            TypeSymbol or NamespaceSymbol or ConstSymbol => valueOrType.AsTypeRef,
+            TypeSymbol or NamespaceSymbol or ConstSymbol => valueOrType.AsType,
 
             // No symbol access through it means it's a value
             _ => valueOrType.AsValue,
@@ -1952,13 +1991,13 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
         // A field name could still be interpreted as a type ref if
         // the field is named after its type.
-        BoundTypeRef? asTypeRef = null;
+        BoundType? asTypeRef = null;
         if (nameSyntax.Text.SequenceEqual(field.Type.Name))
         {
             // Try to bind it as type as well.
             var typeLookup = LookupName(nameSyntax, LookupOptions.OnlyType);
             if (typeLookup.SingleViable is TypeSymbol { TypeParameters.Length: 0 } type)
-                asTypeRef = new BoundTypeRef(type, [], syntax);
+                asTypeRef = new BoundType(type, [], syntax);
         }
 
         if (receiver is null)
@@ -1999,7 +2038,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         }
 
         var asField = new BoundField(valueReceiver, field, syntax);
-        return asTypeRef is not null ? new BoundValueOrTypeRef(asField, asTypeRef) : asField;
+        return asTypeRef is not null ? new BoundValueOrType(asField, asTypeRef) : asField;
     }
 
     private BoundNode BindConstAccess(ConstSymbol constSymbol, BoundNode? receiver, ExprSyntax syntax)
@@ -2041,7 +2080,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             case BoundFunGroup { HasTypeArguments: false } funGroup:
                 return funGroup.WithTypeArguments(typeArgs, syntax);
 
-            case BoundUnspecializedTypeRef unspecializedTypeRef:
+            case BoundUnspecializedType unspecializedTypeRef:
             {
                 if (typeArgs.Any(a => a.Type is ErrorTypeSymbol))
                 {
@@ -2058,10 +2097,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
                 }
 
                 var specializedType = unspecializedTypeRef.Type.Specialize([.. typeArgs.Select(a => a.Type)]);
-                return new BoundTypeRef(specializedType, typeArgs, syntax);
+                return new BoundType(specializedType, typeArgs, syntax);
             }
 
-            case BoundTypeRef { Type.TypeParameters.Length: 0 } nonGenericTypeRef:
+            case BoundType { Type.TypeParameters.Length: 0 } nonGenericTypeRef:
                 return BindError(syntax, new Diagnostic.NotGeneric(nonGenericTypeRef.Type, syntax));
 
             default:
@@ -2081,8 +2120,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         {
             BoundFunGroup funGroup => BindFunCall(funGroup, syntax),
 
-            BoundTypeRef typeRef => BindTypeInit(typeRef, syntax),
-            BoundUnspecializedTypeRef unspecializedTypeRef => BindTypeInit(unspecializedTypeRef, syntax),
+            BoundType typeRef => BindTypeInit(typeRef, syntax),
+            BoundUnspecializedType unspecializedTypeRef => BindTypeInit(unspecializedTypeRef, syntax),
             
             BoundUnappliedVariant unappliedVariant => BindVariantInitializer(unappliedVariant, syntax),
             BoundVariant variant => Error(new Diagnostic.UnexpectedPayload(variant.Variant, syntax.ArgList)),
@@ -2373,12 +2412,12 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     }
 
 
-    private union BoundMaybeUnspecializedTypeRef(BoundTypeRef, BoundUnspecializedTypeRef)
+    private union BoundMaybeUnspecializedTypeRef(BoundType, BoundUnspecializedType)
     {
         public TypeSymbol Type => this switch
         {
-            BoundTypeRef typeRef => typeRef.Type,
-            BoundUnspecializedTypeRef unsp => unsp.Type,
+            BoundType typeRef => typeRef.Type,
+            BoundUnspecializedType unsp => unsp.Type,
         };
     }
 
@@ -2399,7 +2438,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         var arguments = BindArguments(init, syntax.ArgList);
             
         // --- Specialize and infer type arguments if necessary
-        if (typeRef is BoundUnspecializedTypeRef)
+        if (typeRef is BoundUnspecializedType)
         {
             if (InferTypeArguments(type, arguments, syntax) is not TypeSymbol specializedType)
                 return new BoundCallError([init], arguments, ErrorType, syntax);
@@ -2619,10 +2658,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             {
                 BoundValue value => TypeName(value.Type),
                 BoundUnappliedVariant unappliedVariant => TypeName(unappliedVariant.Variant.Owner),
-                BoundTypeRef typeRef => TypeName(typeRef.Type),
-                BoundUnspecializedTypeRef typeRef => TypeName(typeRef.Type),
+                BoundType typeRef => TypeName(typeRef.Type),
+                BoundUnspecializedType typeRef => TypeName(typeRef.Type),
                 BoundFunGroup => "fun",
-                BoundNamespaceRef => "namespace",
+                BoundNamespace => "namespace",
                 BoundPattern => "pattern",
                 BoundStmt => "stmt",
             };

@@ -4,7 +4,7 @@ using AxlCompiler.Syntax;
 namespace AxlCompiler.Binding.BoundTree;
 
 public sealed class BoundUnappliedVariant(VariantSymbol variant, SyntaxNode? syntax)
-    : BoundNode(syntax), IBoundSymbolRef
+    : BoundNode(syntax), IBoundSymbol
 {
     public VariantSymbol Variant { get; } = variant;
 
