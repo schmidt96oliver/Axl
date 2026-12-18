@@ -1,11 +1,11 @@
 namespace Base;
 
 struct List[T] {
-    _buffer: _UnsafeMutBuffer[T];
+    _buffer: &_UnsafeMutBuffer[T];
     _start: I32;
     _length: I32;
 
-    _init(buffer: _UnsafeMutBuffer[T], start: I32, length: I32) {
+    _init(buffer: &_UnsafeMutBuffer[T], start: I32, length: I32) {
         @Require(start >= 0);
         @Require(length >= 0);
         @Require(start + length <= @_BufferLength(buffer));
@@ -17,7 +17,7 @@ struct List[T] {
         _length = length;
     }
 
-    _init(buffer: _UnsafeMutBuffer[T]) {
+    _init(buffer: &_UnsafeMutBuffer[T]) {
         @_BufferFreeze(buffer);
 
         _buffer = buffer;

@@ -336,6 +336,9 @@ public sealed class BaseLibrary(Compilation compilation)
 
     public TypeSymbol UnsafeMutBuffer(TypeSymbol itemType)
     {
+        // It is a refonly struct type, so we always need to
+        // return a ref type.
+        
         var buffer = Get(KnownName.UnsafeMutBuffer_T);
         if (buffer.TypeParameters.Length != 1)
         {
@@ -344,7 +347,8 @@ public sealed class BaseLibrary(Compilation compilation)
             return Error;
         }
 
-        return buffer.Specialize([itemType]);
+        var specialized = buffer.Specialize([itemType]);
+        return new RefTypeSymbol(specialized);
     }
     
     public RangeTypeInfo? RangeInfo

@@ -2525,6 +2525,9 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (target is TypeParameterSymbol targetParam)
             return [(targetParam, argument)];
 
+        if (target is RefTypeSymbol refTarget && argument is RefTypeSymbol refArgument)
+            return CollectTypeArgumentHints(refTarget.Inner, refArgument.Inner);
+        
         if (Equals(target.OriginalDefinition, argument.OriginalDefinition))
         {
             return Enumerable.Range(0, target.TypeArguments.Length)

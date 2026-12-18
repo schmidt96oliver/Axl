@@ -2,9 +2,9 @@
 
 struct String
 { 
-    _utf8: _UnsafeMutBuffer[U8];
+    _utf8: &_UnsafeMutBuffer[U8];
 
-    _init(utf8: _UnsafeMutBuffer[U8])
+    _init(utf8: &_UnsafeMutBuffer[U8])
     {
         @_BufferFreeze(utf8);
         _utf8 = utf8;

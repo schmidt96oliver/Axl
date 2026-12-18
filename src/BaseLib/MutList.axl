@@ -2,7 +2,7 @@ namespace Base;
 
 refonly struct MutList[T]
 {
-    _buffer: _UnsafeMutBuffer[T];
+    _buffer: &_UnsafeMutBuffer[T];
     _length: I32;
 
     init()
@@ -79,7 +79,7 @@ refonly struct MutList[T]
         At(j) = temp;
     }
 
-    mut fun _AddBuffer(buffer: _UnsafeMutBuffer[T], start: I32, length: I32) {
+    mut fun _AddBuffer(buffer: &_UnsafeMutBuffer[T], start: I32, length: I32) {
         @Require(start >= 0);
         @Require(length >= 0 && start + length <= @_BufferLength(buffer));
 

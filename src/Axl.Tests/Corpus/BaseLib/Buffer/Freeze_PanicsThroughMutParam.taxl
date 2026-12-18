@@ -6,7 +6,7 @@ let b = @_BufferNew[P](1);
 @_BufferAt(b, 0) = P(1);
 F(mut @_BufferAt(b, 0), b);
 
-fun F(mut p: P, b: _UnsafeMutBuffer[P])
+fun F(mut p: P, b: &_UnsafeMutBuffer[P])
 {
     @_BufferFreeze(b);
     p.X = 2;

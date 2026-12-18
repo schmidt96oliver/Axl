@@ -14,6 +14,7 @@
   * [ ] `&` UnappliedPayload
   * [ ] Reference semantics
   * [ ] TypeUsage check for `&` types
+  * [ ] Type argument inference through `&`
 
 * TESTS refonly struct
   * [ ] Plain type
