@@ -16,6 +16,7 @@
   * [ ] Reference semantics
   * [ ] TypeUsage check for `&` types
   * [ ] Type argument inference through `&`
+  * [ ] Take `&` of a generic type
 
 * TESTS refonly struct
   * [ ] Plain type
