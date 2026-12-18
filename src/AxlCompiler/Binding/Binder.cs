@@ -232,17 +232,14 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     public BoundValue BindValue(ExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
         var bound = BindExpr(syntax, LookupOptions.Any, usage, expectedType);
-        return BindAsValue(bound, expectedType, usage);
-    }
-    
-    public BoundValue BindAsValue(BoundNode bound, TypeSymbol? expectedType, ValueUsage usage)
-    {
         bound = ReplaceBoundValueOrTypeRef(bound, null);
 
         if (bound is BoundUnappliedVariant unappliedVariant)
             return BindError(bound.Syntax!, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
         if (bound is not BoundValue value)
             return BindError(bound.Syntax!, new Diagnostic.NotAValue(bound));
+        if (bound is BoundTypeInit { Type: NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } } refOnlyType })
+            return BindError(bound.Syntax!, new Diagnostic.RefOnlyWithoutRef(refOnlyType, bound.Syntax!));
 
         if (value is BoundError)
             return value;
@@ -346,6 +343,13 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             return new BoundType(ErrorType, [], syntax);
         }
 
+        if (typeRef.Type is NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } })
+        {
+            // Named a refonly struct without a ref!
+            sideEffects.ReportError(new Diagnostic.RefOnlyWithoutRef(typeRef.Type, syntax));
+            return new BoundType(ErrorType, [], syntax);
+        }
+        
         if (!CheckTypeUsage(typeRef, usage, syntax))
             return new BoundType(ErrorType, [], syntax);
 

@@ -1069,4 +1069,32 @@ public partial record Diagnostic
                 : $"{string.Join(", ", MissingVariants[..^1].Select(v => $"‘{v.Name}‘"))} and ‘{MissingVariants[^1].Name}‘";
         }
     }
+
+    /// <summary>
+    /// A ‘refonly‘ struct named as a type without ‘&amp;‘, like ‘let a: Thing‘.
+    /// <paramref name="Syntax" /> is the type syntax.
+    /// </summary>
+    public sealed record RefOnlyWithoutRef(TypeSymbol Type, SyntaxNode Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        public override string Message
+            => $"Cannot use ‘{Type.FullName}‘ without a reference, because it is a ‘refonly‘ struct.";
+
+        public override string Hint => $"Write ‘&{Type.FullName}‘.";
+    }
+
+    /// <summary>
+    /// A ‘refonly‘ struct created without ‘&amp;‘, like ‘let b = Thing(1, 2)‘.
+    /// <paramref name="Syntax" /> is the init call.
+    /// </summary>
+    public sealed record RefOnlyInitWithoutRef(TypeSymbol Type, SyntaxNode Syntax) : Error
+    {
+        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.Callee(Syntax)];
+
+        public override string Message
+            => $"Cannot create ‘{Type.FullName}‘ without a reference, because it is a ‘refonly‘ struct.";
+
+        public override string Hint => $"Write ‘&{Type.FullName}(…)‘.";
+    }
 }

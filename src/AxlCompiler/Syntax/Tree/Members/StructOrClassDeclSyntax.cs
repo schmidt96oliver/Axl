@@ -8,6 +8,8 @@ public sealed class StructOrClassDeclSyntax(ImmutableArray<SyntaxElement> childr
     public Token StructOrClassKw
         => Children.OfType<Token>().First(child => child is { Kind: TokenKind.ClassKw or TokenKind.StructKw });
     
+    public Token? RefOnlyKw => Children.OfType<Token>().FirstOrDefault(child => child is { Kind: TokenKind.RefOnlyKw });
+    
     public TypeParamListSyntax? TypeParameterList => Children.FirstOfTypeOrNull<TypeParamListSyntax>();
     
     public Token Name => Children.OfType<Token>().First(t => t.Kind is TokenKind.Identifier);

@@ -34,7 +34,8 @@ public static class SymbolFormatter
             {
                 NamedTypeSymbol { Definition: var definition } => definition switch
                 {
-                    StructDefinition => "struct",
+                    StructDefinition { IsRefOnly: false } => "struct",
+                    StructDefinition { IsRefOnly: true } => "refonly struct",
                     ClassDefinition => "class",
                     EnumDefinition => "enum",
                 },

@@ -7,6 +7,19 @@
 * `TypeInit` -> `StructInit`
 * "byref" keyword
 
+* explicit deref `a.*. ...`; Disallow for refonly structs
+
+* TESTS `&` types
+  * [ ] `&` MissingTypeArguments
+  * [ ] `&` UnappliedPayload
+  * [ ] Reference semantics
+  * [ ] TypeUsage check for `&` types
+
+* TESTS refonly struct
+  * [ ] Plain type
+  * [ ] Plain init
+
+
 * LSP Rename
 * Move `String` to use `List[U8]`
 

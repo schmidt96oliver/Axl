@@ -46,6 +46,7 @@ public enum TokenKind
     EnumKw,
     IsKw,
     SwitchKw,
+    RefOnlyKw,
 
     // --- Literals
     NumberLiteral,

@@ -123,9 +123,20 @@ public partial class Parser
 
     private MarkClose EatStructOrClassDecl(Anchor anchor)
     {
-        Debug.Assert(_scanner.IsAt(TokenKind.ClassKw) || _scanner.IsAt(TokenKind.StructKw));
+        Debug.Assert(_scanner.IsAt(TokenKind.ClassKw) || _scanner.IsAt(TokenKind.StructKw) || _scanner.IsAt(TokenKind.RefOnlyKw));
 
         var decl = _scanner.Open();
+
+        if (_scanner.IsAt(TokenKind.RefOnlyKw))
+        {
+            _scanner.Eat();
+            if (!_scanner.IsAt(TokenKind.StructKw))
+            {
+                _scanner.ReportMissingTokenHere(TokenKind.StructKw);
+                return _scanner.Close(decl, SyntaxKind.Garbage);
+            }
+        }
+        
         _scanner.Eat();
 
         EnsureToken(TokenKind.Identifier);

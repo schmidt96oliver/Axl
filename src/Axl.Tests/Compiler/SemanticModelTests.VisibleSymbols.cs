@@ -114,7 +114,7 @@ public sealed partial class SemanticModelTests
                                                         """, showBase: true), """
                 List (struct Base.List[T])
                 Maybe (enum Base.Maybe[T])
-                MutList (class Base.MutList[T])
+                MutList (refonly struct Base.MutList[T])
                 MutString (class Base.MutString)
                 Panic (fun Base.Panic(message: Base.String): Base.Never)
                 Panic (fun Base.Panic(): Base.Never)

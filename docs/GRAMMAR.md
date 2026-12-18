@@ -30,7 +30,7 @@ EnumBody        = "{" (ConstDecl | FunDecl | VariantDecl)* "}"
 VariantDecl     = IdName VariantPayload? ";"
 VariantPayload  = "(" TypeName ")"
 
-StructOrClass   = Annotation* ("struct" | "class") IdName TypeParamList? (StructOrClassBody | ";")
+StructOrClass   = "refonly"? ("struct" | "class") IdName TypeParamList? (StructOrClassBody | ";")
 StructOrClassBody = "{" (ConstDecl | FieldDecl | FunDecl | InitDecl)* "}"
 FieldDecl       = IdName TypeAnnotation ";"
 
