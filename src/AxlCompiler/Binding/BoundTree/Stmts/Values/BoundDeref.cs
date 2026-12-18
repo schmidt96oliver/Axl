@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using AxlCompiler.Symbols;
+﻿using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
@@ -8,8 +7,6 @@ public sealed class BoundDeref : BoundValue
 {
     public BoundDeref(BoundValue refPlace, SyntaxNode? syntax = null) : base(syntax)
     {
-        Guard.MustBe(refPlace.PlaceKind is PlaceKind.MutPlace or PlaceKind.ReadOnlyPlace, "Deref only valid on places.");
-
         Type = refPlace.Type switch
         {
             RefTypeSymbol refType => refType.Inner,

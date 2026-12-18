@@ -1,0 +1,14 @@
+//@run
+
+let t = &Ref(1);
+t.Self().Int = 2;
+PrintLine("{ t.Int }");
+//= 2
+
+struct Ref 
+{ 
+    Int: I32; 
+    init;
+    
+    mut fun Self(): &Ref = &self;
+}

@@ -5,7 +5,8 @@
 # Now
 
 * `TypeInit` -> `StructInit`
-* "byref" keyword
+
+* Put shit on the heap actually. Box them before! They must survive!
 
 * explicit deref `a.*. ...`; Disallow for refonly structs
 

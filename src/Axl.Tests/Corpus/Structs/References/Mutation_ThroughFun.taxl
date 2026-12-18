@@ -1,0 +1,22 @@
+//@run
+
+let t = &Ref(1);
+Modify(t);
+PrintLine("{ t.Int }");
+//= 2
+
+t.ModifyMethod();
+PrintLine("{ t.Int }");
+//= 3
+
+struct Ref 
+{ 
+    Int: I32; 
+    init;
+
+    mut fun ModifyMethod()
+        = Int = 3; 
+}
+
+fun Modify(ref: &Ref)
+    = ref.Int = 2;

@@ -315,11 +315,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     public BoundType BindType(ExprSyntax syntax, TypeUsage usage)
     {
-        var bound = syntax switch
-        {
-            UnaryExprSyntax { Operator.Kind: TokenKind.Ampersand } unary => BindReference(unary, LookupOptions.OnlyType),
-            _ => BindExpr(syntax, LookupOptions.OnlyType, ValueUsage.None, expectedType: null)
-        };
+        var bound = BindExpr(syntax, LookupOptions.OnlyType, ValueUsage.None, expectedType: null);
             
         if (bound is BoundUnspecializedType unspecializedTypeRef)
         {
@@ -1917,7 +1913,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return left switch
         {
             // Insert automatic deref for refs
-            BoundValue { PlaceKind: PlaceKind.ReadOnlyPlace or PlaceKind.MutPlace, Type: RefTypeSymbol } value
+            BoundValue { Type: RefTypeSymbol } value
                 => new BoundDeref(value),
             
             BoundValue or BoundType or BoundNamespace => left,

@@ -1,0 +1,14 @@
+//@run
+//@internals-visible
+
+// A reference through a frozen buffer can be mutated normally.
+
+let buffer = @_BufferNew[&Item](1);
+@_BufferAt(buffer, 0) = &Item(0);
+@_BufferFreeze(buffer);
+
+@_BufferAt(buffer, 0).Field = 1;
+Print("{@_BufferAt(buffer, 0).Field}");
+//= 1
+
+struct Item { Field: I32; init; }
