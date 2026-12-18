@@ -49,7 +49,7 @@ public partial class Parser
                     openToken: TokenKind.OpenBracket,
                     closeToken: TokenKind.CloseBracket,
                     listKind: SyntaxKind.SubscriptArgList,
-                    itemFirst: TokenSet.Of(TokenKind.Identifier),
+                    itemFirst: TokenSet.Of(TokenKind.Identifier, TokenKind.Ampersand),
                     allowEmpty: false,
                     ensureItem: a => EnsureTypeName(a),
                     expectedOpenSyntax: null,
