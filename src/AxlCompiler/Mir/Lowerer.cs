@@ -277,7 +277,8 @@ public class Lowerer
         BoundContinue => LowerContinue(),
 
         BoundCall boundCall => LowerCallOperand(boundCall, MakeTempPlace(boundCall.Type)),
-        BoundVariant variant => LowerVariant(variant, MakeTempPlace(variant.Type)),
+        BoundVariant variant => LowerVariant(variant, MakeTempPlace(variant.Type), box: false),
+        BoundVariantRef variantRef => LowerVariant(variantRef.Variant, MakeTempPlace(variantRef.Type), box: true),
         BoundStructInit boundStructInit => LowerStructInit(boundStructInit, MakeTempPlace(boundStructInit.Type), box: false),
         BoundStructInitRef boundStructInitRef => LowerStructInit(boundStructInitRef.StructInit, MakeTempPlace(boundStructInitRef.Type), box: true),
 
@@ -303,7 +304,9 @@ public class Lowerer
             case BoundCall call:
                 return LowerCallOperand(call, target);
             case BoundVariant variant:
-                return LowerVariant(variant, target);
+                return LowerVariant(variant, target, box: false);
+            case BoundVariantRef variantRef:
+                return LowerVariant(variantRef.Variant, target, box: true);
             
             case BoundStructInit structInit:
                 return LowerStructInit(structInit, target, box: false);
@@ -972,7 +975,7 @@ public class Lowerer
         
         BoundPlaceRef placeRef => MightHaveSideEffects(placeRef.PlaceValue),
         BoundDeref deref => MightHaveSideEffects(deref.RefPlace),
-        BoundVariant => false,
+        BoundVariant or BoundVariantRef => false,
 
         BoundIf or BoundSwitch => true, // Lowers to temp anyway
         BoundStructInit or BoundStructInitRef => true, // Lowers to temp anyway
@@ -1019,9 +1022,16 @@ public class Lowerer
         return new Operand.Copy(target);
     }
 
-    private Operand LowerVariant(BoundVariant variant, Place target)
+    private Operand LowerVariant(BoundVariant variant, Place target, bool box)
     {
-        Emit(new Instruction.Variant(target,
+        var variantTarget = target;
+        if (box)
+        {
+            Emit(new Instruction.NewBox(target, variant.Type));
+            variantTarget = new Place.Deref(target);
+        }
+        
+        Emit(new Instruction.Variant(variantTarget,
             variant.Variant,
             Payload: LowerOperand(variant.Payload),
             variant.Syntax));

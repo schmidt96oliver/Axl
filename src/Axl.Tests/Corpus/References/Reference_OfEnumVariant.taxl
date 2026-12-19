@@ -1,0 +1,9 @@
+//@run
+
+enum Thing { Some(I32); }
+
+let ref: &Thing = &.Some(1);    // implicit base working
+if (ref.* is .Some(let r)) {
+    Print("{ r }");
+    //= 1
+}

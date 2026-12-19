@@ -215,6 +215,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             ImplicitMemberAccessExprSyntax implicitMemberAccess => BindImplicitMemberAccess(implicitMemberAccess, implicitBase, lookupOptions),
             DerefExprSyntax deref => BindDeref(deref, implicitBase),
             CallExprSyntax call => BindCall(call, implicitBase),
+            UnaryExprSyntax { Operator.Kind: TokenKind.Ampersand } reference => BindReference(reference, implicitBase, lookupOptions),
             _ => null,
         };
         
@@ -1300,7 +1301,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     private BoundNode BindUnary(UnaryExprSyntax syntax, LookupOptions lookupOptions, TypeSymbol? expectedType)
     {
         if (syntax.Operator.Kind is TokenKind.Ampersand)
-            return BindReference(syntax, lookupOptions);
+            return BindReference(syntax, expectedType, lookupOptions);
         
         // Special case "-10" to go into number literal binding directly,
         // because "2147483648" is too big, but "-2147483648" isn't.
@@ -1333,9 +1334,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             syntax);
     }
 
-    private BoundNode BindReference(UnaryExprSyntax syntax, LookupOptions lookupOptions)
+    private BoundNode BindReference(UnaryExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions lookupOptions)
     {
-        var bound = BindExpr(syntax.Operand, lookupOptions, ValueUsage.Read, expectedType: null);
+        var derefImplicitBase = (implicitBase as RefTypeSymbol)?.Inner;
+        var bound = BindExprWithImplicitBase(syntax.Operand, derefImplicitBase, lookupOptions);
 
         if (bound is BoundUnappliedVariant unappliedVariant)
             return BindError(syntax, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
@@ -1346,6 +1348,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             return new BoundStructInitRef(structInit, syntax);
         if (bound is BoundType type) 
             return new BoundRefType(new RefTypeSymbol(type.Type), type, syntax);
+        if (bound is BoundVariant variant)
+            return new BoundVariantRef(variant, syntax);
 
         if (bound is BoundValue { PlaceKind: PlaceKind.MutPlace } value)
         {

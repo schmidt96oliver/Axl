@@ -4,9 +4,6 @@
 
 # Now
 
-* **References**
-    * `BoundVariantRef` to initialize enum variants in a box directly
-
 * **Refonly Structs**
     * Normal structs reject references. Also in type arguments
     * Needs `FrozenBuffer` or similar
