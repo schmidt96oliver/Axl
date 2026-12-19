@@ -53,9 +53,6 @@ public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<O
     public sealed record NewStruct(Place Target, TypeSymbol Struct, SyntaxNode? Syntax = null)
         : Instruction([Target], [], Syntax);
     
-    public sealed record NewClass(Place Target, TypeSymbol Class, SyntaxNode? Syntax = null)
-        : Instruction([Target], [], Syntax);
-    
     public sealed record NewBox(Place Target, TypeSymbol Struct, SyntaxNode? Syntax = null)
         : Instruction([Target], [], Syntax);
 

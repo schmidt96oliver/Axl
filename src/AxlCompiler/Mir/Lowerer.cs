@@ -209,8 +209,8 @@ public class Lowerer
 
         BoundCall boundCall => LowerCallOperand(boundCall, MakeTempPlace(boundCall.Type)),
         BoundVariant variant => LowerVariant(variant, MakeTempPlace(variant.Type)),
-        BoundTypeInit boundTypeInit => LowerTypeInit(boundTypeInit, MakeTempPlace(boundTypeInit.Type), box: false),
-        BoundTypeInitRef boundTypeInitRef => LowerTypeInit(boundTypeInitRef.TypeInit, MakeTempPlace(boundTypeInitRef.Type), box: true),
+        BoundStructInit boundStructInit => LowerStructInit(boundStructInit, MakeTempPlace(boundStructInit.Type), box: false),
+        BoundStructInitRef boundStructInitRef => LowerStructInit(boundStructInitRef.StructInit, MakeTempPlace(boundStructInitRef.Type), box: true),
 
         BoundError => new Operand.Error(Error),
 
@@ -236,10 +236,10 @@ public class Lowerer
             case BoundVariant variant:
                 return LowerVariant(variant, target);
             
-            case BoundTypeInit typeInit:
-                return LowerTypeInit(typeInit, target, box: false);
-            case BoundTypeInitRef typeInitRef:
-                return LowerTypeInit(typeInitRef.TypeInit, target, box: true);
+            case BoundStructInit structInit:
+                return LowerStructInit(structInit, target, box: false);
+            case BoundStructInitRef structInitRef:
+                return LowerStructInit(structInitRef.StructInit, target, box: true);
         }
 
         // All others need to lower to a temp and explicitly assigned to the target.
@@ -912,7 +912,7 @@ public class Lowerer
         BoundVariant => false,
 
         BoundIf or BoundSwitch => true, // Lowers to temp anyway
-        BoundTypeInit or BoundTypeInitRef => true, // Lowers to temp anyway
+        BoundStructInit or BoundStructInitRef => true, // Lowers to temp anyway
         BoundIsPattern isPattern => MightHaveSideEffects(isPattern.Input), 
 
         BoundConstLiteral => false,
@@ -929,30 +929,24 @@ public class Lowerer
     };
 
     
-    private Operand LowerTypeInit(BoundTypeInit typeInit, Place target, bool box)
+    private Operand LowerStructInit(BoundStructInit structInit, Place target, bool box)
     {
-        Debug.Assert(typeInit.Type is NamedTypeSymbol { Definition: SourceStructOrClassDefinition });
-        var isClass = typeInit.Type is NamedTypeSymbol { Definition: ClassDefinition };
+        Debug.Assert(structInit.Type is NamedTypeSymbol { Definition: StructDefinition });
 
-        var arguments = LowerArguments(typeInit.Arguments, typeInit.InitFun.Parameters);
+        var arguments = LowerArguments(structInit.Arguments, structInit.InitFun.Parameters);
 
-        if (box && !isClass)
+        if (box)
         {
-            Emit(new Instruction.NewBox(target, typeInit.Type));
-            arguments = [new Operand.Copy(target), .. arguments];
-        }
-        else if (isClass)
-        {
-            Emit(new Instruction.NewClass(target, typeInit.Type));
+            Emit(new Instruction.NewBox(target, structInit.Type));
             arguments = [new Operand.Copy(target), .. arguments];
         }
         else
         {
-            Emit(new Instruction.NewStruct(target, typeInit.Type));
+            Emit(new Instruction.NewStruct(target, structInit.Type));
             arguments = [new Operand.Ref(target), .. arguments];
         }
 
-        LowerCallTo(typeInit.InitFun, new Place.Discard(Never), arguments, typeInit.Syntax);
+        LowerCallTo(structInit.InitFun, new Place.Discard(Never), arguments, structInit.Syntax);
         return new Operand.Copy(target);
     }
 

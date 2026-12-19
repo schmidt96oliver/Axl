@@ -4,8 +4,8 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundTypeInit(
-    TypeSymbol type,
+public sealed class BoundStructInit(
+    TypeSymbol @struct,
     FunSymbol initFun,
     ImmutableArray<BoundArgument> arguments,
     SyntaxNode? syntax = null)
@@ -15,7 +15,7 @@ public sealed class BoundTypeInit(
     public ImmutableArray<BoundArgument> Arguments { get; } = arguments;
 
     /// <inheritdoc />
-    public override TypeSymbol Type { get; } = type;
+    public override TypeSymbol Type { get; } = @struct;
 
     public override IEnumerable<BoundStmt> GetChildren()
         => Arguments.Select(arg => arg.Value);

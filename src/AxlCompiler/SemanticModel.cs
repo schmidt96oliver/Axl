@@ -157,8 +157,8 @@ public sealed class SemanticModel(Compilation compilation)
         if (bindableSyntax.Parent is CallExprSyntax callExprSyntax && callExprSyntax.Callee == bindableSyntax)
         {
             var boundCall = BoundNodeFor(callExprSyntax);
-            if (boundCall is BoundTypeInit typeInit)
-                return new SymbolReference.Resolved(typeInit.Type, IsDeclaration: false, nameSyntax.Location);
+            if (boundCall is BoundStructInit structInit)
+                return new SymbolReference.Resolved(structInit.Type, IsDeclaration: false, nameSyntax.Location);
             if (boundCall is BoundCallError { Candidates.Length: > 0 } error && error.Candidates.All(c => c.Role is FunRole.Init))
             {
                 var types = error.Candidates.Select(f => (TypeSymbol)f.Owner!).Distinct();
@@ -205,7 +205,7 @@ public sealed class SemanticModel(Compilation compilation)
         var arguments = BoundNodeFor(callSyntax) switch
         {
             BoundCall call => call.Arguments,
-            BoundTypeInit typeInit => typeInit.Arguments,
+            BoundStructInit structInit => structInit.Arguments,
             BoundCallError error => error.Arguments,
             _ => []
         };
@@ -240,14 +240,14 @@ public sealed class SemanticModel(Compilation compilation)
 
             switch (symbol)
             {
-                // Structs and classes have type parameters
-                case NamedTypeSymbol { Definition: SourceStructOrClassDefinition typeDefinition } when typeDefinition
+                // Structs and enums have type parameters
+                case NamedTypeSymbol { Definition: StructDefinition structDefinition } when structDefinition
                     .DeclarationSyntax
                     .TypeParameterList?.Location.Contains(token.Location) == true:
                 {
                     if (token.Parent is not TypeParamSyntax) return null;
 
-                    return typeDefinition.TypeParameters.FirstOrDefault(typeParam =>
+                    return structDefinition.TypeParameters.FirstOrDefault(typeParam =>
                         typeParam.NameSyntax.Contains(token));
                 }
                 

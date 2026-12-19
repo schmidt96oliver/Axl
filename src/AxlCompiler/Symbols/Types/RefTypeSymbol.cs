@@ -12,9 +12,6 @@ public sealed class RefTypeSymbol(TypeSymbol inner)
 {
     public TypeSymbol Inner { get; } = inner;
 
-    public override bool IsValueType => false;
-    public override bool IsReferenceType => true;
-
     /// <inheritdoc />
     public override bool IsInternal => Inner.IsInternal;
 

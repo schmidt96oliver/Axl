@@ -174,10 +174,10 @@ internal sealed class ScopeFactory(Compilation compilation)
             _ => Region.FileMembers,
         },
 
-        StructOrClassDeclSyntax or EnumDeclSyntax => child switch
+        StructDeclSyntax or EnumDeclSyntax => child switch
         {
             TypeParamListSyntax => Region.MemberHeader,
-            StructOrClassBodySyntax or EnumBodySyntax => Region.TypeMembers,
+            StructBodySyntax or EnumBodySyntax => Region.TypeMembers,
             _ => null,
         },
 
@@ -429,7 +429,7 @@ internal sealed class ScopeFactory(Compilation compilation)
 
                 // Don't descend into syntax that declares or belongs to declarations.
                 // They shouldn't even be here.
-                FileSyntax or MemberDeclSyntax or EnumBodySyntax or FunBodySyntax or StructOrClassBodySyntax
+                FileSyntax or MemberDeclSyntax or EnumBodySyntax or FunBodySyntax or StructBodySyntax
                     or NamespaceDeclSyntax or NamespaceNameSyntax or ParamListSyntax or ParamSyntax
                     or TypeParamListSyntax or ReturnTypeAnnotationSyntax or UsingDirectiveSyntax or FunNameSyntax
                     or VariantPayloadSyntax or TypeParamSyntax => false,

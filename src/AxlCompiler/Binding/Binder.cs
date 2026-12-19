@@ -238,7 +238,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             return BindError(bound.Syntax!, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
         if (bound is not BoundValue value)
             return BindError(bound.Syntax!, new Diagnostic.NotAValue(bound));
-        if (bound is BoundTypeInit { Type: NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } } refOnlyType })
+        if (bound is BoundStructInit { Type: NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } } refOnlyType })
             return BindError(bound.Syntax!, new Diagnostic.RefOnlyInitWithoutRef(refOnlyType, bound.Syntax!));
 
         if (value is BoundError)
@@ -282,25 +282,21 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return true;
     }
 
-    private static bool CanMutReturnValueEscape(BoundValue root)
+    private static bool CanMutReturnValueEscape(BoundValue value)
     {
         // Stay silent on errors.
-        if (root is BoundError)
+        if (value is BoundError)
             return true;
 
-        // If the place is reached through a reference type, it may
-        // escape, because memory management will keep it alive.
-        // So even fields of reference typed locals may escape.
-        // The local or the field itself must not escape though, because it will
-        // not be kept alive.
-        if (root.PlacePath.Length > 1 && root.PlacePath[..^1].Any(v => v.Type.IsReferenceType))
-            return true;
-
-        // The place is only reached through value types, so what can escape is:
-        //    - Parameters
-        //    - mut return values of calls, where every argument (including receiver) can escape.
-        return root.PlaceRoot switch
+        return value.PlaceRoot switch
         {
+            // Reference types are derefed and the bound deref will be the root.
+            // Those types are kept alive by memory management and can escape.
+            BoundDeref => true,
+
+            // The place is only reached through value types, so what can escape is:
+            //    - Parameters
+            //    - mut return values of calls, where every argument (including receiver) can escape.
             BoundLocal
             {
                 Local: ParameterSymbol { IsMut: true },
@@ -647,7 +643,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         {
             FunDeclSyntax funDecl => BindSourceFunDeclaration(owner, funDecl),
             InitDeclSyntax initDecl => BindInitDeclaration(owner, initDecl),
-            StructOrClassDeclSyntax structOrClass => BindStructOrClassDeclaration(owner, structOrClass),
+            StructDeclSyntax @struct => BindStructDeclaration(owner, @struct),
             EnumDeclSyntax enumDecl => BindEnumDeclaration(owner, enumDecl),
             ConstDeclSyntax constDecl => BindConstDeclaration(owner, constDecl),
 
@@ -700,12 +696,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             isMut = false;
         }
 
-        if (syntax.MutKw is not null && fun.Owner is NamedTypeSymbol { Definition: not StructDefinition and not EnumDefinition })
-        {
-            sideEffects.ReportError(new Diagnostic.ClassFunCannotBeMut(syntax.MutKw, fun.Name));
-            isMut = false;
-        }
-        else if (syntax.MutKw is not null && isStatic)
+        if (syntax.MutKw is not null && isStatic)
         {
             sideEffects.ReportError(new Diagnostic.StaticFunCannotBeMut(syntax.MutKw, fun.Name));
             isMut = false;
@@ -716,19 +707,17 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             : null;
     }
 
-    private TypeSymbol BindStructOrClassDeclaration(Symbol owner, StructOrClassDeclSyntax syntax)
+    private TypeSymbol BindStructDeclaration(Symbol owner, StructDeclSyntax syntax)
     {
-        return syntax.StructOrClassKw.Kind is TokenKind.ClassKw
-            ? new ClassDefinition(syntax, owner).Identity
-            : new StructDefinition(syntax, owner).Identity;
+        return new StructDefinition(syntax, owner).Identity;
     }
 
     private FieldSymbol BindFieldDeclaration(Symbol owner, FieldDeclSyntax syntax)
     {
-        if (owner is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition } typeOwner)
-            throw new InvalidOperationException("Can only bind fields inside structs/classes.");
+        if (owner is not NamedTypeSymbol { Definition: StructDefinition } structOwner)
+            throw new InvalidOperationException("Can only bind fields inside structs.");
 
-        return new FieldDefinition(syntax, typeOwner).Identity;
+        return new FieldDefinition(syntax, structOwner).Identity;
     }
 
     private Symbol BindConstDeclaration(Symbol owner, ConstDeclSyntax constDecl)
@@ -1346,8 +1335,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (bound is BoundUnappliedVariant unappliedVariant)
             return BindError(bound.Syntax!, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
         
-        if (bound is BoundTypeInit typeInit)
-            return new BoundTypeInitRef(typeInit, syntax);
+        if (bound is BoundStructInit structInit)
+            return new BoundStructInitRef(structInit, syntax);
         if (bound is BoundValue { PlaceKind: PlaceKind.MutPlace } value)
             return new BoundPlaceRef(value, syntax);
         if (bound is BoundType type) 
@@ -1359,7 +1348,10 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             return new BoundType(ErrorType, [], syntax);
         }
 
-        return BindError(syntax, new Diagnostic.CannotTakeReference(bound));
+        if (bound is not BoundError)
+            sideEffects.ReportError(new Diagnostic.CannotTakeReference(bound));
+        
+        return new BoundError(ErrorType, syntax);
     }
 
     private BoundValue BindBinary(BinaryExprSyntax syntax)
@@ -1493,7 +1485,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (Base.RangeInfo is not { } range)
             return new BoundError(ErrorType, syntax);
 
-        return new BoundTypeInit(range.Type, range.StartAndEndInit, [
+        return new BoundStructInit(range.Type, range.StartAndEndInit, [
             new BoundArgument(left, range.StartAndEndInit.Parameters[0], false, null),
             new BoundArgument(right, range.StartAndEndInit.Parameters[1], false, null),
         ], syntax);
@@ -2120,8 +2112,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         {
             BoundFunGroup funGroup => BindFunCall(funGroup, syntax),
 
-            BoundType typeRef => BindTypeInit(typeRef, syntax),
-            BoundUnspecializedType unspecializedTypeRef => BindTypeInit(unspecializedTypeRef, syntax),
+            BoundType typeRef => BindStructInit(typeRef, syntax),
+            BoundUnspecializedType unspecializedTypeRef => BindStructInit(unspecializedTypeRef, syntax),
             
             BoundUnappliedVariant unappliedVariant => BindVariantInitializer(unappliedVariant, syntax),
             BoundVariant variant => Error(new Diagnostic.UnexpectedPayload(variant.Variant, syntax.ArgList)),
@@ -2421,12 +2413,12 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         };
     }
 
-    private BoundValue BindTypeInit(BoundMaybeUnspecializedTypeRef typeRef, CallExprSyntax syntax)
+    private BoundValue BindStructInit(BoundMaybeUnspecializedTypeRef typeRef, CallExprSyntax syntax)
     {
         var type = typeRef.Type;
         var initializers = type.MembersVisibleFrom(compilation).OfType<FunSymbol>()
             .Where(f => f.Role is FunRole.Init).ToImmutableArray();
-        if (initializers.Length == 0 || type is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition })
+        if (initializers.Length == 0 || type is not NamedTypeSymbol { Definition: StructDefinition })
         {
             sideEffects.ReportError(new Diagnostic.CannotInitialize(type, syntax));
             return new BoundCallError([], BindArguments(null, syntax.ArgList), ErrorType, syntax);
@@ -2454,7 +2446,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (!CheckArguments(arguments))
             return new BoundCallError([init], arguments, ErrorType, syntax);
         
-        return new BoundTypeInit(type, init, arguments, syntax);
+        return new BoundStructInit(type, init, arguments, syntax);
     }
     
     private GenericSymbol? InferTypeArguments(

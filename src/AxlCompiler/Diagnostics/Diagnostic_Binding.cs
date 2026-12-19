@@ -114,11 +114,7 @@ public partial record Diagnostic
                         BoundLocal { Local: ParameterSymbol { IsSelf: true } selfParameter }
                             => selfParameter.Owner.Owner switch
                             {
-                                NamedTypeSymbol { Definition: var definition } => definition switch
-                                {
-                                    StructDefinition or EnumDefinition => "'self' is read-only in a non-mut fun",
-                                    ClassDefinition => "'self' is read-only in classes",
-                                },
+                                NamedTypeSymbol => "'self' is read-only in a non-mut fun",
                                 _ => "'self' is read-only here",
                             },
 
@@ -549,14 +545,6 @@ public partial record Diagnostic
 
         public override string Message =>
             $"‘{FunName}‘ cannot be ‘{Syntax.Text}‘, because it is static.";
-    }
-
-    public sealed record ClassFunCannotBeMut(Token Syntax, string FunName) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        public override string Message =>
-            $"‘{FunName}‘ cannot be ‘{Syntax.Text}‘, because it is on a class.";
     }
 
     public sealed record InvalidSelfRef(SyntaxNode Syntax) : Error

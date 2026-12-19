@@ -1,6 +1,6 @@
 //@check
 
-// Fixed: TypeInit type arg inference logic inferred T to be I32 here, which
+// Fixed: StructInit type arg inference logic inferred T to be I32 here, which
 //        is of course invalid. A guard was added, so that inference only happens
 //        when no explicit type args are written.
 

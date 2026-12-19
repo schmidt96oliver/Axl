@@ -43,7 +43,7 @@ public sealed class CompletionTests
 
     [Fact]
     public void Empty()
-        => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const class for enum switch refonly true false");
+        => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const for enum switch refonly true false");
 
     [Fact]
     public void MagicFun_1()
@@ -155,11 +155,11 @@ public sealed class CompletionTests
     
     [Fact]
     public void AfterIf1()
-        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const class for div mod enum is switch refonly true false");
+        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const for div mod enum is switch refonly true false");
     
     [Fact]
     public void AfterIf2()
-        => InlineSnapshot.Validate(Items("if (c) {}; |"), "fun var let return if else while struct const class for enum switch refonly true false");
+        => InlineSnapshot.Validate(Items("if (c) {}; |"), "fun var let return if else while struct const for enum switch refonly true false");
 
     [Fact]
     public void StringInterpolation1()
@@ -273,7 +273,7 @@ public sealed class CompletionTests
 
     [Fact]
     public void NamespaceFile()
-        => InlineSnapshot.Validate(ItemsWithBase("namespace Test; |"), "fun using struct const class enum refonly");
+        => InlineSnapshot.Validate(ItemsWithBase("namespace Test; |"), "fun using struct const enum refonly");
     
     [Theory]
     [InlineData("|", true)]
@@ -292,7 +292,7 @@ public sealed class CompletionTests
     [InlineData("|", false)]
     [InlineData("namespace Test; |", false)]
     [InlineData("struct Test { | }", true)]
-    [InlineData("class Test { | }", false)]
+    [InlineData("refonly struct Test { | }", true)]
     [InlineData("enum Test { | }", true)]
     [InlineData("fun A(|", true)]
     [InlineData("fun A(m|", true)]
@@ -343,9 +343,6 @@ public sealed class CompletionTests
     [InlineData("struct A { | }", true)]
     [InlineData("struct Test { fun A() { } | }", true)]
     [InlineData("struct A { | fun A(){} }", true)]
-    [InlineData("class A { | }", true)]
-    [InlineData("class A { | fun A(){} }", true)]
-    [InlineData("class A { fun A(){} | }", true)]
     [InlineData("enum A { | }", true)]
     [InlineData("enum A { | fun A(){} }", true)]
     [InlineData("enum A { fun A(){} | }", true)]

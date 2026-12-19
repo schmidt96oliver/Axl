@@ -111,7 +111,6 @@ public class MirFormatter
             Instruction.VmCall vmCall => $"{FormatPlace(vmCall.Target)} = vmcall {
                 vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(FormatOperand))})",
 
-            Instruction.NewClass newClass => $"{FormatPlace(newClass.Target)} = newclass {newClass.Class.FullName}",
             Instruction.NewStruct newStruct => $"{FormatPlace(newStruct.Target)} = newstruct {newStruct.Struct.FullName}",
             Instruction.NewBox newBox => $"{FormatPlace(newBox.Target)} = newbox {newBox.Struct.FullName}",
 

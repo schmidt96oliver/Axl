@@ -23,10 +23,4 @@ public class MagicTypeSymbol(Compilation compilation, string text)
 
     /// <inheritdoc />
     public override ImmutableArray<TypeSymbol> TypeArguments => [];
-
-    /// <inheritdoc />
-    public override bool IsValueType => false;
-
-    /// <inheritdoc />
-    public override bool IsReferenceType => false;
 }

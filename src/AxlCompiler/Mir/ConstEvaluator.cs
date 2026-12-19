@@ -106,7 +106,7 @@ public sealed class ConstEvaluator
             [.. op.Arguments.Select(ReplaceOperand)], op.Syntax),
         Instruction.VmCall vmCall => new Instruction.VmCall(vmCall.Kind, vmCall.Target,
             [.. vmCall.Arguments.Select(ReplaceOperand)], vmCall.Syntax),
-        Instruction.NewClass or Instruction.NewStruct or Instruction.NewBox => original,
+        Instruction.NewStruct or Instruction.NewBox => original,
         Instruction.OperatorWithOverflow op => new Instruction.OperatorWithOverflow(op.Kind, op.ResultTarget,
             op.OverflowTarget,
             ReplaceOperand(op.Left), ReplaceOperand(op.Right), op.Syntax),

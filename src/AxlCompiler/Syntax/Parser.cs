@@ -104,7 +104,7 @@ public partial class Parser
         // --- Usings
         var usingsAnchor = Anchor.Forced | 
                            TokenKind.NamespaceKw | TokenKind.UsingKw  | 
-                           FirstSet.StructOrClassDecl | FirstSet.FunDecl | 
+                           FirstSet.StructDecl | FirstSet.FunDecl | 
                            FirstSet.NonExprStmt;
         foreach (var _ in _scanner.MustEatEachIteration())
         {
@@ -127,13 +127,13 @@ public partial class Parser
 
     private void EatNamespaceFile()
     {
-        var fileAnchor = Anchor.Forced | FirstSet.StructOrClassDecl | 
+        var fileAnchor = Anchor.Forced | FirstSet.StructDecl | 
                          FirstSet.FunDeclRecovery | FirstSet.ConstDecl | FirstSet.EnumDecl;
 
         foreach (var _ in _scanner.MustEatEachIteration())
         {
-            if (IsAtMember(SyntaxKind.StructOrClassDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl))
-                EatMember(fileAnchor, SyntaxKind.StructOrClassDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl);
+            if (IsAtMember(SyntaxKind.StructDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl))
+                EatMember(fileAnchor, SyntaxKind.StructDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl);
             else
                 RecoverToAndReport(fileAnchor | FirstSet.FunDecl, ExpectedSyntax.Member);
         }
@@ -141,7 +141,7 @@ public partial class Parser
 
     private void EatScriptFile()
     {
-        var fileAnchor = Anchor.Forced | FirstSet.StructOrClassDecl | FirstSet.FunDeclRecovery | 
+        var fileAnchor = Anchor.Forced | FirstSet.StructDecl | FirstSet.FunDeclRecovery | 
                          FirstSet.ConstDecl |
                          FirstSet.NonExprStmt | FirstSet.EnumDecl;
 
@@ -149,8 +149,8 @@ public partial class Parser
         {
             if (_scanner.IsAt(FirstSet.Stmt))
                 EatStmt(fileAnchor | TokenKind.Semicolon);
-            else if (IsAtMember(SyntaxKind.StructOrClassDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl))
-                EatMember(fileAnchor, SyntaxKind.StructOrClassDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl);
+            else if (IsAtMember(SyntaxKind.StructDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl))
+                EatMember(fileAnchor, SyntaxKind.StructDecl, SyntaxKind.FunDecl, SyntaxKind.ConstDecl, SyntaxKind.EnumDecl);
             else
             {
                 // Recover to the next Stmt start, which includes Expr.

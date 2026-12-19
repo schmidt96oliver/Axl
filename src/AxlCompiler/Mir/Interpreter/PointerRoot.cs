@@ -52,17 +52,4 @@ public closed record PointerRoot
         
         public override bool IsFrozen => Buffer.IsFrozen;
     }
-
-    public sealed record ClassField(ClassValue ClassValue, FieldSymbol Field) : PointerRoot
-    {
-        /// <inheritdoc />
-        public override object Read()
-            => ClassValue.Fields[Field];
-
-        /// <inheritdoc />
-        public override void Store(object value)
-            => ClassValue.Fields[Field] = value;
-        
-        public override bool IsFrozen => false;
-    }
 }

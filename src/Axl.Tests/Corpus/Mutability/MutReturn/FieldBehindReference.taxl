@@ -1,7 +1,7 @@
 //@run
 //=
 
-// A field behind a class reference can be returned as mut, even if the
+// A field behind a reference can be returned as mut, even if the
 // reference comes from a temporary or a local.
 
 // The values cannot be retrieved, this is about the compiler not
@@ -11,16 +11,18 @@ F() = 2;
 G() = 2;
 H() = 2;
 
-class Counter { N: I32; init; }
-struct S { C: Counter; init; }
+refonly struct Counter { N: I32; init; }
+struct S { C: &Counter; init; }
 
-fun Make(): Counter = Counter(1);
+fun Make(): &Counter = &Counter(1);
 fun F(): mut I32
     = mut Make().N;
-fun G(): mut I32
-    = mut Counter(1).N;
+fun G(): mut I32 {
+    var counter = &Counter(1);
+    return mut counter.N;
+}
 fun H(): mut I32
 {
-    var s = S(Counter(1));
+    var s = S(&Counter(1));
     return mut s.C.N;
 }

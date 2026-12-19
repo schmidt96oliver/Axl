@@ -1,13 +1,12 @@
 //@check
 
-// Partial initialization of structs/classes is not allowed, so
+// Partial initialization of structs is not allowed, so
 // construction is forced through the initializer.
 
 struct Test1 { Field: I32; }
-class  Test2 { Field: I32; }
 
 var t1: Test1;
 t1.Field = 1;   //~error VariableUsedBeforeAssignment
 
-var t2: Test2;
+var t2: &Test1;
 t2.Field = 2;   //~error VariableUsedBeforeAssignment

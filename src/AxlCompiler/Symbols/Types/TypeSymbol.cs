@@ -5,9 +5,6 @@ namespace AxlCompiler.Symbols;
 public closed class TypeSymbol(Compilation compilation, string name, Symbol? owner)
     : GenericSymbol(compilation, name, owner)
 {
-    public abstract bool IsValueType { get; }
-    public abstract bool IsReferenceType { get; }
-
     public override TypeSymbol OriginalDefinition => this;
 
     public LayoutGraphNode LayoutGraphNode

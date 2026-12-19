@@ -1,0 +1,19 @@
+//@run
+
+// Structs can reassign self in init and if a they are
+// boxed directly, it must assign through the reference.
+
+struct Ref { 
+
+    Value: I32;
+
+    init;
+
+    init() {
+        self = Ref(1);
+    }
+}
+
+let r = &Ref();
+Print("{r.Value}");
+//= 1

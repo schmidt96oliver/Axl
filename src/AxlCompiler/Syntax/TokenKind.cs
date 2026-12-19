@@ -36,7 +36,6 @@ public enum TokenKind
     SelfKw,
     MutKw,
     ConstKw,
-    ClassKw,
     ForKw,
     InKw,
     InitKw,

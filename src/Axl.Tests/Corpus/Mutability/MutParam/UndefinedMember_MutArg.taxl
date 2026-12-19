@@ -4,10 +4,10 @@
 //        that came from one too many `!` in C#. Oh lord :D. Important here:
 //        It doesn't crash and only reports UndefinedMember
 
-class Counter { N: I32; }
+refonly struct Counter { N: I32; }
 
 fun Id(mut x: I32): mut I32 
     = mut x;
     
-fun G(c: Counter): mut I32 
+fun G(c: &Counter): mut I32 
     = mut Id(mut c.Nope);       //~error UndefinedMember

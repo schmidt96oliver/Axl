@@ -27,4 +27,7 @@ public sealed class BoundDeref : BoundValue
     public override TypeSymbol Type { get; }
 
     public override PlaceKind PlaceKind => PlaceKind.MutPlace;
+
+    /// <inheritdoc />
+    public override BoundValue PlaceRoot => this;
 }

@@ -13,7 +13,7 @@ public partial class Parser
     {
         var isAt = false;
         isAt |= allowedDeclarations.Contains(SyntaxKind.FunDecl) && _scanner.IsAt(FirstSet.FunDecl);
-        isAt |= allowedDeclarations.Contains(SyntaxKind.StructOrClassDecl) && _scanner.IsAt(FirstSet.StructOrClassDecl);
+        isAt |= allowedDeclarations.Contains(SyntaxKind.StructDecl) && _scanner.IsAt(FirstSet.StructDecl);
         isAt |= allowedDeclarations.Contains(SyntaxKind.FieldDecl) && _scanner.IsAt(FirstSet.FieldDecl);
         isAt |= allowedDeclarations.Contains(SyntaxKind.ConstDecl) && _scanner.IsAt(FirstSet.ConstDecl);
         isAt |= allowedDeclarations.Contains(SyntaxKind.EnumDecl) && _scanner.IsAt(FirstSet.EnumDecl);
@@ -26,8 +26,8 @@ public partial class Parser
 
         if (_scanner.IsAt(FirstSet.FunDecl) && allowedDeclarations.Contains(SyntaxKind.FunDecl))
             return EatFunDecl(anchor);
-        if (_scanner.IsAt(FirstSet.StructOrClassDecl) && allowedDeclarations.Contains(SyntaxKind.StructOrClassDecl))
-            return EatStructOrClassDecl(anchor);
+        if (_scanner.IsAt(FirstSet.StructDecl) && allowedDeclarations.Contains(SyntaxKind.StructDecl))
+            return EatStructDecl(anchor);
         if (_scanner.IsAt(FirstSet.FieldDecl) && allowedDeclarations.Contains(SyntaxKind.FieldDecl))
             return EatFieldDecl(anchor);
         if (_scanner.IsAt(FirstSet.ConstDecl) && allowedDeclarations.Contains(SyntaxKind.ConstDecl))
@@ -121,9 +121,9 @@ public partial class Parser
         return _scanner.Close(payload, SyntaxKind.VariantPayload);
     }
 
-    private MarkClose EatStructOrClassDecl(Anchor anchor)
+    private MarkClose EatStructDecl(Anchor anchor)
     {
-        Debug.Assert(_scanner.IsAt(TokenKind.ClassKw) || _scanner.IsAt(TokenKind.StructKw) || _scanner.IsAt(TokenKind.RefOnlyKw));
+        Debug.Assert(_scanner.IsAt(TokenKind.StructKw) || _scanner.IsAt(TokenKind.RefOnlyKw));
 
         var decl = _scanner.Open();
 
@@ -137,7 +137,7 @@ public partial class Parser
             }
         }
         
-        _scanner.Eat();
+        _scanner.EatKnown(TokenKind.StructKw);
 
         EnsureToken(TokenKind.Identifier);
 
@@ -147,12 +147,12 @@ public partial class Parser
         if (_scanner.IsAt(TokenKind.Semicolon))
             _scanner.Eat();
         else
-            EnsureStructOrClassBody(anchor);
+            EnsureStructBody(anchor);
 
-        return _scanner.Close(decl, SyntaxKind.StructOrClassDecl);
+        return _scanner.Close(decl, SyntaxKind.StructDecl);
     }
 
-    private MarkClose EnsureStructOrClassBody(Anchor anchor)
+    private MarkClose EnsureStructBody(Anchor anchor)
     {
         var body = _scanner.Open();
         EnsureToken(TokenKind.OpenBrace);
@@ -189,7 +189,7 @@ public partial class Parser
         }
 
         EnsureToken(TokenKind.CloseBrace);
-        return _scanner.Close(body, SyntaxKind.StructOrClassBody);
+        return _scanner.Close(body, SyntaxKind.StructBody);
     }
 
     private MarkClose EatInitDecl(Anchor anchor)

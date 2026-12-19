@@ -27,9 +27,6 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public override NamedTypeSymbol OriginalDefinition => Definition.Identity;
 
-    public override bool IsValueType => Definition.IsValueType;
-    public override bool IsReferenceType => Definition.IsReferenceType;
-
     /// <inheritdoc />
     public override bool CanBeReferencedByName => Definition.CanBeReferencedByName;
 

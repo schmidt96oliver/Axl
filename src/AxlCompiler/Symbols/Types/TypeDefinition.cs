@@ -5,9 +5,6 @@ namespace AxlCompiler.Symbols;
 public closed class TypeDefinition(Compilation compilation, string name, Symbol? owner)
     : Definition<NamedTypeSymbol>(compilation, name, owner)
 {
-    public abstract bool IsValueType { get; }
-    public abstract bool IsReferenceType { get; }
-
     /// <summary>
     /// Members as identity symbols, owned by <see cref="Definition{TSymbol}.Identity"/>.
     /// </summary>

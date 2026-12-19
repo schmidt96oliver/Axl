@@ -36,7 +36,6 @@ public static class SymbolFormatter
                 {
                     StructDefinition { IsRefOnly: false } => "struct",
                     StructDefinition { IsRefOnly: true } => "refonly struct",
-                    ClassDefinition => "class",
                     EnumDefinition => "enum",
                 },
 

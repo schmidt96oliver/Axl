@@ -1,6 +1,4 @@
-﻿using System.Collections.Immutable;
-using AxlCompiler.Syntax.Tree;
-using AxlCompiler.Symbols;
+﻿using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
@@ -39,17 +37,9 @@ public closed class BoundValue(SyntaxNode? syntax = null) : BoundStmt(syntax)
     public virtual PlaceKind PlaceKind => PlaceKind.Value;
 
     /// <summary>
-    /// If this value is a place, returns the <see cref="BoundValue"/> where
-    /// the place started. <c>null</c>, if this value is not a place. Note
-    /// that the root does not have to be a place, e.g. for field access on
-    /// a reference typed temporary.
+    /// The place where this place starts, e.g. <c>a.Field</c> starts in <c>a</c>.
+    /// Could be a local, deref or call with var return.
+    /// <c>null</c>, if this value is not a place.
     /// </summary>
-    public BoundValue? PlaceRoot => PlacePath.Length > 0 ? PlacePath[0] : null;
-
-    /// <summary>
-    /// If this value is a place, return the path of places needed to reach this
-    /// place. Starting at the root and ending at this place. Empty, if
-    /// this value is not a place.
-    /// </summary>
-    public virtual ImmutableArray<BoundValue> PlacePath => []; 
+    public virtual BoundValue? PlaceRoot => null;
 }

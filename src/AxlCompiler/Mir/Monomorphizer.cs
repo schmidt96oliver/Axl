@@ -156,11 +156,6 @@ public class Monomorphizer
                 originalNewStruct.Struct.Substitute(instance.Map),
                 originalNewStruct.Syntax),
             
-            Instruction.NewClass originalNewClass => new Instruction.NewClass(
-                InstantiatePlace(originalNewClass.Target, instance),
-                originalNewClass.Class.Substitute(instance.Map),
-                originalNewClass.Syntax),
-            
             Instruction.NewBox originalNewBox => new Instruction.NewBox(
                 InstantiatePlace(originalNewBox.Target, instance),
                 originalNewBox.Struct.Substitute(instance.Map),

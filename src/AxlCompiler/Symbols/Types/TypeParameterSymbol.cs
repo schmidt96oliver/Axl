@@ -11,9 +11,6 @@ public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypePar
 
     public int Ordinal { get; } = ordinal;
 
-    public override bool IsValueType => false;
-    public override bool IsReferenceType => false;
-
     /// <inheritdoc />
     public override bool CanBeReferencedByName => true;
 

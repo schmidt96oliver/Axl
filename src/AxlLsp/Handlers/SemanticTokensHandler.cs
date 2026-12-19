@@ -9,14 +9,6 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
 namespace AxlLsp.Handlers;
 
-public static class SemanticTokenModifierExtensions
-{
-    extension(SemanticTokenModifier)
-    {
-        public static SemanticTokenModifier Reference => new("reference");
-    }
-}
-
 public class SemanticTokensHandler : SemanticTokensHandlerBase
 {
     protected override SemanticTokensRegistrationOptions CreateRegistrationOptions(SemanticTokensCapability capability,
@@ -39,7 +31,6 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
                     SemanticTokenType.EnumMember,
                     SemanticTokenType.Type,
                     SemanticTokenType.Struct,
-                    SemanticTokenType.Class,
                     SemanticTokenType.Enum,
                     SemanticTokenType.TypeParameter,
                     SemanticTokenType.Method,
@@ -157,22 +148,16 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
             var modifiers = new List<SemanticTokenModifier>();
             return [ (token.Location, type, [.. modifiers]) ];
         }
-        if (reference.Symbols is [ConstSymbol @const])
+        if (reference.Symbols is [ConstSymbol])
         {
             var type = SemanticTokenType.Variable;
-            SemanticTokenModifier[] modifiers = @const.Type.IsReferenceType && !reference.IsDeclaration
-                ? [SemanticTokenModifier.Reference]
-                : [];
-            return [(token.Location, type, modifiers)];
+            return [(token.Location, type, [])];
         }
 
-        if (reference.Symbols is [FieldSymbol field])
+        if (reference.Symbols is [FieldSymbol])
         {
             var type = SemanticTokenType.Property;
-            SemanticTokenModifier[] modifiers = field.Type.IsReferenceType && !reference.IsDeclaration
-                ? [SemanticTokenModifier.Reference]
-                : [];
-            return [(token.Location, type, modifiers)];
+            return [(token.Location, type, [])];
         }
 
         if (reference.Symbols is [VariantSymbol])
@@ -184,17 +169,14 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
 
         if (reference.Symbols.All(s => s is TypeSymbol))
         {
-            var isRef = reference.Symbols.OfType<TypeSymbol>().Any(t => t.IsReferenceType);
             var type = reference.Symbols.All(s => s is NamedTypeSymbol { Definition: StructDefinition })
                 ? SemanticTokenType.Struct
-                : reference.Symbols.All(s => s is NamedTypeSymbol { Definition: ClassDefinition })
-                    ? SemanticTokenType.Class
-                    : reference.Symbols.All(s => s is NamedTypeSymbol { Definition: EnumDefinition })
-                        ? SemanticTokenType.Enum
-                        : reference.Symbols.All(s => s is TypeParameterSymbol)
-                            ? SemanticTokenType.TypeParameter
-                            : SemanticTokenType.Type;
-            return [(token.Location, type, isRef ? [SemanticTokenModifier.Reference] : [])];
+                : reference.Symbols.All(s => s is NamedTypeSymbol { Definition: EnumDefinition })
+                    ? SemanticTokenType.Enum
+                    : reference.Symbols.All(s => s is TypeParameterSymbol)
+                        ? SemanticTokenType.TypeParameter
+                        : SemanticTokenType.Type;
+            return [(token.Location, type, [])];
         }
 
         if (reference.Symbols.All(s => s is NamespaceSymbol))
@@ -202,9 +184,7 @@ public class SemanticTokensHandler : SemanticTokensHandlerBase
         
         if (reference.Symbols.All(s => s is FunSymbol))
         {
-            var isRef = !reference.IsDeclaration &&
-                reference.Symbols.OfType<FunSymbol>().Any(t => t.ReturnType.IsReferenceType);
-            return [(token.Location, SemanticTokenType.Method, isRef ? [SemanticTokenModifier.Reference] : [])];
+            return [(token.Location, SemanticTokenType.Method, [])];
         }
 
         return [];

@@ -21,12 +21,6 @@ public sealed class EnumDefinition(EnumDeclSyntax declarationSyntax, Symbol owne
     public override ImmutableArray<Token> NameSyntax => [DeclarationSyntax.Name];
 
     /// <inheritdoc />
-    public override bool IsValueType => true;
-
-    /// <inheritdoc />
-    public override bool IsReferenceType => false;
-
-    /// <inheritdoc />
     public override ImmutableArray<TypeParameterSymbol> TypeParameters
     {
         get

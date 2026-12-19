@@ -90,7 +90,7 @@ public partial class ParserTests
                 ERROR MissingToken@[9, 9): Expected a type parameter name.
 
 
-                StructOrClassDecl
+                StructDecl
                 · 'struct'
                 · 'A'
                 · TypeParamList
@@ -98,28 +98,28 @@ public partial class ParserTests
                 · · TypeParam
                 · · · ??ID
                 · · ']'
-                · StructOrClassBody '{' '}'
+                · StructBody '{' '}'
                 """);
         [Fact]
         public void StructTypeParams_1()
             => InlineSnapshot.Validate(Tree("""
                                             struct A[T1] { }
                                             """), """
-                StructOrClassDecl
+                StructDecl
                 · 'struct'
                 · 'A'
                 · TypeParamList
                 · · '['
                 · · TypeParam 'T1'
                 · · ']'
-                · StructOrClassBody '{' '}'
+                · StructBody '{' '}'
                 """);
         [Fact]
         public void StructTypeParams_2()
             => InlineSnapshot.Validate(Tree("""
                                             struct A[T1, T2];
                                             """), """
-                StructOrClassDecl
+                StructDecl
                 · 'struct'
                 · 'A'
                 · TypeParamList
@@ -135,7 +135,7 @@ public partial class ParserTests
             => InlineSnapshot.Validate(Tree("""
                                             struct A[T1, T2, T3];
                                             """), """
-                StructOrClassDecl
+                StructDecl
                 · 'struct'
                 · 'A'
                 · TypeParamList
@@ -154,10 +154,10 @@ public partial class ParserTests
             => InlineSnapshot.Validate(Tree("""
                                             struct Test { const A: I32 = 1; }
                                             """), """
-                StructOrClassDecl
+                StructDecl
                 · 'struct'
                 · 'Test'
-                · StructOrClassBody
+                · StructBody
                 · · '{'
                 · · ConstDecl
                 · · · 'const'
@@ -178,10 +178,10 @@ public partial class ParserTests
                 ERROR MissingToken@[26, 26): Expected '='.
 
 
-                StructOrClassDecl
+                StructDecl
                 · 'struct'
                 · 'Test'
-                · StructOrClassBody
+                · StructBody
                 · · '{'
                 · · ConstDecl
                 · · · 'const'
@@ -203,10 +203,10 @@ public partial class ParserTests
                 ERROR MissingToken@[21, 21): Expected a type annotation.
 
 
-                StructOrClassDecl
+                StructDecl
                 · 'struct'
                 · 'Test'
-                · StructOrClassBody
+                · StructBody
                 · · '{'
                 · · ConstDecl
                 · · · 'const'
@@ -228,10 +228,10 @@ public partial class ParserTests
                 ERROR MissingToken@[21, 21): Expected a type annotation.
 
 
-                StructOrClassDecl
+                StructDecl
                 · 'struct'
                 · 'Test'
-                · StructOrClassBody
+                · StructBody
                 · · '{'
                 · · ConstDecl
                 · · · 'const'

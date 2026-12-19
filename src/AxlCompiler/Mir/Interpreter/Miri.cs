@@ -118,7 +118,7 @@ public sealed class Miri
         int i => i,
         long l => l,
         BufferValue bufferValue => ToConstValue(bufferValue),
-        ClassValue or Pointer => null,
+        Pointer => null,
         _ => throw new UnreachableException($"Unknown miri value type {miriValue.GetType().Name}.")
     };
 
@@ -189,7 +189,6 @@ public sealed class Miri
         var receiverValue = Read(pointerToReceiver);
         return receiverValue switch
         {
-            ClassValue classValue => new Pointer(new PointerRoot.ClassField(classValue, place.FieldSymbol)),
             StructValue => pointerToReceiver.ExtendByField(place.FieldSymbol),
             _ => throw new InvalidOperationException($"{receiverValue.GetType().Name} has no fields.")
         };
@@ -198,7 +197,7 @@ public sealed class Miri
     private static object Read(Pointer pointer)
     {
         // A pointer follows only struct fields after the root. It resets
-        // at every class or buffer value.
+        // at every box or buffer value.
         
         var current = pointer.Root.Read();
         foreach (var projection in pointer.Path)
@@ -210,7 +209,7 @@ public sealed class Miri
     private static void StoreThrough(Pointer pointer, object value)
     {
         // A pointer follows only struct fields after the root. It resets
-        // at every class or buffer value.
+        // at every box or buffer value.
 
         if (pointer.Root.IsFrozen)
             throw new PanicException("Store in frozen memory.");
@@ -368,7 +367,6 @@ public sealed class Miri
         Instruction.Call call => RunCall(frame, call),
         Instruction.Operator op => RunOperator(frame, op),
         Instruction.OperatorWithOverflow op => RunOperatorWithOverflow(frame, op),
-        Instruction.NewClass newClass => RunNewClass(frame, newClass),
         Instruction.NewStruct newStruct => RunNewStruct(frame, newStruct),
         Instruction.NewBox newBox => RunNewBox(frame, newBox),
         Instruction.VmCall vmCall => RunVmCall(frame, vmCall),
@@ -397,14 +395,6 @@ public sealed class Miri
             throw new PanicException(Encoding.UTF8.GetString(utf8Bytes));
         }
 
-        return new Void();
-    }
-    
-    private Void RunNewClass(Frame frame, Instruction.NewClass newClass)
-    {
-        _context.Benchmark?.AddAllocation();
-        var value = new ClassValue(newClass.Class);
-        Store(newClass.Target, frame, value);
         return new Void();
     }
 

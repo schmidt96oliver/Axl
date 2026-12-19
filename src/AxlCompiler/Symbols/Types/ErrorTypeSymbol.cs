@@ -9,9 +9,6 @@ public sealed class ErrorTypeSymbol(Compilation compilation)
     /// <inheritdoc />
     public override bool CanBeReferencedByName => false;
 
-    public override bool IsValueType => false;
-    public override bool IsReferenceType => false;
-
     /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [];
 

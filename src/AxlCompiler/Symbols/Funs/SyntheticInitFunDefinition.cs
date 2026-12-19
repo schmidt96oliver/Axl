@@ -27,7 +27,7 @@ public sealed class SyntheticInitFunDefinition(
     }
 
     /// <inheritdoc />
-    public override int Arity => (DeclarationSyntax.Parent as StructOrClassBodySyntax)?
+    public override int Arity => (DeclarationSyntax.Parent as StructBodySyntax)?
                                  .Children.OfType<FieldDeclSyntax>().Count()
                                  ?? throw new InvalidOperationException();
 

@@ -14,20 +14,16 @@
     * Normal structs reject references. Also in type arguments
     * Needs `FrozenBuffer` or similar
 
-* **Remove classes**
-    * `TypeInit` -> `StructInit`
-    * `IsReferenceType` probably not necessary? -> Use `RefTypeSymbol`
-    * Layout check
-
-
 * **Removing `mut` parameters**
     * How does it reshape exclusivity and call lowering?
     * `list[0] = Grow(list)`
     * `PlaceKind` even needed?
     * What about self?
+    * Completion `IsMutValid` becomes much simpler (if even needed)
+    * Is `ValueUsage` needed?
 
 * **`var` returns**
-    * Instantly derefed, must be used directrly 
+    * Instantly derefed, must be used directrly y
 
 * TESTS `&` types
   * [ ] `&` MissingTypeArguments
@@ -62,20 +58,15 @@
 
 Operators
 
-* [ ] `==` is opt-in: `P(1) == P(1)` on a struct/class without declared `==` gives `UndefinedOperator`
+* [ ] `==` is opt-in: `P(1) == P(1)` on a struct without declared `==` gives `UndefinedOperator`
 * [ ] Positive `+=` test with a user-defined `+`
 * [ ] Evaluation order of user-defined operators
 * [ ] Operator on a generic struct
 
-Classes
+Refonly structs
 
-* [ ] Generic class at runtime (only `MutList` uses one)
-* [ ] Custom class `init(...)` body
-* [ ] Definite-initialization checks in class inits
-* [x] Class `self` is read-only (`self = Ref()` inside a class init)
-* [ ] Static funs on classes
-* [ ] Consts on classes
-* [ ] `Box[Ref]` copy semantics (copying the struct shares the reference)
+* [ ] Generic refonly struct at runtime (only `MutList` uses one)
+* [ ] `Box[&Ref]` copy semantics (copying the struct shares the reference)
 
 `_` visibility
 
@@ -131,8 +122,7 @@ Inits
 
 Programs
 
-* [ ] 3–5 AoC-shaped programs (e.g. parse numbers into a `MutList`, sort with a generic fun; grid simulation with
-  classes)
+* [ ] 3–5 AoC-shaped programs (e.g. parse numbers into a `MutList`, sort with a generic fun; grid simulation with)
 
 Smaller gaps
 

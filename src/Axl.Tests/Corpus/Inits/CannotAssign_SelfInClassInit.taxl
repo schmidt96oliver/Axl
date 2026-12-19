@@ -1,6 +1,0 @@
-//@check
-
-class Test 
-{
-    init() { self = Test(); }       //~error CannotAssign
-}

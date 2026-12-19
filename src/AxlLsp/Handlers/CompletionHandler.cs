@@ -158,7 +158,7 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         var parameters = context.SemanticModel.BoundNodeFor(callSyntax) switch
         {
             BoundCall call => call.Fun.Parameters,
-            BoundTypeInit typeInit => typeInit.InitFun.Parameters,
+            BoundStructInit structInit => structInit.InitFun.Parameters,
             BoundCallError error => [.. error.Candidates.SelectMany(c => c.Parameters)],
             _ => []
         };
@@ -273,7 +273,6 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
                                  p is TypeAnnotationClauseSyntax or ReturnTypeAnnotationSyntax) == true;
 
         var kind = isRider ? CompletionItemKind.Class :
-            symbols.All(s => s is NamedTypeSymbol { Definition: ClassDefinition }) ? CompletionItemKind.Class :
             symbols.All(s => s is NamedTypeSymbol { Definition: StructDefinition }) ? CompletionItemKind.Struct :
             symbols.All(s => s is NamedTypeSymbol { Definition: EnumDefinition }) ? CompletionItemKind.Enum :
             symbols.All(s => s is TypeParameterSymbol) ? CompletionItemKind.TypeParameter : CompletionItemKind.Text;
@@ -401,10 +400,9 @@ public sealed class CompletionHandler(ILanguageServerFacade facade) : Completion
         var contextNode = context.TargetToken?.Ancestors().FirstOrDefault(n => n is
             ArgListSyntax or ParamListSyntax or ReturnTypeAnnotationSyntax or
             FunBodySyntax { IsExpressionBodied: true } or ReturnExprSyntax or
-            StructOrClassDeclSyntax or EnumDeclSyntax);
+            StructDeclSyntax or EnumDeclSyntax);
 
-        return contextNode is StructOrClassDeclSyntax { StructOrClassKw.Kind: TokenKind.StructKw }
-            or not StructOrClassDeclSyntax and not null;
+        return contextNode is { };
     }
 
     private static bool IsStaticValid(SyntaxContext context) 

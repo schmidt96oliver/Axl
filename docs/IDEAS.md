@@ -34,9 +34,9 @@ Just like the Axolotl, Axl's animal.
 * Funs: First-Class Functions, Captured Variables & Lambdas
   * Non-local returns; How does `return, break, continue` inside lambdas work?
   * Parameter and return-type inference
-* Funs: Accept trait/type restriction parameters: `fun A(s: Stringable)` or `fun A(s: class)`
+* Funs: Accept trait/type restriction parameters: `fun A(s: Stringable)`
 
-* Classes: `===` and `=!=` for reference equality
+* References: `===` and `=!=` for reference equality
 
 * Structs: Default struct field values
 * Structs: Nested structs
@@ -85,12 +85,6 @@ Just like the Axolotl, Axl's animal.
 * Uncomplicated beats complete.
 * Removing things is progress.
 * Simple now, fast later. Now never promises what later can't remove.
-
-## Conventions
-
-* A struct never writes through its own references.
-  Shared and mutable is a class; everything else is a struct. Immutability is shallow.
-* A `;` where a body would go means the compiler writes it.
 
 # Symbol Guide
 

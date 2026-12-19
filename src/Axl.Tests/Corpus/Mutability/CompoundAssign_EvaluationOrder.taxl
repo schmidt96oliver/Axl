@@ -11,19 +11,19 @@ Print("{evil.GetMut()}");
 //= get
 //= 4
 
-class Evil
+refonly struct Evil
 {
     _item: &MutList[I32];
     init;
     
-    static fun Make(): Evil
+    static fun Make(): &Evil
     {
         let list = &MutList[I32]();
         list.Add(0);
-        return Evil(_item = list);
+        return &Evil(_item = list);
     }
         
-    fun SetAndMutRet(value: I32): mut I32
+    mut fun SetAndMutRet(value: I32): mut I32
     {
         PrintLine("set");
         let list = &MutList[I32]();

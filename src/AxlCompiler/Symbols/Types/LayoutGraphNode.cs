@@ -17,8 +17,6 @@ public sealed class LayoutGraphNode(TypeSymbol type)
     {
         get
         {
-            //TODO: Check if a type argument is actually stored by value
-
             if (!field.IsDefault)
                 return field;
 
@@ -38,7 +36,7 @@ public sealed class LayoutGraphNode(TypeSymbol type)
             {
                 // Only add edges if the type is a value type or type parameter
                 // (which we expect to be stored by value).
-                if (fieldType is not ({ IsValueType: true } or TypeParameterSymbol))
+                if (fieldType is RefTypeSymbol)
                     return;
 
                 edges.Add(new Edge(fieldSymbol, fieldType.OriginalDefinition.LayoutGraphNode));

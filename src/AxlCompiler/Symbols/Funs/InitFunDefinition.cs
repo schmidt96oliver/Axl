@@ -37,10 +37,10 @@ public closed class InitFunDefinition(
         {
             if (field is null)
             {
-                if (Owner is not NamedTypeSymbol { Definition: SourceStructOrClassDefinition } type)
-                    throw new InvalidOperationException("Init is only valid on struct and class.");
+                if (Owner is not NamedTypeSymbol { Definition: StructDefinition } type)
+                    throw new InvalidOperationException("Init is only valid on structs.");
                 var definition = new ParameterDefinition(Names.Self, owner: Identity,
-                    type, isMut: type.Definition is StructDefinition, isSelf: true);
+                    type, isMut: true, isSelf: true);
                 field = definition.Identity;
             }
 

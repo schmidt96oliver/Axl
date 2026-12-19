@@ -12,4 +12,4 @@ struct B[T];            //~error AlreadyDeclared
 struct B;               //~error AlreadyDeclared
 
 struct C[T];            //~error AlreadyDeclared
-class C;                //~error AlreadyDeclared
+refonly struct C;       //~error AlreadyDeclared
