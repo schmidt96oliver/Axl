@@ -1088,7 +1088,7 @@ public partial record Diagnostic
     /// A ‘refonly‘ struct named as a type without ‘&amp;‘, like ‘let a: Thing‘.
     /// <paramref name="Syntax" /> is the type syntax.
     /// </summary>
-    public sealed record RefOnlyWithoutRef(TypeSymbol Type, SyntaxNode Syntax) : Error
+    public sealed record RefOnlyStructWithoutRef(TypeSymbol Type, SyntaxNode Syntax) : Error
     {
         public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
 

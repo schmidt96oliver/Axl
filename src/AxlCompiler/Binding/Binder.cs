@@ -340,7 +340,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (typeRef.Type is NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } })
         {
             // Named a refonly struct without a ref!
-            sideEffects.ReportError(new Diagnostic.RefOnlyWithoutRef(typeRef.Type, syntax));
+            sideEffects.ReportError(new Diagnostic.RefOnlyStructWithoutRef(typeRef.Type, syntax));
             return new BoundType(ErrorType, [], syntax);
         }
         
