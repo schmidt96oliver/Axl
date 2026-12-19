@@ -1,0 +1,15 @@
+//@run
+
+var thing = Thing(&Ref(Item(1)));
+PrintLine("{ thing.Grant().Value }");
+//= 1
+
+struct Item { Value: I32; init; }
+refonly struct Ref { Field: Item; init; }
+
+struct Thing {
+    Item: &Ref;
+    init;
+
+    mut fun Grant(): &Item = &Item.Field;
+}

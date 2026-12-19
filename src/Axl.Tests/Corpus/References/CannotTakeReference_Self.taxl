@@ -1,0 +1,23 @@
+//@check
+
+// We must not be able to take references of 'self', because lowering would not be able
+// to wrap 'self' in a box here. It does not (and should not) do global analysis. Otherwise,
+// this would just crash Miri.
+
+let nope = EscapeSelf();
+Print("{nope.Item}");
+
+fun EscapeSelf(): &Thing {
+    var t = Thing(1);
+    return t.Self();
+}
+fun EscapeField(): &I32 {
+    var t = Thing(1);
+    return t.Field();
+}
+
+struct Thing { 
+    Item: I32; init;
+    mut fun Self(): &Thing = &self;     //~error CannotTakeReference
+    mut fun Field(): &I32 = &Item;      //~error CannotTakeReference
+}

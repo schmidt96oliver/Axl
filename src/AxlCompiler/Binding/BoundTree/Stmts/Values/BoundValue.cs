@@ -1,4 +1,5 @@
-﻿using AxlCompiler.Symbols;
+﻿using System.Collections.Immutable;
+using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
@@ -41,5 +42,7 @@ public closed class BoundValue(SyntaxNode? syntax = null) : BoundStmt(syntax)
     /// Could be a local, deref or call with var return.
     /// <c>null</c>, if this value is not a place.
     /// </summary>
-    public virtual BoundValue? PlaceRoot => null;
+    public BoundValue? PlaceRoot => PlacePath.Length > 0 ? PlacePath[0] : null;
+
+    public virtual ImmutableArray<BoundValue> PlacePath => [];
 }

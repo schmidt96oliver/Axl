@@ -1,4 +1,5 @@
-﻿using AxlCompiler.Symbols;
+﻿using System.Collections.Immutable;
+using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
@@ -29,5 +30,5 @@ public sealed class BoundDeref : BoundValue
     public override PlaceKind PlaceKind => PlaceKind.MutPlace;
 
     /// <inheritdoc />
-    public override BoundValue PlaceRoot => this;
+    public override ImmutableArray<BoundValue> PlacePath => [this];
 }

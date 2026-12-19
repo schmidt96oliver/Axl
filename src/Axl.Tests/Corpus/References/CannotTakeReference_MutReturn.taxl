@@ -1,0 +1,11 @@
+//@check
+
+fun Escape(): &I32 {
+    var m = Mut(1);
+    return &m.Grant();      //~error CannotTakeReference
+}
+
+struct Mut {
+    _field: I32; init;
+    mut fun Grant(): mut I32 = mut _field;
+}

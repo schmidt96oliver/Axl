@@ -1,0 +1,9 @@
+//@run
+
+PrintLine("{ Pass(&Wrapper(Item(1))).Value }");
+//= 1
+
+fun Pass(item: &Wrapper[Item]): &Item = &item.Value;
+
+struct Wrapper[T] { Value: T; init; }
+struct Item { Value: I32; init; }

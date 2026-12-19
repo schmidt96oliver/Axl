@@ -5,7 +5,6 @@
 # Now
 
 * **References**
-    * Only on `var` locals. Not `self` or `mut` parameter
     * Put shit on the heap actually. Box them before! They must survive!
         * Prepass over boundtree "ever referenced?"
         * Then replace all `Place.Local` with `Place.Deref`
@@ -32,14 +31,6 @@ Generic(&Test());   // Infers T == Test without Ref ??? Allowed???
 
 * **`var` returns**
     * Instantly derefed, must be used directrly y
-
-* TESTS `&` types
-  * [x] `&` MissingTypeArguments
-  * [x] `&` UnappliedPayload
-  * [x] Reference semantics
-  * [x] TypeUsage check for `&` types
-  * [x] Type argument inference through `&`
-  * [x] Take `&` of a generic type
 
 * TESTS refonly struct
   * [ ] Plain type

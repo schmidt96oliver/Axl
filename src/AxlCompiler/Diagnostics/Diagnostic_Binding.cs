@@ -152,8 +152,34 @@ public partial record Diagnostic
         public override ImmutableArray<SourceLocation> Locations
             => [Node.Syntax!.Location];
 
-        public override string Message =>
-            $"Cannot take reference of '{Node.Syntax?.Text.ToString() ?? ""}', because {CannotAssign.GetReasonText(Node)}.";
+        public override string Message => $"Cannot take reference of '{Node.Syntax?.Text.ToString() ?? ""}', because " + Node switch
+        {
+            BoundValue value => value.PlaceKind switch
+            {
+                PlaceKind.Value => "it is a temporary value",
+                _ => value.PlaceRoot switch
+                {
+                    BoundLocal { Local: ParameterSymbol { IsSelf: true } }
+                        => "it is rooted in 'self', which is not local to this function.",
+                    BoundLocal { Local: ParameterSymbol } 
+                        => "it is rooted in a parameter, which is not local to this function.",
+                    BoundLocal { Local: IterationVariableSymbol } 
+                        => "it is rooted in an iteration variable, which is read-only.",
+                    BoundLocal { Local: var v } => $"'{v.Name}' is declared with 'let'.",
+                    BoundCall => "it is rooted in a call return variable, which is not local to this function.",
+                    
+                    _ => "it is read-only.",
+                },
+            },
+            BoundFunGroup => "it is a fun.",
+            BoundNamespace => "it is a namespace.",
+
+            BoundUnappliedVariant => "it is an enum variant.",
+
+            BoundType or BoundUnspecializedType => "it is a type.",
+            BoundPattern => "it is a pattern.",
+            BoundStmt => "it is a statement.",
+        };
     }
 
     public sealed record CannotReturnAsMut(BoundNode Node) : Error

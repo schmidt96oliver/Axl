@@ -1337,23 +1337,32 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
         if (bound is BoundUnappliedVariant unappliedVariant)
             return BindError(syntax, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
+        if (bound is BoundUnspecializedType unspecializedType)
+            return BindError(syntax, new Diagnostic.MissingTypeArguments(unspecializedType.Type, bound.Syntax!));
         
         if (bound is BoundStructInit structInit)
             return new BoundStructInitRef(structInit, syntax);
-        if (bound is BoundValue { PlaceKind: PlaceKind.MutPlace } value)
-            return new BoundPlaceRef(value, syntax);
         if (bound is BoundType type) 
             return new BoundRefType(new RefTypeSymbol(type.Type), type, syntax);
 
-        if (bound is BoundUnspecializedType unspecializedType)
+        if (bound is BoundValue { PlaceKind: PlaceKind.MutPlace } value)
         {
-            sideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedType.Type, bound.Syntax!));
-            return new BoundType(ErrorType, [], syntax);
+            // If we take a reference, we must ensure that the value lives on the heap.
+            // Lowering boxes every local which gets referenced and references are already
+            // ensure to live on the heap. Otherwise (i.e. self, mut parameters, mut returns)
+            // must be rejected.
+            if (value.PlaceRoot is BoundDeref or BoundLocal { Local: VariableSymbol } ||
+                value.PlacePath.Any(p => p.Type is RefTypeSymbol))
+            {
+                return new BoundPlaceRef(value, syntax);
+            }
+
+            // Fall through to error path.
         }
+
 
         if (bound is not BoundError)
             sideEffects.ReportError(new Diagnostic.CannotTakeReference(bound));
-        
         return new BoundError(ErrorType, syntax);
     }
 
