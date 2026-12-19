@@ -4,11 +4,30 @@
 
 # Now
 
-* `TypeInit` -> `StructInit`
+* **References**
+    * Only on `var` locals. Not `self` or `mut` parameter
+    * Put shit on the heap actually. Box them before! They must survive!
+        * Prepass over boundtree "ever referenced?"
+        * Then replace all `Place.Local` with `Place.Deref`
 
-* Put shit on the heap actually. Box them before! They must survive!
+* **Refonly Structs**
+    * Normal structs reject references. Also in type arguments
+    * Needs `FrozenBuffer` or similar
 
-* explicit deref `a.*. ...`; Disallow for refonly structs
+* **Remove classes**
+    * `TypeInit` -> `StructInit`
+    * `IsReferenceType` probably not necessary? -> Use `RefTypeSymbol`
+    * Layout check
+
+
+* **Removing `mut` parameters**
+    * How does it reshape exclusivity and call lowering?
+    * `list[0] = Grow(list)`
+    * `PlaceKind` even needed?
+    * What about self?
+
+* **`var` returns**
+    * Instantly derefed, must be used directrly 
 
 * TESTS `&` types
   * [ ] `&` MissingTypeArguments
