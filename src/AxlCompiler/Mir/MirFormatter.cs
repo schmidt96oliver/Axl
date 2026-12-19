@@ -122,7 +122,7 @@ public class MirFormatter
         {
             Place.Local local => FormatLocalName(local.Def),
             Place.Field { Receiver: var receiver, FieldSymbol: var field } => $"{FormatPlace(receiver)}.{field.Name}",
-            Place.Deref { Reference: var reference } => $"(*{FormatPlace(reference)})",
+            Place.Deref { Reference: var reference } => $"{FormatPlace(reference)}.*",
             Place.Payload payload => $"(payload {FormatPlace(payload.Subject)} as {payload.AsVariant.Name})",
             Place.Discard => "_",
             Place.Error => "???",
@@ -132,7 +132,7 @@ public class MirFormatter
         => operand switch
         {
             Operand.Copy { Place: var place } => $"copy {FormatPlace(place)}",
-            Operand.Ref { Place: var place } => $"&{FormatPlace(place)}",
+            Operand.Ref { Place: var place } => $"&({FormatPlace(place)})",
             Operand.Const { Value: var constValue } => $"{FormatConstValue(constValue)}",
             Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
 

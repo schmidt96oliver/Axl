@@ -171,11 +171,18 @@ public partial class Parser
 
     private MarkClose EatPostfixExpr(MarkClose lhs, Anchor anchor)
     {
-        // --- MemberAccess        
+        // --- MemberAccess or Deref   
         var expr = _scanner.OpenBefore(lhs);
         if (_scanner.IsAt(TokenKind.Dot))
         {
             _scanner.EatKnown(TokenKind.Dot);
+
+            if (_scanner.IsAt(TokenKind.Star))
+            {
+                _scanner.Eat();
+                return _scanner.Close(expr, SyntaxKind.DerefExpr);
+            }
+            
             EnsureNameRef();
             return _scanner.Close(expr, SyntaxKind.MemberAccessExpr);
         }

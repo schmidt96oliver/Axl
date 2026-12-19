@@ -56,6 +56,7 @@ public enum SyntaxKind
     CallExpr,
     MemberAccessExpr,
     ImplicitMemberAccessExpr,
+    DerefExpr,
     SubscriptExpr,
     IsPatternExpr,
 
@@ -72,7 +73,6 @@ public enum SyntaxKind
     SwitchArm,
     SwitchArmPatternLabel,
     SwitchArmElseLabel,
-    
     
     // Patterns
     NamePattern,

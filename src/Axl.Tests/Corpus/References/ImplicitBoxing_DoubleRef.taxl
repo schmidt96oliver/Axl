@@ -11,9 +11,13 @@
 //        values inside boxes. Now it accepts anything. "Probably 
 //        won't fail"... yeah :D
 
-DoubleEscapeStruct();   // box holds Pointer
-DoubleEscapeBuffer();   // box holds Buffer
-EscapeI32();            // box holds I32
+let doubleRefStruct = DoubleEscapeStruct();   // box holds Pointer
+PrintLine("{ doubleRefStruct.*.*.Value }");
+//= 2
+
+let doubleRefBuffer = DoubleEscapeBuffer();   // box holds Buffer
+PrintLine("{ @_BufferAt(doubleRefBuffer.*, 0) }");
+//= 1
 
 fun DoubleEscapeStruct(): & &Item {
     var box = &Item(1);
@@ -29,10 +33,6 @@ struct Item {
 
 fun DoubleEscapeBuffer(): & &_UnsafeMutBuffer[I32] {
     var buffer = @_BufferNew[I32](1);
+    @_BufferAt(buffer, 0) = 1;
     return &buffer;
-}
-
-fun EscapeI32(): &I32 {
-    var local = 1;
-    return & local;
 }

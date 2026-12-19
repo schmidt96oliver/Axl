@@ -1,0 +1,14 @@
+//@check
+
+let a = 2;
+a.*;        //~error CannotDeref
+1.*;        //~error CannotDeref
+Enum.Thing(1).*;    //~error CannotDeref
+
+Print.*;    //~error CannotDeref
+Base.*;     //~error CannotDeref
+Enum.*;     //~error CannotDeref
+
+Enum.Thing.*;   //~error MissingPayload
+
+enum Enum { Thing(I32); }

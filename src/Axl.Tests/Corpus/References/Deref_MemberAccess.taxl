@@ -1,0 +1,13 @@
+//@run
+
+// Member access can implicitly deref one ref type. Explicitly derefing must
+// not use an implicit deref. Both usages are equal.
+
+struct Item { Value: I32; init; }
+
+let i = &Item(1);
+PrintLine("{ i.Value }");       // implicit
+//= 1
+
+PrintLine("{ i.*.Value }");     // explicit
+//= 1

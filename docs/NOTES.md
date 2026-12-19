@@ -4,12 +4,6 @@
 
 # Now
 
-* **Deref operator**
-    * `.*` follows ref. Always writable
-    * Reject `.*` on shared struct
-    * `ref.*` follows _one_ ref and there is no implicit deref anymore
-    * fix `ImplicitBoxing_DoubleRef.taxl`
-
 * **References**
     * `BoundVariantRef` to initialize enum variants in a box directly
 

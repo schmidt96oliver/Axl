@@ -1,0 +1,19 @@
+//@run
+
+var a = 1;
+PrintLine("{ CopyOut(&a) }");
+//= 1
+
+Change(&a, 10);
+PrintLine("{ CopyOut(&a) }");
+//= 10
+
+fun CopyOut(a: &I32): I32 {
+    let copy = a.*;
+    let a = &a.*;
+    return copy;
+}
+
+fun Change(thing: &I32, value: I32) {
+    thing.* = value;
+}

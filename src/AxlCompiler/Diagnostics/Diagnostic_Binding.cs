@@ -1111,4 +1111,33 @@ public partial record Diagnostic
 
         public override string Hint => $"Write ‘&{Type.FullName}(…)‘.";
     }
+
+    public sealed record CannotDeref(BoundNode Node, DerefExprSyntax Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Star.Location];
+
+        /// <inheritdoc />
+        public override string Message => $"Cannot deref ‘{Syntax.Left.Text}‘, because " + Node switch
+        {
+            BoundValue => "it does not have a reference type.",
+            
+            BoundType or BoundUnspecializedType => "it is a type.",
+            BoundFunGroup => "it is a fun.",
+            BoundUnappliedVariant => "it is a variant.",
+            BoundNamespace => "it is a namespace.",
+            
+            BoundStmt => "it is a statement.",
+            BoundPattern => "it is a pattern.",
+        };
+    }
+
+    public sealed record CannotDerefRefonlyStruct(NamedTypeSymbol RefOnlyStruct, DerefExprSyntax Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Star.Location];
+
+        /// <inheritdoc />
+        public override string Message => $"Cannot deref ‘{Syntax.Left.Text}‘, because ‘{RefOnlyStruct.FullName}‘ is a refonly struct.";
+    }
 }

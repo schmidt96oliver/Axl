@@ -63,7 +63,7 @@ Expr        = BlockExpr
             | Literal | IdName | StringExpr
             | Group | Binary | Unary
             | Call
-            | MemberAccess
+            | MemberAccess | Deref
             | AssignExpr
             | IsPatternExpr
             | SwitchExpr
@@ -88,6 +88,7 @@ Unary       = ("-" | "!" | "&") Expr
 
 MemberAccess= Expr "." IdName
             | "." IdName
+Deref       = "." "*"
 Call        = Expr ArgList
 
 ArgList     = "(" ")"

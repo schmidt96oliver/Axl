@@ -167,6 +167,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         {
             MemberAccessExprSyntax memberAccessExprSyntax => BindMemberAccess(memberAccessExprSyntax, implicitBase: expectedType, lookupOptions),
             ImplicitMemberAccessExprSyntax implicitMemberAccess => BindImplicitMemberAccess(implicitMemberAccess, expectedType, lookupOptions),
+            DerefExprSyntax deref => BindDeref(deref, expectedType),
             NameRefSyntax nameRefSyntax => BindNameRef(nameRefSyntax, lookupOptions),
             SelfSyntax selfSyntax => BindSelf(selfSyntax),
             CallExprSyntax callExprSyntax => BindCall(callExprSyntax, implicitBase: expectedType),
@@ -212,6 +213,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         {
             MemberAccessExprSyntax memberAccess => BindMemberAccess(memberAccess, implicitBase, lookupOptions),
             ImplicitMemberAccessExprSyntax implicitMemberAccess => BindImplicitMemberAccess(implicitMemberAccess, implicitBase, lookupOptions),
+            DerefExprSyntax deref => BindDeref(deref, implicitBase),
             CallExprSyntax call => BindCall(call, implicitBase),
             _ => null,
         };
@@ -1872,7 +1874,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         // Pass the lookup options on so only valid things can come out. Mainly, this
         // is to prevent nasty cycles where values get on the left side of a member
         // access in type position. Like in `const A: A.Something`.
-        var left = BindMemberAccessLeftSide(syntax, implicitBase, options switch
+        var left = BindMemberAccessLeftSide(syntax.Left, implicitBase, options switch
         {
             LookupOptions.Any or LookupOptions.OnlyCallable => LookupOptions.Any,
 
@@ -1884,7 +1886,16 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         });
         if (left is BoundError)
             return new BoundLookupError([], ErrorType, syntax);
-
+        if (left is BoundFunGroup funGroup)
+        {
+            sideEffects.ReportError(new Diagnostic.FunHasNoMembers(funGroup, syntax));
+            return new BoundLookupError([], ErrorType, syntax);
+        }
+        
+        // Insert implicit deref if possible
+        if (left is BoundValue { Type: RefTypeSymbol } refValue)
+            left = new BoundDeref(refValue);
+        
         Symbol lookupOn = left switch
         {
             BoundType typeRef => typeRef.Type,
@@ -1910,24 +1921,21 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return BindLookupResult(lookupResult, left, syntax);
     }
 
-    private BoundNode BindMemberAccessLeftSide(MemberAccessExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions lookupOptions)
+    private BoundNode BindMemberAccessLeftSide(ExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions lookupOptions)
     {
-        var left = BindExprWithImplicitBase(syntax.Left, implicitBase, lookupOptions);
+        var left = BindExprWithImplicitBase(syntax, implicitBase, lookupOptions);
 
         return left switch
         {
-            // Insert automatic deref for refs
-            BoundValue { Type: RefTypeSymbol } value
-                => new BoundDeref(value),
-            
-            BoundValue or BoundType or BoundNamespace => left,
+            // Fun groups make no sense, but the caller must provide its own error,
+            // since that error will be on the right side rather than the left side.
+            BoundValue or BoundType or BoundNamespace or BoundFunGroup 
+                => left,
 
             BoundUnspecializedType unspecializedTypeRef
-                => BindError(syntax.Left, new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax.Left)),
+                => BindError(syntax, new Diagnostic.MissingTypeArguments(unspecializedTypeRef.Type, syntax)),
             BoundUnappliedVariant unappliedVariant
-                => BindError(syntax.Left, new Diagnostic.MissingPayload(unappliedVariant.Variant, syntax.Left)),
-            BoundFunGroup funGroup
-                => BindError(syntax.Left, new Diagnostic.FunHasNoMembers(funGroup, syntax)),
+                => BindError(syntax, new Diagnostic.MissingPayload(unappliedVariant.Variant, syntax)),
 
             BoundStmt => throw new UnreachableException("Stmt can never be the left side of member access."),
             BoundPattern => throw new UnreachableException("Pattern can never be the left side of member access."),
@@ -1959,6 +1967,20 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         
         var lookupResult = LookupMembers(implicitBase, memberName, options);
         return BindLookupResult(lookupResult, boundLeft, syntax);
+    }
+
+    private BoundNode BindDeref(DerefExprSyntax syntax, TypeSymbol? implicitBase)
+    {
+        var left = BindMemberAccessLeftSide(syntax.Left, implicitBase, LookupOptions.Any);
+        if (left is BoundError) 
+            return new BoundError(ErrorType, syntax);
+        
+        if (left is not BoundValue { Type: RefTypeSymbol refType } value)
+            return BindError(syntax, new Diagnostic.CannotDeref(left, syntax));
+        if (refType.Inner is NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } } refOnlyStruct)
+            return BindError(syntax, new Diagnostic.CannotDerefRefonlyStruct(refOnlyStruct, syntax));
+
+        return new BoundDeref(value, syntax);
     }
     
     private BoundNode ReplaceBoundValueOrTypeRef(BoundNode node, Symbol? resolvedSymbol)

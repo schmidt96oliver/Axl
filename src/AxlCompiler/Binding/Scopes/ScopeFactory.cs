@@ -408,7 +408,7 @@ internal sealed class ScopeFactory(Compilation compilation)
                 ArgListSyntax or ArgSyntax or BinaryExprSyntax or BreakExprSyntax or CallExprSyntax or
                     ConditionClauseSyntax or ContinueExprSyntax or ElseClauseSyntax or ErrorExprSyntax or
                     FalseLiteralSyntax or TrueLiteralSyntax or GroupExprSyntax or IfExprSyntax or ImplicitMemberAccessExprSyntax or
-                    MemberAccessExprSyntax or NameRefSyntax or NumberLiteralSyntax or SelfSyntax or StringExprSyntax or
+                    MemberAccessExprSyntax or DerefExprSyntax or NameRefSyntax or NumberLiteralSyntax or SelfSyntax or StringExprSyntax or
                     SubscriptArgListSyntax or SubscriptExprSyntax or UnaryExprSyntax or ReturnExprSyntax or
                     StringPartSyntax or IsPatternExprSyntax => true,
 

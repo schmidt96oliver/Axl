@@ -1,0 +1,16 @@
+//@run
+
+let item = Make();
+PrintLine("{ item.Value }");
+//= 2
+
+item.* = Item(99);
+PrintLine("{ item.Value }");
+//= 99
+
+struct Item { Value: I32; init; }
+
+fun Make(): &Item {
+    var local = Item(2);
+    return &local;
+}
