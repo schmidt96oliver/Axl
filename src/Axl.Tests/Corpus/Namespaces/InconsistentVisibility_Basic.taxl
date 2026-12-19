@@ -6,21 +6,30 @@ struct _Internal { init; }          // Within: Test
 
 fun A1(): _Internal  //~error InconsistentVisibility
     = _Internal();
+fun A1Ref(): &_Internal  //~error InconsistentVisibility
+    = _Internal();
 fun _A2(): _Internal
     = _Internal();
+fun _A2Ref(): &_Internal
+    = &_Internal();
     
 struct B
 {
     Field1: _Internal;    //~error InconsistentVisibility
+    Field1Ref: &_Internal;    //~error InconsistentVisibility
     
     // Internal members are fine, because they are less accessible.
     _Field2: _Internal;
+    _Field2Ref: &_Internal;
     fun _InternalFun(): _Internal
         = _Internal();
+    fun _InternalFunRef(): &_Internal
+        = &_Internal();
 }
 
 struct _C
 {
     // Fine, it has same accessibility
     Field: _Internal;
+    FieldRef: &_Internal;
 }

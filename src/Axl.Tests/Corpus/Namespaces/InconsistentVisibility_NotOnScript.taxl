@@ -7,8 +7,10 @@ struct _Point { X: I32; init; }
 
 // Show _would_ be inconsistent on a namespace.
 fun Show(p: _Point) { Print("{p.X}"); }
+fun ShowRef(p: &_Point) { Print("{p.X}"); }
  
 Show(_Point(X = 1));
+ShowRef(&_Point(X = 1));
 
 //---
 namespace Control;
@@ -16,4 +18,6 @@ namespace Control;
 struct _Point { X: I32; }
 
 fun Show(p: _Point)         //~error InconsistentVisibility
+{ Print("{p.X}"); }
+fun ShowRef(p: &_Point)         //~error InconsistentVisibility
 { Print("{p.X}"); }

@@ -4,7 +4,7 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Binding.BoundTree;
 
-public sealed class BoundType : BoundNode, IBoundSymbol
+public class BoundType : BoundNode, IBoundSymbol
 {
     public BoundType(TypeSymbol type, ImmutableArray<BoundType> typeArguments, SyntaxNode? syntax = null) : base(syntax)
     {
@@ -17,7 +17,7 @@ public sealed class BoundType : BoundNode, IBoundSymbol
     /// <summary>
     /// Already specialized to <see cref="TypeArguments"/>.
     /// </summary>
-    public TypeSymbol Type { get; }
+    public virtual TypeSymbol Type { get; }
     
     public ImmutableArray<BoundType> TypeArguments { get; }
 

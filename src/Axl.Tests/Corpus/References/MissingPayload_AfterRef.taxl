@@ -1,0 +1,5 @@
+//@check
+
+enum Thing { Item(I32); }
+
+let a: &Thing = &Thing.Item;        //~error MissingPayload

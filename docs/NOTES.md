@@ -9,10 +9,18 @@
     * Put shit on the heap actually. Box them before! They must survive!
         * Prepass over boundtree "ever referenced?"
         * Then replace all `Place.Local` with `Place.Deref`
+    * `BoundVariantRef` to initialize enum variants in a box directly
 
 * **Refonly Structs**
     * Normal structs reject references. Also in type arguments
     * Needs `FrozenBuffer` or similar
+
+```
+refonly struct Test { init; }
+fun Generic[T](ref: &T) { }
+
+Generic(&Test());   // Infers T == Test without Ref ??? Allowed???
+```
 
 * **Removing `mut` parameters**
     * How does it reshape exclusivity and call lowering?
@@ -26,12 +34,12 @@
     * Instantly derefed, must be used directrly y
 
 * TESTS `&` types
-  * [ ] `&` MissingTypeArguments
-  * [ ] `&` UnappliedPayload
-  * [ ] Reference semantics
-  * [ ] TypeUsage check for `&` types
-  * [ ] Type argument inference through `&`
-  * [ ] Take `&` of a generic type
+  * [x] `&` MissingTypeArguments
+  * [x] `&` UnappliedPayload
+  * [x] Reference semantics
+  * [x] TypeUsage check for `&` types
+  * [x] Type argument inference through `&`
+  * [x] Take `&` of a generic type
 
 * TESTS refonly struct
   * [ ] Plain type

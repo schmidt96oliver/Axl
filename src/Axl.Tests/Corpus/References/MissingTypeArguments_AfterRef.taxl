@@ -1,0 +1,5 @@
+//@check
+
+struct Box[T] { Value: T; init; }
+
+let a: &Box = &Box(1);      //~error MissingTypeArguments

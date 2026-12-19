@@ -364,6 +364,9 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
         bool CheckRecursive(BoundType current)
         {
+            if (current is BoundRefType refType)
+                return CheckRecursive(refType.Inner);
+            
             if (current.Type.IsInternal)
             {
                 sideEffects.DiagnosticBag.ReportError(
@@ -1333,18 +1336,18 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         var bound = BindExpr(syntax.Operand, lookupOptions, ValueUsage.Read, expectedType: null);
 
         if (bound is BoundUnappliedVariant unappliedVariant)
-            return BindError(bound.Syntax!, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
+            return BindError(syntax, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
         
         if (bound is BoundStructInit structInit)
             return new BoundStructInitRef(structInit, syntax);
         if (bound is BoundValue { PlaceKind: PlaceKind.MutPlace } value)
             return new BoundPlaceRef(value, syntax);
         if (bound is BoundType type) 
-            return new BoundType(new RefTypeSymbol(type.Type), [], syntax);
+            return new BoundRefType(new RefTypeSymbol(type.Type), type, syntax);
 
         if (bound is BoundUnspecializedType unspecializedType)
         {
-            sideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedType.Type, syntax));
+            sideEffects.ReportError(new Diagnostic.MissingTypeArguments(unspecializedType.Type, bound.Syntax!));
             return new BoundType(ErrorType, [], syntax);
         }
 

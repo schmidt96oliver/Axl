@@ -1,0 +1,7 @@
+//@check
+
+struct Test { init; }
+
+fun Generic[T](ref: &T) { }
+
+Generic(&Test());
