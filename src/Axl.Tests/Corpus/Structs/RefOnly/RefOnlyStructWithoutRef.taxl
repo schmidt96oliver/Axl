@@ -1,0 +1,17 @@
+//@check
+
+// Refonly structs must only be named using a reference. Never as a plain value.
+
+refonly struct Test { init; }
+
+fun S(t: Test) { }  //~error RefOnlyStructWithoutRef
+var t: Test;        //~error RefOnlyStructWithoutRef
+
+struct Thing { Field: Test; }   //~error RefOnlyStructWithoutRef
+
+// Also not as a generic type
+struct Box[T];
+
+fun S2(t: Box[Test]) { }    //~error RefOnlyStructWithoutRef
+var t: Box[Test];           //~error RefOnlyStructWithoutRef
+struct Thing2 { Field: Box[Test]; }    //~error RefOnlyStructWithoutRef
