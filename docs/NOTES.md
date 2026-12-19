@@ -4,10 +4,13 @@
 
 # Now
 
+* **Deref operator**
+    * `.*` follows ref. Always writable
+    * Reject `.*` on shared struct
+    * `ref.*` follows _one_ ref and there is no implicit deref anymore
+    * fix `ImplicitBoxing_DoubleRef.taxl`
+
 * **References**
-    * Put shit on the heap actually. Box them before! They must survive!
-        * Prepass over boundtree "ever referenced?"
-        * Then replace all `Place.Local` with `Place.Deref`
     * `BoundVariantRef` to initialize enum variants in a box directly
 
 * **Refonly Structs**

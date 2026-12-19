@@ -1,0 +1,38 @@
+//@run 
+//@internals-visible
+//=
+
+// Since currently there is no way to deref in Axl language, this
+// can't really be tested. Since we don't access the value behind
+// the double reference, this probably won't fail. But Mir looked 
+// all right :D.
+
+// Fixed: This also crashed Miri, because it accepted only struct
+//        values inside boxes. Now it accepts anything. "Probably 
+//        won't fail"... yeah :D
+
+DoubleEscapeStruct();   // box holds Pointer
+DoubleEscapeBuffer();   // box holds Buffer
+EscapeI32();            // box holds I32
+
+fun DoubleEscapeStruct(): & &Item {
+    var box = &Item(1);
+    box.Set(2);
+    return &box;
+}
+
+struct Item { 
+    Value: I32; init; 
+    mut fun Set(value: I32)
+        = Value = value;
+}
+
+fun DoubleEscapeBuffer(): & &_UnsafeMutBuffer[I32] {
+    var buffer = @_BufferNew[I32](1);
+    return &buffer;
+}
+
+fun EscapeI32(): &I32 {
+    var local = 1;
+    return & local;
+}

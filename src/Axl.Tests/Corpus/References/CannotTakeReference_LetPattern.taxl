@@ -1,0 +1,15 @@
+//@check
+
+// Pattern variables are declared with `let`. Thus, references
+// cannot be taken and they don't need to be implicitly boxed.
+
+enum Thing { Some(Item); }
+
+fun Escape(): &Item {
+    var local = Thing.Some(Item(1));
+    return switch (local) {
+        .Some(let r) => &r,     //~error CannotTakeReference
+    };
+}
+
+struct Item { Value: I32; init; }

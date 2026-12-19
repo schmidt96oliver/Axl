@@ -1,0 +1,22 @@
+//@run
+
+// Locals that escape through a reference must be implicitly
+// boxed. This is visible by Miri not crashing here. The activation
+// frame of `Escapes` dies and `local` would die with it unless
+// boxed.
+
+fun Escape(): &Item[I32] {
+    var local = Item(Item(1));
+    return &local.Value;
+}
+
+let item = Escape();
+PrintLine("{item.Value}");
+//= 1
+
+// Because it is a reference, it can be mutated.
+item.Value = 3;
+PrintLine("{item.Value}");
+//= 3
+
+struct Item[T] { Value: T; init; }

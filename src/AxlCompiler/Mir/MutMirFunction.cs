@@ -114,7 +114,7 @@ public sealed class MutMirFunction
             CfgVersion++;
     }
 
-    public LocalDef AddLocal(TypeSymbol type, string? name, LocalKind kind, SyntaxNode? syntax = null)
+    public LocalDef AddLocal(TypeSymbol type, string? name, LocalKind kind, SyntaxElement? syntax = null)
     {
         var local = new LocalDef(name, kind, type, syntax);
 

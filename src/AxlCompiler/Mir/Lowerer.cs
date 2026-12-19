@@ -15,6 +15,9 @@ public class Lowerer
 
     private MutBasicBlock? _currentBlock;
     private readonly Dictionary<LocalSymbol, LocalDef> _localDefsBySymbol = [];
+    private HashSet<LocalSymbol>? _boxedLocals;
+    private HashSet<LocalDef> _boxedLocalDefs = [];
+    
     private readonly Stack<(MutBasicBlock Break, MutBasicBlock Continue)> _loopLabels = [];
 
     private readonly HashSet<LocalDef> _mutParameters = [];
@@ -66,6 +69,7 @@ public class Lowerer
         if (fun.Body is not { } body)
             throw new ArgumentException("Cannot lower funs without body.", nameof(fun));
 
+        PrepareBody(body);
         LowerStmt(body.Value);
 
         if (_currentBlock is not null && _currentBlock.Terminator is null)
@@ -102,6 +106,7 @@ public class Lowerer
     
     private Void LowerConstBody(ConstDefinition @const)
     {
+        PrepareBody(@const.Body);
         LowerInto(@const.Body.Value, new Place.Local(_mirFun.Return));
         Terminate(new Terminator.Return());
 
@@ -114,6 +119,39 @@ public class Lowerer
         return new MutMirFunction(MirFacts.MirFunName(@const.Identity), returnPlace, []);
     }
 
+    private void PrepareBody(BoundBody body)
+    {
+        _boxedLocals = FindBoxedLocals(body.Value);
+    }
+    
+    private HashSet<LocalSymbol> FindBoxedLocals(BoundValue value)
+    {
+        var boxedLocals = new HashSet<LocalSymbol>();
+        Walk(value, false);
+        return boxedLocals;
+
+        void Walk(BoundValue current, bool mustBox)
+        {
+            if (mustBox && current is BoundLocal { Local: var local })
+            {
+                // Can only box variables
+                Debug.Assert(local is VariableSymbol or PatternVariableSymbol);
+                boxedLocals.Add(local);
+            }
+
+            // Don't walk into value with a ref type, because the roots of that
+            // don't need to be boxed.
+            
+            if (current is BoundPlaceRef placeRef)
+                Walk(placeRef.PlaceValue, mustBox: true);
+            else if (current is not BoundDeref)
+            {
+                foreach (var child in current.GetChildren().OfType<BoundValue>())
+                    Walk(child, mustBox);
+            }
+        }
+    }
+    
     
     private Void Emit(Instruction instruction)
     {
@@ -137,6 +175,36 @@ public class Lowerer
     }
 
     private Place.Local MakeTempPlace(TypeSymbol type) => new(_mirFun.AddTemp(type));
+
+
+    private LocalDef DeclareLocal(LocalSymbol local, out bool isBoxed)
+    {
+        isBoxed = _boxedLocals!.Contains(local);
+
+        if (!_localDefsBySymbol.TryGetValue(local, out var localDef))
+        {
+            var isMutParam = local is ParameterSymbol { IsMut: true };
+            var type = isBoxed || isMutParam ? new RefTypeSymbol(local.Type) : local.Type;
+
+            localDef = local switch
+            {
+                IterationVariableSymbol itVar => _mirFun.AddLocal(type, local.Name, LocalKind.Variable, itVar.ForStmtSyntax.IterationVariableName),
+                ParameterSymbol param => _mirFun.AddLocal(type, local.Name, LocalKind.Parameter, param.DeclarationSyntax),
+                PatternVariableSymbol patternVariable => _mirFun.AddLocal(type, local.Name, LocalKind.Variable, patternVariable.PatternSyntax),
+                VariableSymbol variable => _mirFun.AddLocal(type, local.Name, LocalKind.Variable, variable.DeclarationSyntax),
+            };
+
+            if (isBoxed)
+                _boxedLocalDefs.Add(localDef);
+            if (isMutParam)
+                _mutParameters.Add(localDef);
+
+            _localDefsBySymbol[local] = localDef;
+        }
+
+        Debug.Assert(!isBoxed || _boxedLocalDefs.Contains(localDef));
+        return localDef;
+    }
     
     
     private Place LowerPlace(BoundValue value)
@@ -152,9 +220,10 @@ public class Lowerer
                     return new Place.Error(Error);
                 }
 
-                // Anything that came in as a mut parameter.
-                if (_mutParameters.Contains(localDef))
+                // Anything that came in as a mut parameter or that is boxed.
+                if (_mutParameters.Contains(localDef) || _boxedLocalDefs.Contains(localDef))
                     return new Place.Deref(localDef, value.Syntax);
+                
                 return new Place.Local(localDef, value.Syntax);
             }
             
@@ -364,11 +433,8 @@ public class Lowerer
 
     private Void BranchOnLetPattern(BoundLetPattern letPattern, Place input, MutBasicBlock onMatch)
     {
-        if(!_localDefsBySymbol.TryGetValue(letPattern.Binding, out var localDef))
-        {
-            localDef = _mirFun.AddLocal(letPattern.Binding);
-            _localDefsBySymbol[letPattern.Binding] = localDef;
-        }
+        var localDef = DeclareLocal(letPattern.Binding, out var isBoxed);
+        Debug.Assert(!isBoxed, "Let patterns cannot be referenced.");
         
         Emit(new Instruction.Assign(
             Target: new Place.Local(localDef), 
@@ -409,23 +475,20 @@ public class Lowerer
 
     private void LowerVarDecl(BoundVarDecl varDecl)
     {
-        if (!_localDefsBySymbol.TryGetValue(varDecl.Variable, out var localDef))
-        {
-            localDef = _mirFun.AddLocal(varDecl.Variable);
-            _localDefsBySymbol[varDecl.Variable] = localDef;
-        }
+        var localDef = DeclareLocal(varDecl.Variable, out var isBoxed);
 
+        // A variable will be created, because it might be accessed during lowering.
+        // But since this never returns, we can safely assign to a discard and 
+        // leave the variable uninitialized.
+        Place localPlace = varDecl.Variable.Type != Never
+            ? new Place.Local(localDef, varDecl.Syntax)
+            : new Place.Discard(Error);
+        
+        if (isBoxed)
+            Emit(new Instruction.NewBox(localPlace, varDecl.Variable.Type, varDecl.Syntax));
+        
         if (varDecl.Initializer is null) return;
-
-        if (varDecl.Variable.Type == Never)
-        {
-            // A variable will be created, because it might be accessed during lowering.
-            // But since this never returns, we can safely assign to a discard and 
-            // leave the variable uninitialized.
-            LowerInto(varDecl.Initializer, new Place.Discard(Error));
-        }
-        else
-            LowerInto(varDecl.Initializer, new Place.Local(localDef, varDecl.Syntax));
+        LowerInto(varDecl.Initializer, isBoxed ? new Place.Deref(localPlace) : localPlace);
     }
 
     private void LowerWhile(BoundWhile @while)
@@ -939,6 +1002,12 @@ public class Lowerer
         {
             Emit(new Instruction.NewBox(target, structInit.Type));
             arguments = [new Operand.Copy(target), .. arguments];
+        }
+        else if (target is Place.Deref { Reference: Place.Local { Def: var localDef } localRef } && _boxedLocalDefs.Contains(localDef))
+        {
+            // The local has been boxed at the declaration site, so we don't need
+            // to emit newstruct or newbox.
+            arguments = [new Operand.Copy(localRef), .. arguments];
         }
         else
         {
