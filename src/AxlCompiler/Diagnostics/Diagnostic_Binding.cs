@@ -1140,4 +1140,16 @@ public partial record Diagnostic
         /// <inheritdoc />
         public override string Message => $"Cannot deref ‘{Syntax.Left.Text}‘, because ‘{RefOnlyStruct.FullName}‘ is a refonly struct.";
     }
+
+    public sealed record RefTypeInNonRefStruct(SyntaxNode Syntax, NamedTypeSymbol Struct) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        /// <inheritdoc />
+        public override string Message => $"‘{Struct.FullName}‘ cannot contain reference types, because it is not ‘refonly‘.";
+
+        /// <inheritdoc />
+        public override string Hint => "Consider declaring it ‘refonly‘ or not using references.";
+    }
 }

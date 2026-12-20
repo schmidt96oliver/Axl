@@ -1,15 +1,15 @@
 //@run
 
-let t = Val1(&Ref(Val2(1)));
+let t = &Val1(&Ref(Val2(1)));
 t.Ref.Val = Val2(Int = 2);
-PrintLine("{ t }");
+PrintLine("{ t.ToString() }");
 //= 2
 
 t.Ref.Val.Int = 3;
-PrintLine("{ t }");
+PrintLine("{ t.ToString() }");
 //= 3
 
-struct Val1 
+refonly struct Val1 
 { 
     Ref: &Ref; 
     init;

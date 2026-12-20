@@ -30,8 +30,7 @@ public sealed class FieldDefinition(FieldDeclSyntax declarationSyntax, TypeSymbo
                     throw new CycleException();
                 _isBindingType = true;
 
-                field = new Binder(Compilation, _sideEffects)
-                    .BindType(DeclarationSyntax.TypeExpr, TypeUsage.Signature).Type;
+                field = new Binder(Compilation, _sideEffects).BindFieldType(DeclarationSyntax.TypeExpr);
 
                 _isBindingType = false;
             }

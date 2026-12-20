@@ -9,12 +9,3 @@ fun Make(): mut &Ref
     var c = &Ref();
     return mut c;   //~error MutReturnEscapesScope
 }
-
-refonly struct Counter { N: I32; init; }
-struct S { C: &Counter; init; }
-fun Escape(): mut &Counter {
-    var s = S(&Counter(1));
-    return mut s.C;         //~error MutReturnEscapesScope
-}
-
-Escape() = &Counter(2);

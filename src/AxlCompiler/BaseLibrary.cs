@@ -147,10 +147,10 @@ public sealed class BaseLibrary(Compilation compilation)
                 MagicFunDefinition.SingleParam(compilation, "@_TruncF64ToI64Uck", OperatorKind.TruncF64ToI64Uck, F64, returnType: I64),
                 
                 // --- ToString conversion
-                MagicFunDefinition.SingleParam(compilation, "@_I32ToUtf8", VmCallKind.I32ToUtf8, I32, returnType: UnsafeMutBuffer(U8)),
-                MagicFunDefinition.SingleParam(compilation, "@_I64ToUtf8", VmCallKind.I64ToUtf8, I64, returnType: UnsafeMutBuffer(U8)),
-                MagicFunDefinition.SingleParam(compilation, "@_F32ToUtf8", VmCallKind.F32ToUtf8, F32, returnType: UnsafeMutBuffer(U8)),
-                MagicFunDefinition.SingleParam(compilation, "@_F64ToUtf8", VmCallKind.F64ToUtf8, F64, returnType: UnsafeMutBuffer(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_I32ToUtf8", VmCallKind.I32ToUtf8, I32, returnType: RefUnsafeMutBuffer(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_I64ToUtf8", VmCallKind.I64ToUtf8, I64, returnType: RefUnsafeMutBuffer(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_F32ToUtf8", VmCallKind.F32ToUtf8, F32, returnType: RefUnsafeMutBuffer(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_F64ToUtf8", VmCallKind.F64ToUtf8, F64, returnType: RefUnsafeMutBuffer(U8)),
                 
                 // --- Bool operators
                 MagicFunDefinition.Binary(compilation, "@_EqualsBool", OperatorKind.EqualsBool, Bool),
@@ -219,7 +219,7 @@ public sealed class BaseLibrary(Compilation compilation)
         definition.SetTypeParameters([]);
         definition.SetSignature([
             new ParameterDefinition("handle", definition.Identity, I32).Identity,
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(U8)).Identity,
+            new ParameterDefinition("buffer", definition.Identity, RefUnsafeMutBuffer(U8)).Identity,
             new ParameterDefinition("start", definition.Identity, I32).Identity,
             new ParameterDefinition("length", definition.Identity, I32).Identity,
         ], returnType: I32);
@@ -233,7 +233,7 @@ public sealed class BaseLibrary(Compilation compilation)
         definition.SetTypeParameters([]);
         definition.SetSignature([
             new ParameterDefinition("handle", definition.Identity, I32).Identity,
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(U8)).Identity,
+            new ParameterDefinition("buffer", definition.Identity, RefUnsafeMutBuffer(U8)).Identity,
             new ParameterDefinition("offset", definition.Identity, I32).Identity,
             new ParameterDefinition("count", definition.Identity, I32).Identity,
         ], returnType: I32);
@@ -251,7 +251,7 @@ public sealed class BaseLibrary(Compilation compilation)
         definition.SetTypeParameters([T]);
         definition.SetSignature([
             new ParameterDefinition("length", definition.Identity, I32).Identity,
-        ], returnType: UnsafeMutBuffer(T));
+        ], returnType: RefUnsafeMutBuffer(T));
 
         return definition.Identity;
     }
@@ -265,7 +265,7 @@ public sealed class BaseLibrary(Compilation compilation)
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
+            new ParameterDefinition("buffer", definition.Identity, RefUnsafeMutBuffer(T)).Identity,
             new ParameterDefinition("index", definition.Identity, I32).Identity,
         ], returnType: T, isMutReturn: true);
 
@@ -281,7 +281,7 @@ public sealed class BaseLibrary(Compilation compilation)
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
+            new ParameterDefinition("buffer", definition.Identity, RefUnsafeMutBuffer(T)).Identity,
         ], returnType: I32);
 
         return definition.Identity;
@@ -296,7 +296,7 @@ public sealed class BaseLibrary(Compilation compilation)
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
+            new ParameterDefinition("buffer", definition.Identity, RefUnsafeMutBuffer(T)).Identity,
         ], returnType: Unit);
 
         return definition.Identity;
@@ -311,9 +311,9 @@ public sealed class BaseLibrary(Compilation compilation)
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
-            new ParameterDefinition("source", definition.Identity, UnsafeMutBuffer(T)).Identity,
+            new ParameterDefinition("source", definition.Identity, RefUnsafeMutBuffer(T)).Identity,
             new ParameterDefinition("sourceStart", definition.Identity, I32).Identity,
-            new ParameterDefinition("target", definition.Identity, UnsafeMutBuffer(T)).Identity,
+            new ParameterDefinition("target", definition.Identity, RefUnsafeMutBuffer(T)).Identity,
             new ParameterDefinition("targetStart", definition.Identity, I32).Identity,
             new ParameterDefinition("length", definition.Identity, I32).Identity,
         ], returnType: Unit);
@@ -334,11 +334,8 @@ public sealed class BaseLibrary(Compilation compilation)
 
     public TypeSymbol Range => Get(KnownName.Range);
 
-    public TypeSymbol UnsafeMutBuffer(TypeSymbol itemType)
+    public TypeSymbol UnsafeMutBuffer(TypeSymbol? itemType = null)
     {
-        // It is a refonly struct type, so we always need to
-        // return a ref type.
-        
         var buffer = Get(KnownName.UnsafeMutBuffer_T);
         if (buffer.TypeParameters.Length != 1)
         {
@@ -347,8 +344,15 @@ public sealed class BaseLibrary(Compilation compilation)
             return Error;
         }
 
-        var specialized = buffer.Specialize([itemType]);
-        return new RefTypeSymbol(specialized);
+        return itemType is { } ? buffer.Specialize([itemType]) : buffer;
+    }
+    
+    public TypeSymbol RefUnsafeMutBuffer(TypeSymbol itemType)
+    {
+        var buffer = UnsafeMutBuffer(itemType);
+        return buffer is not ErrorTypeSymbol
+            ? new RefTypeSymbol(buffer)
+            : buffer;
     }
     
     public RangeTypeInfo? RangeInfo
@@ -397,7 +401,7 @@ public sealed class BaseLibrary(Compilation compilation)
             }
 
             if (String.DeclaredMembers.OfType<FieldSymbol>().ToArray() is not [{ Name: "_utf8" } utf8Field] ||
-                utf8Field.Type != UnsafeMutBuffer(U8))
+                utf8Field.Type != RefUnsafeMutBuffer(U8))
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.String));
                 field = null;

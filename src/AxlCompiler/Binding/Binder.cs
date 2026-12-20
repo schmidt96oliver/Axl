@@ -726,6 +726,43 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return new FieldDefinition(syntax, structOwner).Identity;
     }
 
+    public TypeSymbol BindFieldType(ExprSyntax syntax)
+    {
+        if (Scope(syntax).Owner.Owner is not NamedTypeSymbol { Definition: StructDefinition } @struct)
+            throw new UnreachableException("Fields must be defined on structs.");
+        
+        var type = BindType(syntax, TypeUsage.Signature);
+        var allowRefs = ((StructDefinition)@struct.Definition).IsRefOnly;
+        if (!allowRefs && type.Type is not ErrorTypeSymbol)
+            CheckRefTypes(type);
+        return type.Type;
+
+        void CheckRefTypes(BoundType current)
+        {
+            if (current is BoundRefType refType)
+            {
+                if (refType.Inner.Type.OriginalDefinition == Base.UnsafeMutBuffer())
+                {
+                    // UnsafeMutBuffer is the only type that is allowed as reference,
+                    // because otherwise, it would get hard to create Lists and such.
+                    // BaseLib is responsible to prevent visible sharing here. We DO
+                    // go into it's type arguments though.
+                    foreach (var typeArg in refType.Inner.TypeArguments)
+                        CheckRefTypes(typeArg);
+                    return;
+                }
+                
+                sideEffects.ReportError(new Diagnostic.RefTypeInNonRefStruct(current.Syntax!, @struct));
+
+                // Don't go into type arguments to prevent cascades
+                return;
+            }
+
+            foreach (var typeArg in current.TypeArguments)
+                CheckRefTypes(typeArg);
+        }
+    }
+    
     private Symbol BindConstDeclaration(Symbol owner, ConstDeclSyntax constDecl)
     {
         return new ConstDefinition(constDecl, owner).Identity;

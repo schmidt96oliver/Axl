@@ -4,9 +4,12 @@
 
 # Now
 
+* ToString: One deref implicitly?
+
 * **Refonly Structs**
     * Normal structs reject references. Also in type arguments
-    * Needs `FrozenBuffer` or similar
+    * `UnsafeMuterBuffer` is exempted
+    * Rename to `ref struct`
 
 ```
 refonly struct Test { init; }
@@ -24,12 +27,11 @@ Generic(&Test());   // Infers T == Test without Ref ??? Allowed???
     * Is `ValueUsage` needed?
 
 * **`var` returns**
-    * Instantly derefed, must be used directrly y
+    * Instantly derefed, must be used directrly
 
-* TESTS refonly struct
-  * [ ] Plain type
-  * [ ] Plain init
-
+* **Struct layout**
+    * Drop struct layout check
+    * Replace with `Inhabitation check`
 
 * LSP Rename
 * Move `String` to use `List[U8]`
@@ -41,7 +43,6 @@ Generic(&Test());   // Infers T == Test without Ref ??? Allowed???
 # Loose Ends
 
 * Mut exclusivity check
-* Enums struct layout check
 
 * fix: Completion on lhs after `is`
     * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
