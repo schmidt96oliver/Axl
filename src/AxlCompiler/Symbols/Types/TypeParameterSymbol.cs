@@ -4,12 +4,15 @@ using AxlCompiler.Syntax.Tree;
 
 namespace AxlCompiler.Symbols;
 
-public class TypeParameterSymbol(string name, Symbol owner, int ordinal, TypeParamSyntax? declarationSyntax)
+public class TypeParameterSymbol(string name, Symbol owner, int ordinal, bool isCopyable, TypeParamSyntax? declarationSyntax)
     : TypeSymbol(owner.Compilation, name, owner)
 {
     public TypeParamSyntax? DeclarationSyntax { get; } = declarationSyntax;
 
     public int Ordinal { get; } = ordinal;
+
+    /// <inheritdoc />
+    public override bool IsCopyable { get; } = isCopyable;
 
     /// <inheritdoc />
     public override bool CanBeReferencedByName => true;

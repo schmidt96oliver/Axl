@@ -1,0 +1,40 @@
+//@check
+
+// Structs that are not declared 'nocopy' cannot contain fields
+// which are declared 'nocopy'.
+
+nocopy struct NoCopy { }
+struct Plain { 
+    Field: NoCopy;  //~error UncopyableFieldInCopyStruct
+}     
+nocopy struct PlainValid { 
+    Field: NoCopy;  
+}      
+
+struct Nested {
+    P: Box[NoCopy]; //~error UncopyableFieldInCopyStruct
+}
+nocopy struct NestedValid {
+    P: Box[NoCopy]; 
+}
+struct RefNested {
+    // valid, because RefBox stores it as an (always copyable) ref
+    P1: RefBox[NoCopy]; 
+    P2: Box[RefBox[NoCopy]];
+    P3: RefBox[Box[NoCopy]];
+}
+
+// The type parameter is seen as copyable for this measure.
+// NestedT is copyable iff T is copyable
+struct NestedT[T] {
+    P1: Box[T];
+    P2: Box[Box[T]];
+}
+struct ErrorOnNested {
+    P1: NestedT[NoCopy];     //~error UncopyableFieldInCopyStruct
+    P2: NestedT[I32];   // valid
+}
+
+// Especially: T is ignored
+struct Box[T] { Value: T; }
+struct RefBox[T] { Ref: &T; }

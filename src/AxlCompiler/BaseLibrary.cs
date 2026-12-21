@@ -246,7 +246,7 @@ public sealed class BaseLibrary(Compilation compilation)
         // fun BufferNew[T](length: I32): UnsafeMutBuffer[T];
         
         var definition = new MagicFunDefinition(compilation, "@_BufferNew", VmCallKind.BufferNew);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, isCopyable: false, null);
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
@@ -261,7 +261,7 @@ public sealed class BaseLibrary(Compilation compilation)
         // fun BufferAt[T](buffer: UnsafeMutBuffer[T], index: I32): mut T;
         
         var definition = new MagicFunDefinition(compilation, "@_BufferAt", VmCallKind.BufferAt);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, isCopyable: false, null);
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
@@ -277,7 +277,7 @@ public sealed class BaseLibrary(Compilation compilation)
         // fun BufferLength[T](buffer: UnsafeMutBuffer[T]): I32;
         
         var definition = new MagicFunDefinition(compilation, "@_BufferLength", VmCallKind.BufferLength);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, isCopyable: false, null);
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
@@ -292,7 +292,7 @@ public sealed class BaseLibrary(Compilation compilation)
         // fun BufferFreeze[T](buffer: UnsafeMutBuffer[T]);
         
         var definition = new MagicFunDefinition(compilation, "@_BufferFreeze", VmCallKind.BufferFreeze);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, isCopyable: false, null);
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
@@ -307,7 +307,7 @@ public sealed class BaseLibrary(Compilation compilation)
         // fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
         
         var definition = new MagicFunDefinition(compilation, "@_BufferCopy", VmCallKind.BufferCopy);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, isCopyable: false, null);
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([

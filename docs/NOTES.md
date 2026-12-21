@@ -4,13 +4,9 @@
 
 # Now
 
-* copy/noncopy: Show in hover / formatting
-* copy/noncopy: Test might be cyclic!4
-
 * ToString: One deref implicitly?
 
-* Should deref be explicit? (Ex
-* ept for root). To make sharing visible.
+* Should deref be explicit? (Except for root). To make sharing visible.
 
 * **Parameter modes**
     * `borrow` (default), `sink`, `var`

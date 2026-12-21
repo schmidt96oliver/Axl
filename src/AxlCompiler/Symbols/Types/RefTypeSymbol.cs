@@ -19,6 +19,10 @@ public sealed class RefTypeSymbol(TypeSymbol inner)
     public override bool IsConcrete => Inner.IsConcrete;
 
     /// <inheritdoc />
+    // Reference can always be copied.
+    public override bool IsCopyable => true;
+
+    /// <inheritdoc />
     public override bool CanBeReferencedByName => false;
 
     /// <inheritdoc />

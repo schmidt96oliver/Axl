@@ -14,6 +14,9 @@ public sealed class EnumDefinition(EnumDeclSyntax declarationSyntax, Symbol owne
     
     public EnumDeclSyntax DeclarationSyntax { get; } = declarationSyntax;
 
+    public override bool IsNoCopy => false;
+    
+    
     /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [DeclarationSyntax];
 

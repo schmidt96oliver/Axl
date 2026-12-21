@@ -32,7 +32,7 @@ public static class SymbolFormatter
 
             TypeSymbol type => type switch
             {
-                NamedTypeSymbol { Definition: var definition } => definition switch
+                NamedTypeSymbol { Definition: var definition } => (definition.IsNoCopy ? "nocopy " : "") + definition switch
                 {
                     StructDefinition => "struct",
                     EnumDefinition => "enum",

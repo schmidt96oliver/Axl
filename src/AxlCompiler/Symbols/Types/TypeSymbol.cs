@@ -7,6 +7,12 @@ public closed class TypeSymbol(Compilation compilation, string name, Symbol? own
 {
     public override TypeSymbol OriginalDefinition => this;
 
+    /// <summary>
+    /// If this type can be copied. Otherwise, it can only be moved.
+    /// Might depend on type parameters.
+    /// </summary>
+    public abstract bool IsCopyable { get; }
+
     public LayoutGraphNode LayoutGraphNode
     {
         get

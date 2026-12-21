@@ -50,12 +50,20 @@ public class HoverHandler : HoverHandlerBase
 
     private static MarkupContent? HoverTextFor(Compilation compilation, SymbolReference reference) => reference switch
     {
-        SymbolReference.Resolved resolved => new MarkupContent{ Kind = MarkupKind.Markdown, Value =
-            $"```axl\n{resolved.Symbol.MinimalDisplayText(compilation, resolved.ReferenceLocation)}\n```"
+        SymbolReference.Resolved resolved => new MarkupContent{ Kind = MarkupKind.Markdown, Value = 
+                $"```axl\n{SymbolText(compilation, resolved)}\n```"
         },
         SymbolReference.Unresolved unresolved => HoverTextFor(compilation, unresolved),
     };
 
+    private static string SymbolText(Compilation compilation, SymbolReference.Resolved symbolRef) => symbolRef.Symbol switch
+    {
+        // If the type is declared 'nocopy', then symbol formatter will already display it.
+        TypeSymbol type and not NamedTypeSymbol { Definition.IsNoCopy: true } 
+            => (type.IsCopyable ? "(copy) " : "(nocopy) ") + symbolRef.Symbol.MinimalDisplayText(compilation, symbolRef.ReferenceLocation),
+        _ => symbolRef.Symbol.MinimalDisplayText(compilation, symbolRef.ReferenceLocation),
+    };
+    
     private static MarkupContent? HoverTextFor(Compilation compilation, SymbolReference.Unresolved unresolved)
     {
         if (unresolved.Candidates.Length == 0)

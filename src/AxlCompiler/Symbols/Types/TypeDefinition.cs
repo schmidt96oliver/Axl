@@ -10,6 +10,12 @@ public closed class TypeDefinition(Compilation compilation, string name, Symbol?
     /// </summary>
     public abstract ImmutableArray<Symbol> DeclaredMembers { get; }
 
+    /// <summary>
+    /// If this type cannot be copied. If <c>true</c>, its <see cref="NamedTypeSymbol"/>
+    /// will not be copyable. Otherwise, it is copyable when all its fields are copyable. 
+    /// </summary>
+    public abstract bool IsNoCopy { get; }
+
     protected override NamedTypeSymbol Create(Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)
         => new(this, owner, typeArguments);
 }

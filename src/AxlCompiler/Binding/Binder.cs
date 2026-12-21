@@ -719,15 +719,19 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     public TypeSymbol BindFieldType(ExprSyntax syntax)
     {
-        // if (Scope(syntax).Owner.Owner is not NamedTypeSymbol { Definition: StructDefinition } @struct)
-        //     throw new UnreachableException("Fields must be defined on structs.");
-        
         var type = BindType(syntax, TypeUsage.Signature);
-        //TODO: Check copy/nocopy types. Watch out for cycles!
-        // Is `struct Type { Field: Type; } copy?
-        
         return type.Type;
 
+    }
+
+    public void CheckFieldType(FieldSymbol field)
+    {
+        if (field.Owner is not NamedTypeSymbol { Definition: StructDefinition } @struct)
+            throw new UnreachableException("Fields must be defined on structs.");
+
+        var type = field.Type;
+        if (!@struct.Definition.IsNoCopy && type is not TypeParameterSymbol && !type.IsCopyable)
+            sideEffects.ReportError(new Diagnostic.UncopyableFieldInCopyStruct(@struct, type, field.Definition.DeclarationSyntax));
     }
     
     private Symbol BindConstDeclaration(Symbol owner, ConstDeclSyntax constDecl)
@@ -938,7 +942,11 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     private TypeParameterSymbol BindTypeParameter(TypeParamSyntax syntax, int ordinal)
     {
         var owner = Scope(syntax).Owner;
-        var symbol = new TypeParameterSymbol(syntax.Name.Text.ToString(), owner, ordinal, syntax);
+        var symbol = new TypeParameterSymbol(syntax.Name.Text.ToString(),
+            owner,
+            ordinal,
+            isCopyable: syntax.Restriction is TypeParamCopyRestrictionSyntax,
+            syntax);
 
         // Type Parameter must not
         // (a) have the same name as its owner

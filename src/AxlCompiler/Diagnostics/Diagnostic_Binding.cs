@@ -1104,4 +1104,20 @@ public partial record Diagnostic
         };
     }
 
+    public sealed record UncopyableFieldInCopyStruct(NamedTypeSymbol Struct, TypeSymbol Type, FieldDeclSyntax FieldSyntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [FieldSyntax.TypeExpr.Location];
+
+        /// <inheritdoc />
+        public override string Message => $"Cannot use ‘nocopy‘ type ‘{Type.FullName}‘ as a field type, because ‘{Struct.FullName}‘ is not declared ‘nocopy‘.";
+
+        /// <inheritdoc />
+        public override string? Hint => $"Declare it as ‘nocopy struct {Struct.Name}‘.";
+
+        /// <inheritdoc />
+        public override ImmutableArray<LabeledSourceLocation> Related => Struct.Definition is StructDefinition { DeclarationSyntax: var declaration }
+            ? [new LabeledSourceLocation(declaration.Name.Location, "Declared without ‘nocopy‘.")]
+            : [];
+    }
 }

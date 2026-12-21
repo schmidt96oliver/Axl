@@ -48,7 +48,7 @@ public sealed class StructDefinition(StructDeclSyntax declarationSyntax, Symbol 
         }
     }
 
-    public bool IsNoCopy => DeclarationSyntax.NoCopyKw is { }; 
+    public override bool IsNoCopy => DeclarationSyntax.NoCopyKw is { }; 
     
     public override ImmutableArray<Symbol> DeclaredMembers
     {
@@ -86,7 +86,10 @@ public sealed class StructDefinition(StructDeclSyntax declarationSyntax, Symbol 
         if (!_hasCheckedMembers)
         {
             _hasCheckedMembers = true;
-            new Binder(Compilation, _sideEffects).CheckRecursiveStructLayout(Identity);
+            var binder = new Binder(Compilation, _sideEffects);
+            binder.CheckRecursiveStructLayout(Identity);
+            foreach (var field in DeclaredMembers.OfType<FieldSymbol>())
+                binder.CheckFieldType(field);
         }
 
         sideEffects.MergeWith(_sideEffects);

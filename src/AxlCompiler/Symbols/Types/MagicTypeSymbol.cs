@@ -10,6 +10,10 @@ public class MagicTypeSymbol(Compilation compilation, string text)
     public override bool CanBeReferencedByName => false;
 
     /// <inheritdoc />
+    // It cannot even be named, so it definitely does not copy.
+    public override bool IsCopyable => false;
+    
+    /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [];
 
     /// <inheritdoc />

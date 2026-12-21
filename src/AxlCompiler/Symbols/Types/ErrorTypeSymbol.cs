@@ -10,6 +10,10 @@ public sealed class ErrorTypeSymbol(Compilation compilation)
     public override bool CanBeReferencedByName => false;
 
     /// <inheritdoc />
+    // True gives less error cascades.
+    public override bool IsCopyable => true;
+
+    /// <inheritdoc />
     public override ImmutableArray<SyntaxNode> DeclaringSyntax => [];
 
     /// <inheritdoc />
@@ -22,16 +26,17 @@ public sealed class ErrorTypeSymbol(Compilation compilation)
     public override ImmutableArray<TypeSymbol> TypeArguments => [];
 
     /// <inheritdoc />
-    public override TypeSymbol Substitute(TypeMap map) // Must be overwritten, because otherwise, it causes crashes
-    // when an error is tried to be substituted.
+    public override TypeSymbol Substitute(TypeMap map) 
+        // Must be overwritten, because otherwise, it causes crashes
+        // when an error is tried to be substituted.
     {
-    return this;
+        return this;
     }
 
     /// <inheritdoc />
     public override bool Equals(Symbol? other) // All errors are equal.
     {
-    return other is ErrorTypeSymbol;
+        return other is ErrorTypeSymbol;
     }
 
     /// <inheritdoc />

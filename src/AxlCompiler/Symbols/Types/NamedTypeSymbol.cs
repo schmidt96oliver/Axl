@@ -13,12 +13,15 @@ namespace AxlCompiler.Symbols;
 public sealed class NamedTypeSymbol : TypeSymbol
 {
     private readonly ImmutableArray<TypeSymbol>? _typeArguments;
+    private bool _isKnownNonCopy = false;
 
     internal NamedTypeSymbol(TypeDefinition definition, Symbol? owner, ImmutableArray<TypeSymbol>? typeArguments)
         : base(definition.Compilation, definition.Name, owner)
     {
         Definition = definition;
         _typeArguments = typeArguments;
+        if (Definition.IsNoCopy)
+            _isKnownNonCopy = true;
     }
 
     public TypeDefinition Definition { get; }
@@ -26,6 +29,9 @@ public sealed class NamedTypeSymbol : TypeSymbol
     public bool IsIdentity => _typeArguments is null;
 
     public override NamedTypeSymbol OriginalDefinition => Definition.Identity;
+
+    /// <inheritdoc />
+    public override bool IsCopyable => IsCopyableCore([]);
 
     /// <inheritdoc />
     public override bool CanBeReferencedByName => Definition.CanBeReferencedByName;
@@ -72,5 +78,31 @@ public sealed class NamedTypeSymbol : TypeSymbol
     {
         if (IsIdentity)
             Definition.Complete(sideEffects);
+    }
+
+    private bool IsCopyableCore(ImmutableHashSet<NamedTypeSymbol> visited)
+    {
+        if (_isKnownNonCopy)
+            return false;
+        
+        if (visited.Contains(this) || visited.Count > 64)
+            return true;
+
+        visited = visited.Add(this);
+        var isCopyable = DeclaredMembers.All(member => member switch
+        {
+            FieldSymbol field => IsCopyableInner(field.Type),
+            VariantSymbol variant => !variant.HasPayload || IsCopyableInner(variant.PayloadType),
+            _ => true,
+        });
+        if (!isCopyable) _isKnownNonCopy = true;
+        return isCopyable;
+
+        bool IsCopyableInner(TypeSymbol type) => type switch
+        {
+            TypeParameterSymbol => true,
+            NamedTypeSymbol named => named.IsCopyableCore(visited),
+            _ => type.IsCopyable,
+        };
     }
 }
