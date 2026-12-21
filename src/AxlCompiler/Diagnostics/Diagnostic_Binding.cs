@@ -1120,4 +1120,26 @@ public partial record Diagnostic
             ? [new LabeledSourceLocation(declaration.Name.Location, "Declared without ‘nocopy‘.")]
             : [];
     }
+
+    public sealed record CannotCopy(BoundValue Value) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Value.Syntax!.Location];
+
+        /// <inheritdoc />
+        public override string Message => $"Cannot copy ‘{Value.Syntax?.Text.ToString() ?? ""}‘, because " + Value.Type switch
+        {
+            TypeParameterSymbol typeParameter => $"type parameter ‘{typeParameter.Name}‘ is not ‘copy‘.",
+            var type => $"its type ‘{type.FullName}‘ is ‘nocopy‘.",
+        };
+
+        /// <inheritdoc />
+        public override string? Hint => Value switch
+        {
+            // Only whole local variables can be moved.
+            BoundLocal { Local: VariableSymbol variable } => $"Move it with ‘^{variable.Name}‘.",
+            { Type: TypeParameterSymbol typeParameter } => $"Declare it as ‘{typeParameter.Name}: copy‘.",
+            _ => null,
+        };
+    }
 }
