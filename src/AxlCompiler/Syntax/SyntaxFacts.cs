@@ -43,7 +43,7 @@ public static class SyntaxFacts
         TokenKind.EnumKw => "enum",
         TokenKind.IsKw => "is",
         TokenKind.SwitchKw => "switch",
-        TokenKind.RefOnlyKw => "refonly",
+        TokenKind.NoCopyKw => "nocopy",
 
         // --- Literals
         TokenKind.StringStart => "\"",
@@ -126,7 +126,7 @@ public static class SyntaxFacts
             "var" => TokenKind.VarKw,
             "let" => TokenKind.LetKw,
             "struct" => TokenKind.StructKw,
-            "refonly" => TokenKind.RefOnlyKw,
+            "nocopy" => TokenKind.NoCopyKw,
             "static" => TokenKind.StaticKw,
             "self" => TokenKind.SelfKw,
             "mut" => TokenKind.MutKw,

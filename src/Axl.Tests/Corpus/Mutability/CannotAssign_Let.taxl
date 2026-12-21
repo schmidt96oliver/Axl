@@ -15,7 +15,7 @@ let r = &Ref();
 r = &Ref();      //~error CannotAssign
 r = {};          //~error CannotAssign
 
-refonly struct Ref {init;}
+struct Ref {init;}
 
 // Fields can only be mutated directly through var bindings.
 struct Test { X: I32; init; }

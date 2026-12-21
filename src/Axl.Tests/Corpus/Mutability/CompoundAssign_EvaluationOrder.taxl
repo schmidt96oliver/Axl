@@ -11,7 +11,7 @@ Print("{evil.GetMut()}");
 //= get
 //= 4
 
-refonly struct Evil
+struct Evil
 {
     _item: &MutList[I32];
     init;

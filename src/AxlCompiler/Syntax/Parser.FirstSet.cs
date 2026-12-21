@@ -48,7 +48,7 @@ public partial class Parser
         
         public static readonly TokenSet FieldDecl = TokenSet.Of(TokenKind.Identifier);
 
-        public static readonly TokenSet StructDecl = TokenSet.Of(TokenKind.StructKw, TokenKind.RefOnlyKw);
+        public static readonly TokenSet StructDecl = TokenSet.Of(TokenKind.StructKw, TokenKind.NoCopyKw);
 
         public static readonly TokenSet FunDecl = TokenSet.Of(TokenKind.StaticKw, TokenKind.MutKw, TokenKind.FunKw);
 

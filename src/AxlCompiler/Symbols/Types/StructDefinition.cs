@@ -48,7 +48,7 @@ public sealed class StructDefinition(StructDeclSyntax declarationSyntax, Symbol 
         }
     }
 
-    public bool IsRefOnly => DeclarationSyntax.RefOnlyKw is { }; 
+    public bool IsNoCopy => DeclarationSyntax.NoCopyKw is { }; 
     
     public override ImmutableArray<Symbol> DeclaredMembers
     {

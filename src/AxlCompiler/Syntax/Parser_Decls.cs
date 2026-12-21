@@ -123,11 +123,11 @@ public partial class Parser
 
     private MarkClose EatStructDecl(Anchor anchor)
     {
-        Debug.Assert(_scanner.IsAt(TokenKind.StructKw) || _scanner.IsAt(TokenKind.RefOnlyKw));
+        Debug.Assert(_scanner.IsAt(TokenKind.StructKw) || _scanner.IsAt(TokenKind.NoCopyKw));
 
         var decl = _scanner.Open();
 
-        if (_scanner.IsAt(TokenKind.RefOnlyKw))
+        if (_scanner.IsAt(TokenKind.NoCopyKw))
         {
             _scanner.Eat();
             if (!_scanner.IsAt(TokenKind.StructKw))

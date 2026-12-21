@@ -1,7 +1,7 @@
 //@build
 
 struct Box[T] { Value: T; init; }
-refonly struct Ref { Field: I32; init; }
+struct Ref { Field: I32; init; }
 
 const C1: Box[&Ref] = Box(&Ref(1));   //~error ConstValueIsHeapAllocated
 const C2: &Ref = &Ref(1);             //~error ConstValueIsHeapAllocated

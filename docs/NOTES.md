@@ -5,7 +5,7 @@
 # Now
 
 * copy/noncopy: Show in hover / formatting
-* copy/noncopy: Test might be cyclic!
+* copy/noncopy: Test might be cyclic!4
 
 * ToString: One deref implicitly?
 

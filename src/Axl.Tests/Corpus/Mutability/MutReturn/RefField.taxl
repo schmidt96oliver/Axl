@@ -5,7 +5,7 @@ counter.Ref() = counter.Ref() + 1;
 PrintLine("{ counter.Ref() }");
 //= 1
 
-refonly struct Counter {
+struct Counter {
     N: I32;
     init; 
     mut fun Ref(): mut I32 

@@ -43,7 +43,7 @@ public sealed class CompletionTests
 
     [Fact]
     public void Empty()
-        => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const for enum switch refonly true false");
+        => InlineSnapshot.Validate(Items("|"), "fun var let namespace return if while using struct const for enum switch nocopy true false");
 
     [Fact]
     public void MagicFun_1()
@@ -155,11 +155,11 @@ public sealed class CompletionTests
     
     [Fact]
     public void AfterIf1()
-        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const for div mod enum is switch refonly true false");
+        => InlineSnapshot.Validate(Items("if (c) {} |"), "fun var let return if else while struct const for div mod enum is switch nocopy true false");
     
     [Fact]
     public void AfterIf2()
-        => InlineSnapshot.Validate(Items("if (c) {}; |"), "fun var let return if else while struct const for enum switch refonly true false");
+        => InlineSnapshot.Validate(Items("if (c) {}; |"), "fun var let return if else while struct const for enum switch nocopy true false");
 
     [Fact]
     public void StringInterpolation1()
@@ -273,7 +273,7 @@ public sealed class CompletionTests
 
     [Fact]
     public void NamespaceFile()
-        => InlineSnapshot.Validate(ItemsWithBase("namespace Test; |"), "fun using struct const enum refonly");
+        => InlineSnapshot.Validate(ItemsWithBase("namespace Test; |"), "fun using struct const enum nocopy");
     
     [Theory]
     [InlineData("|", true)]

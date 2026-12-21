@@ -9,7 +9,7 @@ t.Ref.Val.Int = 3;
 PrintLine("{ t.ToString() }");
 //= 3
 
-refonly struct Val1 
+struct Val1 
 { 
     Ref: &Ref; 
     init;

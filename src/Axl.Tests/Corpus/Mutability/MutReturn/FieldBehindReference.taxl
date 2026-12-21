@@ -8,8 +8,8 @@ F() = 2;
 G() = 2;
 H() = 2;
 
-refonly struct Counter { N: I32; init; }
-refonly struct S { C: &Counter; init; }
+struct Counter { N: I32; init; }
+struct S { C: &Counter; init; }
 
 fun Make(): &Counter = &Counter(1);
 fun F(): mut I32

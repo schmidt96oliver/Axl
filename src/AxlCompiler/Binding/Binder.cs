@@ -241,8 +241,6 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             return BindError(bound.Syntax!, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
         if (bound is not BoundValue value)
             return BindError(bound.Syntax!, new Diagnostic.NotAValue(bound));
-        if (bound is BoundStructInit { Type: NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } } refOnlyType })
-            return BindError(bound.Syntax!, new Diagnostic.RefOnlyInitWithoutRef(refOnlyType, bound.Syntax!));
 
         if (value is BoundError)
             return value;
@@ -335,13 +333,6 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
                 sideEffects.ReportError(new Diagnostic.NotAType([], syntax));
             }
 
-            return new BoundType(ErrorType, [], syntax);
-        }
-
-        if (typeRef.Type is NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } })
-        {
-            // Named a refonly struct without a ref!
-            sideEffects.ReportError(new Diagnostic.RefOnlyStructWithoutRef(typeRef.Type, syntax));
             return new BoundType(ErrorType, [], syntax);
         }
         
@@ -728,39 +719,15 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     public TypeSymbol BindFieldType(ExprSyntax syntax)
     {
-        if (Scope(syntax).Owner.Owner is not NamedTypeSymbol { Definition: StructDefinition } @struct)
-            throw new UnreachableException("Fields must be defined on structs.");
+        // if (Scope(syntax).Owner.Owner is not NamedTypeSymbol { Definition: StructDefinition } @struct)
+        //     throw new UnreachableException("Fields must be defined on structs.");
         
         var type = BindType(syntax, TypeUsage.Signature);
-        var allowRefs = ((StructDefinition)@struct.Definition).IsRefOnly;
-        if (!allowRefs && type.Type is not ErrorTypeSymbol)
-            CheckRefTypes(type);
+        //TODO: Check copy/nocopy types. Watch out for cycles!
+        // Is `struct Type { Field: Type; } copy?
+        
         return type.Type;
 
-        void CheckRefTypes(BoundType current)
-        {
-            if (current is BoundRefType refType)
-            {
-                if (refType.Inner.Type.OriginalDefinition == Base.UnsafeMutBuffer())
-                {
-                    // UnsafeMutBuffer is the only type that is allowed as reference,
-                    // because otherwise, it would get hard to create Lists and such.
-                    // BaseLib is responsible to prevent visible sharing here. We DO
-                    // go into it's type arguments though.
-                    foreach (var typeArg in refType.Inner.TypeArguments)
-                        CheckRefTypes(typeArg);
-                    return;
-                }
-                
-                sideEffects.ReportError(new Diagnostic.RefTypeInNonRefStruct(current.Syntax!, @struct));
-
-                // Don't go into type arguments to prevent cascades
-                return;
-            }
-
-            foreach (var typeArg in current.TypeArguments)
-                CheckRefTypes(typeArg);
-        }
     }
     
     private Symbol BindConstDeclaration(Symbol owner, ConstDeclSyntax constDecl)
@@ -2016,10 +1983,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (left is BoundError) 
             return new BoundError(ErrorType, syntax);
         
-        if (left is not BoundValue { Type: RefTypeSymbol refType } value)
+        if (left is not BoundValue { Type: RefTypeSymbol } value)
             return BindError(syntax, new Diagnostic.CannotDeref(left, syntax));
-        if (refType.Inner is NamedTypeSymbol { Definition: StructDefinition { IsRefOnly: true } } refOnlyStruct)
-            return BindError(syntax, new Diagnostic.CannotDerefRefonlyStruct(refOnlyStruct, syntax));
 
         return new BoundDeref(value, syntax);
     }

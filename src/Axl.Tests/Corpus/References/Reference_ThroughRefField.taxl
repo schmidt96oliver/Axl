@@ -5,9 +5,9 @@ PrintLine("{ thing.Grant().Value }");
 //= 1
 
 struct Item { Value: I32; init; }
-refonly struct Ref { Field: Item; init; }
+struct Ref { Field: Item; init; }
 
-refonly struct Thing {
+struct Thing {
     Item: &Ref;
     init;
 

@@ -74,7 +74,7 @@ fun Show(board: &Board) {
     Print(output.ToString());
 }
 
-refonly struct Board {
+struct Board {
     Cells: &MutList[Bool];
     Width: I32;
     Height: I32;

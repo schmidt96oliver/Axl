@@ -82,9 +82,9 @@ public sealed class LexerTests
     public void Keywords()
         => InlineSnapshot.Validate(
             NoWhitespace(
-                "refonly switch is enum div mod _init init for in const mut self static struct let fun var namespace return if else while break continue true false using"),
+                "nocopy switch is enum div mod _init init for in const mut self static struct let fun var namespace return if else while break continue true false using"),
             """
-            - RefOnlyKw: "refonly"
+            - NoCopyKw: "nocopy"
             - SwitchKw: "switch"
             - IsKw: "is"
             - EnumKw: "enum"

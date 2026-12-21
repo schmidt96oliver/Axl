@@ -3,11 +3,11 @@
 // The struct layout must not produce a cylce, when a field is stored by
 // reference.
 
-refonly struct Ref { Field: &Val; }
-refonly struct Val { Ref: &Ref; }
+struct Ref { Field: &Val; }
+struct Val { Ref: &Ref; }
 
 struct Box[T] { Value: T; } 
-refonly struct Value1 { Next: Box[&Value1]; }
-refonly struct Value2 { Next: &Box[&Value2]; }
+struct Value1 { Next: Box[&Value1]; }
+struct Value2 { Next: &Box[&Value2]; }
 
-refonly struct Thing[T] { Next: Box[&Thing[T]]; }
+struct Thing[T] { Next: Box[&Thing[T]]; }

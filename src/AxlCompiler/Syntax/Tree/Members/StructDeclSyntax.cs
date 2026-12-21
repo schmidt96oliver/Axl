@@ -5,7 +5,7 @@ namespace AxlCompiler.Syntax.Tree;
 public sealed class StructDeclSyntax(ImmutableArray<SyntaxElement> children)
     : MemberDeclSyntax(SyntaxKind.StructDecl, children)
 {
-    public Token? RefOnlyKw => Children.OfType<Token>().FirstOrDefault(child => child is { Kind: TokenKind.RefOnlyKw });
+    public Token? NoCopyKw => Children.OfType<Token>().FirstOrDefault(child => child is { Kind: TokenKind.NoCopyKw });
     
     public TypeParamListSyntax? TypeParameterList => Children.FirstOfTypeOrNull<TypeParamListSyntax>();
     

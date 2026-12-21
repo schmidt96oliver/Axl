@@ -13,7 +13,7 @@ fun _A2(): _Internal
 fun _A2Ref(): &_Internal
     = &_Internal();
     
-refonly struct B
+struct B
 {
     Field1: _Internal;    //~error InconsistentVisibility
     Field1Ref: &_Internal;    //~error InconsistentVisibility
@@ -27,7 +27,7 @@ refonly struct B
         = &_Internal();
 }
 
-refonly struct _C
+struct _C
 {
     // Fine, it has same accessibility
     Field: _Internal;

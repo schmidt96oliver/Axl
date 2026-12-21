@@ -1084,34 +1084,6 @@ public partial record Diagnostic
         }
     }
 
-    /// <summary>
-    /// A ‘refonly‘ struct named as a type without ‘&amp;‘, like ‘let a: Thing‘.
-    /// <paramref name="Syntax" /> is the type syntax.
-    /// </summary>
-    public sealed record RefOnlyStructWithoutRef(TypeSymbol Type, SyntaxNode Syntax) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        public override string Message
-            => $"Cannot use ‘{Type.FullName}‘ without a reference, because it is a ‘refonly‘ struct.";
-
-        public override string Hint => $"Write ‘&{Type.FullName}‘.";
-    }
-
-    /// <summary>
-    /// A ‘refonly‘ struct created without ‘&amp;‘, like ‘let b = Thing(1, 2)‘.
-    /// <paramref name="Syntax" /> is the init call.
-    /// </summary>
-    public sealed record RefOnlyInitWithoutRef(TypeSymbol Type, SyntaxNode Syntax) : Error
-    {
-        public override ImmutableArray<SourceLocation> Locations => [SyntaxLocations.Callee(Syntax)];
-
-        public override string Message
-            => $"Cannot create ‘{Type.FullName}‘ without a reference, because it is a ‘refonly‘ struct.";
-
-        public override string Hint => $"Write ‘&{Type.FullName}(…)‘.";
-    }
-
     public sealed record CannotDeref(BoundNode Node, DerefExprSyntax Syntax) : Error
     {
         /// <inheritdoc />
@@ -1132,24 +1104,4 @@ public partial record Diagnostic
         };
     }
 
-    public sealed record CannotDerefRefonlyStruct(NamedTypeSymbol RefOnlyStruct, DerefExprSyntax Syntax) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Star.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"Cannot deref ‘{Syntax.Left.Text}‘, because ‘{RefOnlyStruct.FullName}‘ is a refonly struct.";
-    }
-
-    public sealed record RefTypeInNonRefStruct(SyntaxNode Syntax, NamedTypeSymbol Struct) : Error
-    {
-        /// <inheritdoc />
-        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
-
-        /// <inheritdoc />
-        public override string Message => $"‘{Struct.FullName}‘ cannot contain reference types, because it is not ‘refonly‘.";
-
-        /// <inheritdoc />
-        public override string Hint => "Consider declaring it ‘refonly‘ or not using references.";
-    }
 }

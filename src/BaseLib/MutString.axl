@@ -1,6 +1,6 @@
 namespace Base;
 
-refonly struct MutString {
+struct MutString {
     _utf8: &MutList[U8];
 
     init(capacity: I32) {
