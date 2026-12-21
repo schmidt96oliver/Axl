@@ -4,19 +4,10 @@
 
 # Now
 
+* copy/noncopy: Show in hover / formatting
+* copy/noncopy: Test might be cyclic!
+
 * ToString: One deref implicitly?
-
-* **Refonly Structs**
-    * Normal structs reject references. Also in type arguments
-    * `UnsafeMuterBuffer` is exempted
-    * Rename to `ref struct`
-
-```
-refonly struct Test { init; }
-fun Generic[T](ref: &T) { }
-
-Generic(&Test());   // Infers T == Test without Ref ??? Allowed???
-```
 
 * **Removing `mut` parameters**
     * How does it reshape exclusivity and call lowering?
