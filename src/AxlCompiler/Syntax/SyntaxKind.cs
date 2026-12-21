@@ -84,6 +84,7 @@ public enum SyntaxKind
     Param,
     ParamList,
     TypeParam,
+    TypeParamCopyRestriction,
     TypeParamList,
 
     ElseClause,

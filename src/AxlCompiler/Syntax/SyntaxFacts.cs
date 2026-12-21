@@ -44,6 +44,7 @@ public static class SyntaxFacts
         TokenKind.IsKw => "is",
         TokenKind.SwitchKw => "switch",
         TokenKind.NoCopyKw => "nocopy",
+        TokenKind.CopyKw => "copy",
 
         // --- Literals
         TokenKind.StringStart => "\"",
@@ -145,8 +146,18 @@ public static class SyntaxFacts
         };
     }
 
+    public static TokenKind? GetContextualKeywordKind(ReadOnlySpan<char> text)
+    {
+        return text switch
+        {
+            "copy" => TokenKind.CopyKw,
+
+            _ => GetKeywordKind(text),
+        };
+    }
+
     public static bool IsKeyword(TokenKind kind)
-        => GetText(kind) is { } text && GetKeywordKind(text) is not null;
+        => GetText(kind) is { } text && GetContextualKeywordKind(text) is not null;
 
     public static bool IsWord(TokenKind kind)
         => kind is TokenKind.Identifier or TokenKind.MagicIdentifier || IsKeyword(kind);

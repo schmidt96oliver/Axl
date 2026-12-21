@@ -19,8 +19,10 @@ FunBody          = "=>" "mut"? Expr ";"
                 | ";"
 ReturnTypeAnnotation = ":" "mut"? TypeName
 
-TypeParamList   = "[" TypeParam ("," TypeParam)* "]"
-TypeParam       = IdName
+TypeParamList   = "[" TypeParam ("," TypeParam)* "]"****
+TypeParam       = IdName TypeParamRestriction?
+TypeParamRestriction = ":" "copy"
+
 ParamList       = "(" ")"
                 | "(" Param ("," Param)* ")"
 Param           = "mut"? IdName TypeAnnotation?

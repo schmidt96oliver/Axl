@@ -9,13 +9,11 @@
 
 * ToString: One deref implicitly?
 
-* **Removing `mut` parameters**
-    * How does it reshape exclusivity and call lowering?
-    * `list[0] = Grow(list)`
-    * `PlaceKind` even needed?
-    * What about self?
-    * Completion `IsMutValid` becomes much simpler (if even needed)
-    * Is `ValueUsage` needed?
+* Should deref be explicit? (Ex
+* ept for root). To make sharing visible.
+
+* **Parameter modes**
+    * `borrow` (default), `sink`, `var`
 
 * **`var` returns**
     * Instantly derefed, must be used directrly

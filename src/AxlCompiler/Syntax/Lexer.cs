@@ -59,11 +59,11 @@ public sealed class Lexer
         public Token LastToken => _tokens[^1];
 
         
-        public void AddToken(TokenKind kind)
+        public void AddToken(TokenKind kind, TokenKind? contextualKind = null)
         {
             Debug.Assert(_next > _start);
             
-            _tokens.Add(Token.MakeSimple(SourceRange.FromBounds(_start, _next), kind));
+            _tokens.Add(Token.MakeSimple(SourceRange.FromBounds(_start, _next), kind, contextualKind));
             _start = _next;
         }
 
@@ -253,11 +253,10 @@ public sealed class Lexer
     private static void AddIdentifierOrKeyword(ref Scanner scanner)
     {
         var text = scanner.CurrentText;
-        
-        if (SyntaxFacts.GetKeywordKind(text) is TokenKind keywordKind)
-            scanner.AddToken(keywordKind);
-        else
-            scanner.AddToken(TokenKind.Identifier);
+
+        var kind = SyntaxFacts.GetKeywordKind(text) ?? TokenKind.Identifier;
+        var contextualKind = SyntaxFacts.GetContextualKeywordKind(text) ?? TokenKind.Identifier;
+        scanner.AddToken(kind, contextualKind);
     }
 
     private static void LexNumber(ref Scanner scanner)

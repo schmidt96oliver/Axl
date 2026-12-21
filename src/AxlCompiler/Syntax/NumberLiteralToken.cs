@@ -21,7 +21,7 @@ public enum NumberLiteralBase
 }
 
 public sealed class NumberLiteralToken(SourceRange range, NumberLiteralBase @base, string body, NumberLiteralSuffix suffix) 
-    : Token(range, TokenKind.NumberLiteral, isMissing: body.Length == 0)
+    : Token(range, TokenKind.NumberLiteral, TokenKind.NumberLiteral, isMissing: body.Length == 0)
 {
     public NumberLiteralBase Base { get; } = @base;
 

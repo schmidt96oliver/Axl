@@ -6,6 +6,12 @@ namespace AxlCompiler.Syntax;
 public class Token : SyntaxElement
 {
     public TokenKind Kind { get; }
+
+    /// <summary>
+    /// The <see cref="TokenKind"/> this token has in specific contexts.
+    /// </summary>
+    public TokenKind ContextualKind { get; }
+
     public sealed override SourceRange FullRange { get; }
     public sealed override SourceRange? Range => SyntaxFacts.IsTrivia(Kind) ? null : FullRange;
     public bool IsMissing { get; }
@@ -14,11 +20,12 @@ public class Token : SyntaxElement
     /// Some tokens carry a value and must be constructed as a derived type
     /// <see cref="NumberLiteralToken"/>, <see cref="StringTextToken"/>.
     /// </summary>
-    protected Token(SourceRange range, TokenKind kind, bool isMissing = false)
+    protected Token(SourceRange range, TokenKind kind, TokenKind contextualKind, bool isMissing = false)
     {
         if (isMissing) Guard.MustBe(range.IsEmpty);
 
         Kind = kind;
+        ContextualKind = contextualKind;
         FullRange = range;
         IsMissing = isMissing;
     }
@@ -31,7 +38,7 @@ public class Token : SyntaxElement
     public Token WithKind(TokenKind kind)
     {
         Guard.MustBe(!kind.HasValue);
-        return new Token(FullRange, kind);
+        return new Token(FullRange, kind, ContextualKind);
     }
     
     
@@ -39,12 +46,12 @@ public class Token : SyntaxElement
     /// Creates a token that carries no value.
     /// </summary>
     /// <exception cref="ArgumentException">If <paramref name="kind"/> carries a value. It must be constructed through special constructors.</exception>
-    public static Token MakeSimple(SourceRange range, TokenKind kind)
+    public static Token MakeSimple(SourceRange range, TokenKind kind, TokenKind? contextualKind = null)
     {
         Guard.MustBe(!kind.HasValue,
             "Construct through specialized static methods.");
         
-        return new Token(range, kind);
+        return new Token(range, kind, contextualKind ?? kind);
     }
 
     /// <summary>
@@ -64,7 +71,7 @@ public class Token : SyntaxElement
                 return new StringTextToken(range, processedText: string.Empty, isMissing: true);
 
             default:
-                return new Token(range, kind, isMissing: true);
+                return new Token(range, kind, kind, isMissing: true);
         }
     }
     

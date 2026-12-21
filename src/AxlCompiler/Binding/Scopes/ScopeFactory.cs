@@ -432,7 +432,7 @@ internal sealed class ScopeFactory(Compilation compilation)
                 FileSyntax or MemberDeclSyntax or EnumBodySyntax or FunBodySyntax or StructBodySyntax
                     or NamespaceDeclSyntax or NamespaceNameSyntax or ParamListSyntax or ParamSyntax
                     or TypeParamListSyntax or ReturnTypeAnnotationSyntax or UsingDirectiveSyntax or FunNameSyntax
-                    or VariantPayloadSyntax or TypeParamSyntax => false,
+                    or VariantPayloadSyntax or TypeParamSyntax or TypeParamRestrictionSyntax => false,
             }).OfType<PatternSyntax>().SelectMany(p => CreatePatternLocals(owner, p)),
         ];
 

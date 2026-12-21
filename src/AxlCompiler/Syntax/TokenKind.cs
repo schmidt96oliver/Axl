@@ -46,6 +46,7 @@ public enum TokenKind
     IsKw,
     SwitchKw,
     NoCopyKw,
+    CopyKw,
 
     // --- Literals
     NumberLiteral,

@@ -338,8 +338,20 @@ public partial class Parser
         {
             var typeParam = _scanner.Open();
             EnsureToken(TokenKind.Identifier, ExpectedSyntax.TypeParamName);
+
+            if (_scanner.IsAt(TokenKind.Colon))
+                EatTypeParamRestriction();
+            
             return _scanner.Close(typeParam, SyntaxKind.TypeParam);
         }
+    }
+
+    private MarkClose EatTypeParamRestriction()
+    {
+        var restriction = _scanner.Open();
+        _scanner.EatKnown(TokenKind.Colon);
+        EnsureContextualToken(TokenKind.CopyKw);
+        return _scanner.Close(restriction, SyntaxKind.TypeParamCopyRestriction);
     }
 
     private MarkClose EnsureFunBody(Anchor anchor)

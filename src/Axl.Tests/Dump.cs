@@ -67,7 +67,11 @@ public class Dump(SourceText sourceText)
                 continue;
             }
             
-            _builder.Append($"- {token.Kind}: \"");
+            _builder.Append($"- {token.Kind}");
+            if (token.ContextualKind != token.Kind)
+                _builder.Append($"(or {token.ContextualKind})");
+
+            _builder.Append(": \"");
             AddLiteralString(sourceText.GetText(token.FullRange));
             _builder.Append('"');
 

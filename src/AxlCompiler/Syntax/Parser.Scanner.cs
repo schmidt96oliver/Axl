@@ -215,6 +215,21 @@ public partial class Parser
             _fuel = MaxFuel;
             return _tokens[Position++];
         }
+
+        public Token EatContextual(TokenKind? knownKind = null)
+        {
+            Debug.Assert(Position < _tokens.Count);
+
+            var token = Peek();
+            Debug.Assert(knownKind is null || token.ContextualKind == knownKind);
+            
+            if (token.Kind is TokenKind.ContinuationProbe)
+                _continuationProbeFrozen = true;
+
+            _events.Add(new ParseEvent.EatAs(token.ContextualKind));
+            _fuel = MaxFuel;
+            return _tokens[Position++];
+        }
         
         /// <summary>
         /// Same as <see cref="Eat"/>, but asserts, that <paramref name="knownKind"/>
@@ -357,7 +372,7 @@ public partial class Parser
 
             return set.Contains(token.Kind);
         }
-
+        
         /// <summary>
         /// Checks whether the scanner is at a token of the given <paramref name="kind"/>
         /// after skipping the given amount of tokens. If <paramref name="isGrammarCheck"/> is
@@ -369,6 +384,23 @@ public partial class Parser
             if (kind is TokenKind.ContinuationProbe && Peek().Kind is TokenKind.ContinuationProbe)
                 return true;
             return IsAt(TokenSet.Of(kind), skip, isGrammarCheck);
+        }
+
+        public bool IsAtContextual(TokenKind kind, int skip = 0, bool isGrammarCheck = true)
+        {
+            var token = Peek(skip);
+            if (token.Kind is TokenKind.ContinuationProbe)
+            {
+                _continuationProbeSeen = true;
+                if (isGrammarCheck && !_continuationProbeFrozen)
+                    ContinuationsAtProbe |= kind;
+
+                // The continuation probe must never pass a check, so it
+                // collects every continuation.
+                return false;
+            }
+
+            return token.ContextualKind == kind;
         }
 
         public bool IsAt(Anchor anchor, bool isGrammarCheck, int skip = 0) 

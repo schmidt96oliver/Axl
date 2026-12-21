@@ -279,6 +279,18 @@ public partial class Parser
         _scanner.EatKnown(expectedKind);
         return true;
     }
+
+    private bool EnsureContextualToken(TokenKind expectedKind, ExpectedSyntax? expectedSyntax = null)
+    {
+        if (!_scanner.IsAtContextual(expectedKind))
+        {
+            _scanner.MakeAndReport(expectedKind, expectedSyntax);
+            return false;
+        }
+
+        _scanner.EatContextual(expectedKind);
+        return true;
+    }
     
     /// <summary>
     /// Eats or makes a comma-delimited list of form <c>open (item ("," item)*)? close</c>

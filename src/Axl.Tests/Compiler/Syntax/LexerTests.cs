@@ -79,6 +79,13 @@ public sealed class LexerTests
                                               """);
 
     [Fact]
+    public void ContextualKeywords()
+        => InlineSnapshot.Validate(NoWhitespace("copy"), """
+            - Identifier(or CopyKw): "copy"
+            - Eof
+            """);
+    
+    [Fact]
     public void Keywords()
         => InlineSnapshot.Validate(
             NoWhitespace(
