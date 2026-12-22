@@ -7,6 +7,7 @@
 * move, borrow, copy
     * Definite Initialization?
     * Check definite assignment correctness `F(^list, ^list)`, `F(^list, list)` `list = F(^list); Use(list)` must be ok
+    * Use `ParameterMode` for `ParameterSymbol`
 
 * **NoCopy stash**
     * Add better `CannotUseAfterMove` error instead `VariableUsedBeforeAssignment`

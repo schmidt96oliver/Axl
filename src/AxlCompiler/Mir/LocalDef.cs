@@ -1,4 +1,5 @@
-﻿using AxlCompiler.Symbols;
+﻿using System.Diagnostics;
+using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Mir;
@@ -7,12 +8,38 @@ namespace AxlCompiler.Mir;
 /// <summary>
 /// The definition of a local.
 /// </summary>
-public sealed class LocalDef(string? name, LocalKind kind, TypeSymbol type, SyntaxElement? declarationSyntax = null)
+public sealed class LocalDef
 {
-    public string? Name { get; } = name;
-    public LocalKind Kind { get; } = kind;
-    public TypeSymbol Type { get; } = type;
-    public SyntaxElement? DeclarationSyntax { get; } = declarationSyntax;
+    /// <summary>
+    /// The definition of a local.
+    /// </summary>
+    public LocalDef(string? name, LocalKind kind, TypeSymbol type, SyntaxElement? declarationSyntax = null)
+        : this(name, kind, null, type, declarationSyntax)
+    {
+        
+    }
+    /// <summary>
+    /// The definition of a local.
+    /// </summary>
+    public LocalDef(string? name, LocalKind kind, ParameterMode? parameterMode, TypeSymbol type, SyntaxElement? declarationSyntax = null)
+    {
+        Guard.MustBe(kind is not LocalKind.Parameter || parameterMode is { });
+        Name = name;
+        Kind = kind;
+        ParameterMode = parameterMode;
+        Type = type;
+        DeclarationSyntax = declarationSyntax;
+    }
+
+    public string? Name { get; }
+    public LocalKind Kind { get; }
+
+    public ParameterMode? ParameterMode => Kind is LocalKind.Parameter
+        ? field ?? throw new UnreachableException()
+        : field;
+    
+    public TypeSymbol Type { get; }
+    public SyntaxElement? DeclarationSyntax { get; }
 
     public static LocalDef From(LocalSymbol local) => local switch
     {
@@ -20,12 +47,14 @@ public sealed class LocalDef(string? name, LocalKind kind, TypeSymbol type, Synt
             => new LocalDef(iterationVariable.Name, LocalKind.Variable, iterationVariable.Type,
                 iterationVariable.ForStmtSyntax.IterationVariableName),
         ParameterSymbol parameter
-            => new LocalDef(parameter.Name, LocalKind.Parameter, parameter.IsMut ? new RefTypeSymbol(parameter.Type) : parameter.Type,
+            => new LocalDef(parameter.Name, LocalKind.Parameter,
+                parameterMode: parameter.IsMut ? Symbols.ParameterMode.Mut : Symbols.ParameterMode.Borrowed,
+                type: parameter.IsMut ? new RefTypeSymbol(parameter.Type) : parameter.Type,
                 parameter.DeclarationSyntax),
         VariableSymbol variable => new(variable.Name, LocalKind.Variable, variable.Type, variable.DeclarationSyntax),
         PatternVariableSymbol patternVar => new(patternVar.Name, LocalKind.Variable, patternVar.Type, patternVar.PatternSyntax),
     };
     
     public LocalDef WithType(TypeSymbol type)
-        => new(Name, Kind, type, DeclarationSyntax);
+        => new(Name, Kind, ParameterMode, type, DeclarationSyntax);
 }

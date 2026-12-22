@@ -16,12 +16,10 @@ public class Lowerer
     private MutBasicBlock? _currentBlock;
     private readonly Dictionary<LocalSymbol, LocalDef> _localDefsBySymbol = [];
     private HashSet<LocalSymbol>? _boxedLocals;
-    private HashSet<LocalDef> _boxedLocalDefs = [];
+    private readonly HashSet<LocalDef> _boxedLocalDefs = [];
     
     private readonly Stack<(MutBasicBlock Break, MutBasicBlock Continue)> _loopLabels = [];
 
-    private readonly HashSet<LocalDef> _mutParameters = [];
-    
     private TypeSymbol Unit => _baseLibrary.Unit;
     private TypeSymbol Never => _baseLibrary.Never;
     private TypeSymbol Error => _baseLibrary.Error;
@@ -95,9 +93,6 @@ public class Lowerer
         {
             var local = LocalDef.From(param);
             _localDefsBySymbol[param] = local;
-            if (param.IsMut)
-                _mutParameters.Add(local);
-            
             paramPlaces.Add(local);
         }
 
@@ -196,8 +191,6 @@ public class Lowerer
 
             if (isBoxed)
                 _boxedLocalDefs.Add(localDef);
-            if (isMutParam)
-                _mutParameters.Add(localDef);
 
             _localDefsBySymbol[local] = localDef;
         }
@@ -221,7 +214,7 @@ public class Lowerer
                 }
 
                 // Anything that came in as a mut parameter or that is boxed.
-                if (_mutParameters.Contains(localDef) || _boxedLocalDefs.Contains(localDef))
+                if (localDef.ParameterMode is ParameterMode.Mut || _boxedLocalDefs.Contains(localDef))
                     return new Place.Deref(localDef, value.Syntax);
                 
                 return new Place.Local(localDef, value.Syntax);
