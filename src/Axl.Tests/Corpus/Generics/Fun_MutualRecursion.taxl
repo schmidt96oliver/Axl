@@ -7,13 +7,13 @@ PrintLine();
 Print(B[String](0, "X"));
 //= 012X
 
-fun A[T1](n: I32, arg: T1): T1
+fun A[T1: copy](n: I32, arg: T1): T1
 {
     if (n > 2) return arg;
     Print("{n}");
     return B[T1](n + 1, arg);
 }
-fun B[T2](n: I32, arg: T2): T2
+fun B[T2: copy](n: I32, arg: T2): T2
 {
     if (n > 2) return arg;
     Print("{n}");

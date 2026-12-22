@@ -63,8 +63,10 @@ public sealed class ParameterSymbol : LocalSymbol
     /// Whether assigning to or mutating through this parameter
     /// can assign to or mutate the callers place.
     /// </summary>
-    public bool IsMut => Definition.IsMut;
+    public bool IsMut => Definition.Mode is ParameterMode.Mut;
 
+    public ParameterMode Mode => Definition.Mode;
+    
     /// <summary>
     /// Whether this is the implicit receiver parameter.
     /// </summary>

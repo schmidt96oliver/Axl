@@ -4,7 +4,7 @@
 // Only the errors of the arguments are reported.
 
 Id(nope);       //~error UndefinedName
-fun Id[T](t: T): T = t;
+fun Id[T: copy](t: T): T = t;
 
 let b = Box(nope);  //~error UndefinedName
 

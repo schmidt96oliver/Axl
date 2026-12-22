@@ -246,11 +246,18 @@ public static class SymbolFormatter
 
     extension(ParameterSymbol parameter)
     {
+        private string ModeText => parameter.Mode switch
+        {
+            ParameterMode.Mut => "mut ",
+            ParameterMode.Owned => "owned ",
+            ParameterMode.Borrowed => "",
+        };
+        
         public string ParameterTypeFullDisplayText
-            => parameter.IsMut ? $"mut {parameter.Type.FullName}" : parameter.Type.FullName;
+            => $"{parameter.ModeText}{parameter.Type.FullName}";
         
         public string ParameterTypeMinimalDisplayText(Compilation atCompilation, SourceLocation atLocation)
-            => parameter.IsMut ? $"mut {parameter.Type.MinimalDisplayName(atCompilation, atLocation)}" : parameter.Type.MinimalDisplayName(atCompilation, atLocation);
+            => $"{parameter.ModeText}{parameter.Type.MinimalDisplayName(atCompilation, atLocation)}";
     }
     extension(BoundArgument argument)
     {

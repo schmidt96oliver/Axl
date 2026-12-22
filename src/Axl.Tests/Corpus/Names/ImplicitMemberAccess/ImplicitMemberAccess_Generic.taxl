@@ -1,6 +1,6 @@
 //@run
 
-struct Box[T] 
+struct Box[T: copy] 
 { 
     Value: T; _init;
     static fun From(t: T): Box[T]

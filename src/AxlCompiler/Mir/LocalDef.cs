@@ -48,7 +48,7 @@ public sealed class LocalDef
                 iterationVariable.ForStmtSyntax.IterationVariableName),
         ParameterSymbol parameter
             => new LocalDef(parameter.Name, LocalKind.Parameter,
-                parameterMode: parameter.IsMut ? Symbols.ParameterMode.Mut : Symbols.ParameterMode.Borrowed,
+                parameterMode: parameter.Mode,
                 type: parameter.IsMut ? new RefTypeSymbol(parameter.Type) : parameter.Type,
                 parameter.DeclarationSyntax),
         VariableSymbol variable => new(variable.Name, LocalKind.Variable, variable.Type, variable.DeclarationSyntax),

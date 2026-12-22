@@ -1,6 +1,6 @@
 //@run
 
-enum Maybe[T] {
+enum Maybe[T: copy] {
     Some(T); None;
 
     fun Unwrap(default: T): T

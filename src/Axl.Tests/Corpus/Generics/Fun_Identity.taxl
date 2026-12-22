@@ -22,5 +22,5 @@ PrintLine("{Pass(true)}");
 PrintLine("{Pass(1.5)}");
 //= 1.5
 
-fun Pass[T](t: T): T
+fun Pass[T: copy](t: T): T
     = t;

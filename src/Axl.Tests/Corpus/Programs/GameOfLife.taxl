@@ -43,7 +43,7 @@ fun Simulate(old: &Board, new: &Board) {
     }
 }
 
-fun Swap[T](mut a: T, mut b: T) {
+fun Swap[T: copy](mut a: T, mut b: T) {
     let temp = a;
     a = b;
     b = temp;

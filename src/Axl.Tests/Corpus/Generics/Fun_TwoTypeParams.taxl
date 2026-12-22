@@ -15,7 +15,7 @@ PrintLine("{Second[String, Bool]("A", true)}");
 //= A
 //= true
 
-fun First[T, U](t: T, u: U): T
+fun First[T: copy, U: copy](t: T, u: U): T
     = t;
-fun Second[T, U](t: T, u: U): U
+fun Second[T: copy, U: copy](t: T, u: U): U
     = u;

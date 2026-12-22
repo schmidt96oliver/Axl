@@ -40,7 +40,7 @@ public closed class InitFunDefinition(
                 if (Owner is not NamedTypeSymbol { Definition: StructDefinition } type)
                     throw new InvalidOperationException("Init is only valid on structs.");
                 var definition = new ParameterDefinition(Names.Self, owner: Identity,
-                    type, isMut: true, isSelf: true);
+                    type, ParameterMode.Mut, isSelf: true);
                 field = definition.Identity;
             }
 

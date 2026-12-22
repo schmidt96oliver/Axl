@@ -22,11 +22,11 @@ PrintLine(Scnd(p));
 PrintLine("{Third(p)}");
 //= true
 
-fun First[A, B, C](a: Pair[A,Pair[B,C]]): A
+fun First[A: copy, B, C](a: Pair[A,Pair[B,C]]): A
     = a.First;
-fun Scnd[A, B, C](a: Pair[A,Pair[B,C]]): B
+fun Scnd[A, B: copy, C](a: Pair[A,Pair[B,C]]): B
     = a.Scnd.First;
-fun Third[A, B, C](a: Pair[A,Pair[B,C]]): C
+fun Third[A, B, C: copy](a: Pair[A,Pair[B,C]]): C
     = a.Scnd.Scnd;
 
 struct Pair[A, B] { First: A; Scnd: B; init; }

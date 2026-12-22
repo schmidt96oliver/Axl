@@ -1,6 +1,6 @@
 //@check
 
-struct Thing[T]
+struct Thing[T: copy]
 {
     First: T;
     fun Do()

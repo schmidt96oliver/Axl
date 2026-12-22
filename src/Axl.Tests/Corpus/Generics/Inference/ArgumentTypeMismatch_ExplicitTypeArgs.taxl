@@ -6,7 +6,7 @@
 
 var b = Box[I32](1);
 b.Weird();
-struct Box[T]
+struct Box[T: copy]
 {
     Value: T;
     init;

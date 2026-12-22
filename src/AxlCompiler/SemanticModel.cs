@@ -79,12 +79,12 @@ public sealed class SemanticModel(Compilation compilation)
         {
             var binder = new Binder(compilation, new BinderSideEffects());
             return syntax.Parent is TypeAnnotationClauseSyntax or ReturnTypeAnnotationSyntax
-                ? binder.BindExpr(syntax, LookupOptions.OnlyType, ValueUsage.Read)
-                : binder.BindExpr(syntax, LookupOptions.OnlyTypeOrNamespace, ValueUsage.Read);
+                ? binder.BindExpr(syntax, LookupOptions.OnlyType, ValueUsage.None)
+                : binder.BindExpr(syntax, LookupOptions.OnlyTypeOrNamespace, ValueUsage.None);
         }
 
         if (syntax.SelfAndAncestors().OfType<UsingDirectiveSyntax>().Any())
-            return new Binder(compilation, new BinderSideEffects()).BindExpr(syntax, LookupOptions.OnlyNamespace, ValueUsage.Read);
+            return new Binder(compilation, new BinderSideEffects()).BindExpr(syntax, LookupOptions.OnlyNamespace, ValueUsage.None);
 
         if (BodyOwnerAt(syntax.Location) is not { } bodyOwner)
             return null;

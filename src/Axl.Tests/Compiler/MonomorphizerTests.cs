@@ -20,7 +20,7 @@ public sealed class MonomorphizerTests
 
     [Fact, RequiresHealthyBaseLib]
     public void NeverInstantiated()
-        => InlineSnapshot.Validate(Signatures("fun A[T](t: T): T = t;"), "<script>(): Base.Unit");
+        => InlineSnapshot.Validate(Signatures("fun A[T: copy](t: T): T = t;"), "<script>(): Base.Unit");
 
     [Fact, RequiresHealthyBaseLib]
     public void MultipleCalls()

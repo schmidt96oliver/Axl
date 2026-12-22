@@ -8,9 +8,9 @@ PrintLine(Scnd(Pair[I32, String](1, "X")));
 PrintLine("{FirstRef(Pair(&Box(1), &Box(3))).Value }");
 //= 1
 
-fun First[A, B](a: Pair[A,B]): A
+fun First[A: copy, B: copy](a: Pair[A,B]): A
     = a.First;
-fun Scnd[A, B](a: Pair[A,B]): B
+fun Scnd[A: copy, B: copy](a: Pair[A,B]): B
     = a.Scnd;
 
 fun FirstRef[A, B](a: Pair[&A, &B]): &A 

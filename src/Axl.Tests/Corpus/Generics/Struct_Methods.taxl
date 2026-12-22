@@ -30,7 +30,7 @@ PrintLine("{b.Get()}");
 //= 2
 //= 3
 
-struct Box[T]
+struct Box[T: copy]
 {  
     Value: T;
     init; 

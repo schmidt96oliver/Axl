@@ -28,13 +28,13 @@ PrintLine("{w.Param[Bool](true)}");
 //= 10
 //= true
 
-struct Wonder[T]
+struct Wonder[T: copy]
 {
     Value: T;
     init; 
     
     fun Field[U](u: U): T
         = Value;
-    fun Param[U](u: U): U
+    fun Param[U: copy](u: U): U
         = u;
 }

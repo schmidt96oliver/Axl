@@ -4,13 +4,53 @@
 
 # Now
 
+* With explicity `owned` parameter and move:
+    * Maybe, MutList, List and others can drop `T: copy` (probably)
+
 * move, borrow, copy
     * Definite Initialization?
-    * Check definite assignment correctness `F(^list, ^list)`, `F(^list, list)` `list = F(^list); Use(list)` must be ok
-    * Use `ParameterMode` for `ParameterSymbol`
+    
+* if passes usage into branches
+* switch passes usage into arms
+* member acces (exlicit and implicit) pass value usage
+* subscript passes
+* switch subject
+    * Binds as borrow, but let pattern needs copy out (own)
+    * Can also move out, then let pattern moves out
+    * switch for nocopy types
+* reference & deref need copy type
+* mut return assignment _copies_ out, must be checked (since it cant be used mutably otherwise)
+
+* test: <init> generates `owned` parameters
+
+* **Spots with ValueUsage.Own**
+    * Const value
+    * Return (expr body + explicit)
+    * Var init, assing (!compound assign is borrow)
+    * Reference (to be reworked)
+    * Range (because its a struct init)
+    * Variant init
+    * ?? Switch subject
+
+* **Spots with ValueUsage.Borrow**
+    * For iterator
+    * String interpolation
+    * Unary, Binary ops, logic ops
+    * Compound assign
+    * if, while condition
+    * Deref
+    * calle + arguments
+    * ?? `is PATTERN`
+
 
 * **NoCopy stash**
     * Add better `CannotUseAfterMove` error instead `VariableUsedBeforeAssignment`
+    * Check definite assignment correctness `F(^list, ^list)`, `F(^list, list)` `list = F(^list); Use(list)` must be ok
+    * Use `ParameterMode` for `ParameterSymbol`
+    * `Sum(h, Bump(mut h));` for `nocopy h` borrows and has wrong eval order
+    * LowerArguments, LowerSwitch, IsPattern need a copy
+    * Synthetic init: does copy currently. Needs sink parameters probably
+    * Remove `IsMut` in favor of `Mode is Mut` test
 
 __ operands either look (borrow), duplicate (copy) or hand over (move) __
 

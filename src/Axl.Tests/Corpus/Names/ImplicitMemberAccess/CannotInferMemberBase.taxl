@@ -14,7 +14,7 @@ let c = .Red;   //~error CannotInferMemberBase
 //        still being inferred. Before, this example gave a TypeMismatch "expected 'T'",
 //        which makes no sense.
 
-struct Box[T] 
+struct Box[T: copy] 
 { 
     Value: T; 
     init; 

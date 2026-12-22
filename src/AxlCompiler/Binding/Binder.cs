@@ -31,29 +31,34 @@ public enum TypeUsage
 public enum ValueUsage
 {
     /// <summary>
-    ///     The value will not be used.
+    /// The value will not be used.
     /// </summary>
-    None = 0,
+    None = 1 << 0,
 
     /// <summary>
-    ///     Value will be read as a value.
+    /// The user of this value will take ownership.
     /// </summary>
-    Read = 1 << 1,
+    Own = 1 << 1,
+    
+    /// <summary>
+    /// The user of this value will only read.
+    /// </summary>
+    Borrow = 1 << 2,
 
     /// <summary>
-    ///     Value will be assigned to.
+    /// The value will be assigned to.
     /// </summary>
-    Assign = 1 << 2,
+    Assign = 1 << 3,
 
     /// <summary>
-    ///     Value will be passed through "mut" to a mut fun parameter.
+    /// Value will be passed through "mut" to a mut fun parameter.
     /// </summary>
-    PassAsMut = 1 << 3,
+    PassAsMut = 1 << 4,
 
     /// <summary>
-    ///     Value will be returned from a mut-returning fun.
+    /// Value will be returned from a mut-returning fun.
     /// </summary>
-    ReturnAsMut = 1 << 4,
+    ReturnAsMut = 1 << 5,
 }
 
 /// <summary>
@@ -165,13 +170,13 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     {
         var node = syntax switch
         {
-            MemberAccessExprSyntax memberAccessExprSyntax => BindMemberAccess(memberAccessExprSyntax, implicitBase: expectedType, lookupOptions),
+            MemberAccessExprSyntax memberAccessExprSyntax => BindMemberAccess(memberAccessExprSyntax, implicitBase: expectedType, usage, lookupOptions),
             ImplicitMemberAccessExprSyntax implicitMemberAccess => BindImplicitMemberAccess(implicitMemberAccess, expectedType, lookupOptions),
             DerefExprSyntax deref => BindDeref(deref, expectedType),
             NameRefSyntax nameRefSyntax => BindNameRef(nameRefSyntax, lookupOptions),
             SelfSyntax selfSyntax => BindSelf(selfSyntax),
             CallExprSyntax callExprSyntax => BindCall(callExprSyntax, implicitBase: expectedType),
-            SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, lookupOptions),
+            SubscriptExprSyntax subscriptExprSyntax => BindSubscript(subscriptExprSyntax, usage, lookupOptions),
             
             // Patterns
             IsPatternExprSyntax isPatternSyntax => BindIsPattern(isPatternSyntax),
@@ -190,7 +195,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             BlockExprSyntax blockExprSyntax => BindBlock(blockExprSyntax),
             IfExprSyntax ifExprSyntax => BindIf(ifExprSyntax, expectedType, usage),
             SwitchExprSyntax switchExprSyntax => BindSwitch(switchExprSyntax, expectedType, usage),
-            GroupExprSyntax groupExprSyntax => BindGroup(groupExprSyntax, expectedType),
+            GroupExprSyntax groupExprSyntax => BindGroup(groupExprSyntax, usage, expectedType),
             BreakExprSyntax breakExprSyntax => BindBreakOrContinue(breakExprSyntax),
             ContinueExprSyntax or BreakExprSyntax => BindBreakOrContinue(syntax),
             ReturnExprSyntax returnExprSyntax => BindReturn(returnExprSyntax),
@@ -207,11 +212,11 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     /// Binds an expression and pushes the implicit base for <see cref="ImplicitMemberAccessExprSyntax"/>
     /// down the chain.
     /// </summary>
-    private BoundNode BindExprWithImplicitBase(ExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions lookupOptions)
+    private BoundNode BindExprWithImplicitBase(ExprSyntax syntax, TypeSymbol? implicitBase, ValueUsage usage, LookupOptions lookupOptions)
     {
         var bound = syntax switch
         {
-            MemberAccessExprSyntax memberAccess => BindMemberAccess(memberAccess, implicitBase, lookupOptions),
+            MemberAccessExprSyntax memberAccess => BindMemberAccess(memberAccess, implicitBase, usage, lookupOptions),
             ImplicitMemberAccessExprSyntax implicitMemberAccess => BindImplicitMemberAccess(implicitMemberAccess, implicitBase, lookupOptions),
             DerefExprSyntax deref => BindDeref(deref, implicitBase),
             CallExprSyntax call => BindCall(call, implicitBase),
@@ -221,13 +226,13 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         
         if (bound is { })
             sideEffects.ResolveBoundNode(bound);
-        return bound ?? BindExpr(syntax, lookupOptions, ValueUsage.Read, expectedType: null);
+        return bound ?? BindExpr(syntax, lookupOptions, usage, expectedType: null);
     }
     
     
-    private BoundValue BindGroup(GroupExprSyntax groupExprSyntax, TypeSymbol? expectedType)
+    private BoundValue BindGroup(GroupExprSyntax groupExprSyntax, ValueUsage usage, TypeSymbol? expectedType)
     {
-        var bound = BindValue(groupExprSyntax.Inner, expectedType, ValueUsage.Read);
+        var bound = BindValue(groupExprSyntax.Inner, expectedType, usage);
         sideEffects.ResolveBoundNode(bound, groupExprSyntax);
         return bound;
     }
@@ -245,6 +250,19 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (value is BoundError)
             return value;
 
+        // If the values user wants to take ownership, this must
+        // either be a move or a copy. Temporaries move implicitly
+        // during lowering. So places which are not explicitly moved
+        // need to be copied.
+        if ((usage & ValueUsage.Own) != 0 && value is not BoundMove && value.PlaceKind is not PlaceKind.Value)
+        {
+            // We must insert a copy!
+            if (!value.Type.IsCopyable)
+                return BindError(syntax, new Diagnostic.CannotCopy(value));
+
+            return new BoundCopy(value, syntax);
+        }
+        
         if (!CheckValueUsage(value, usage))
             return new BoundError(ErrorType, bound.Syntax!);
 
@@ -700,7 +718,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         }
 
         return type is not null
-            ? new ParameterDefinition(Names.Self, fun.Identity, type, isMut, true).Identity
+            ? new ParameterDefinition(Names.Self, fun.Identity, type, isMut ? ParameterMode.Mut : ParameterMode.Borrowed, true).Identity
             : null;
     }
 
@@ -747,7 +765,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (Scope(syntax).Owner is not ConstSymbol constOwner)
             throw new InvalidOperationException("Const value fun can only be bound on consts.");
 
-        var value = BindValue(syntax, expectedType: constOwner.Type, ValueUsage.Read);
+        var value = BindValue(syntax, expectedType: constOwner.Type, ValueUsage.Own);
         if (!CheckType(value, constOwner.Type))
             value = new BoundError(ErrorType, syntax);
 
@@ -848,7 +866,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         {
             var value = BindValue(syntax.Expr,
                 expectedType: fun.ReturnType,
-                usage: syntax.MutKw is { } ? ValueUsage.ReturnAsMut : ValueUsage.Read);
+                usage: syntax.MutKw is { } ? ValueUsage.ReturnAsMut : ValueUsage.Own);
             if (!CheckReturnValue(fun, value, syntax.MutKw))
                 value = new BoundError(ErrorType, syntax.Expr);
             return new BoundBlock([new BoundReturn(value, syntax.MutKw is not null, NeverType)], Unit);
@@ -918,7 +936,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return new ParameterDefinition(syntax.Name.Text.ToString(),
             fun,
             type,
-            syntax.MutKw is not null,
+            syntax.MutKw is not null ? ParameterMode.Mut : ParameterMode.Borrowed,
             false,
             syntax).Identity;
     }
@@ -1074,7 +1092,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
                 return BindError(syntax, new Diagnostic.MissingInitializer(syntax));
 
         return syntax.Initializer is { }
-            ? BindValue(syntax.Initializer, expectedType, ValueUsage.Read)
+            ? BindValue(syntax.Initializer, expectedType, ValueUsage.Own)
             : null;
     }
 
@@ -1088,7 +1106,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundStmt BindForStmt(ForStmtSyntax syntax)
     {
-        var iterator = BindValue(syntax.IterableExpr, expectedType: null, ValueUsage.Read);
+        var iterator = BindValue(syntax.IterableExpr, expectedType: null, ValueUsage.Borrow);
         var iterationItemType = CheckType(iterator, Base.Range)
             ? I32
             : ErrorType;
@@ -1284,7 +1302,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             return BindStringConst("", syntax);
         }
 
-        var boundExpr = BindValue(syntax.Expr, expectedType: String, ValueUsage.Read);
+        var boundExpr = BindValue(syntax.Expr, expectedType: String, ValueUsage.Borrow);
 
         if (IsAssignableTo(boundExpr.Type, String))
             return boundExpr;
@@ -1328,7 +1346,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             return boundLiteral;
         }
 
-        var left = BindValue(syntax.Operand, expectedType: null, ValueUsage.Read);
+        var left = BindValue(syntax.Operand, expectedType: null, ValueUsage.Borrow);
 
         var opName = syntax.Operator.Text.ToString();
         if (FindMethod(left, opName, arity: 0) is not { } op)
@@ -1349,7 +1367,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     private BoundNode BindReference(UnaryExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions lookupOptions)
     {
         var derefImplicitBase = (implicitBase as RefTypeSymbol)?.Inner;
-        var bound = BindExprWithImplicitBase(syntax.Operand, derefImplicitBase, lookupOptions);
+        var bound = BindExprWithImplicitBase(syntax.Operand, derefImplicitBase, ValueUsage.Own, lookupOptions);
 
         if (bound is BoundUnappliedVariant unappliedVariant)
             return BindError(syntax, new Diagnostic.MissingPayload(unappliedVariant.Variant, bound.Syntax!));
@@ -1405,17 +1423,17 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     {
         // The right side must be bound with correct expected type.
         
-        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Read);
+        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Borrow);
 
         var opName = syntax.Operator.Text.ToString();
         if (FindMethod(left, opName, arity: 1) is not { } op)
         {
             // Bind the right value for good error messages
-            return Error(BindValue(syntax.Right, expectedType: null, ValueUsage.Read));
+            return Error(BindValue(syntax.Right, expectedType: null, ValueUsage.Borrow));
         }
         
         Debug.Assert(op.Arity == 1);
-        var right = BindValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Read);
+        var right = BindValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Borrow);
 
         if (!IsAssignableTo(right.Type, op.Parameters[0].Type))
             return Error(right);
@@ -1439,8 +1457,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     {
         Debug.Assert(syntax.Operator.Kind is TokenKind.DoubleAmpersand or TokenKind.DoubleVerticalBar);
 
-        var left = BindValue(syntax.Left, expectedType: Bool, ValueUsage.Read);
-        var right = BindValue(syntax.Right, expectedType: Bool, ValueUsage.Read);
+        var left = BindValue(syntax.Left, expectedType: Bool, ValueUsage.Borrow);
+        var right = BindValue(syntax.Right, expectedType: Bool, ValueUsage.Borrow);
         
         // Type-check against bool
         if (!CheckType(left, Bool))
@@ -1461,7 +1479,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         Debug.Assert(syntax.Operator.Kind is TokenKind.Equal);
 
         var target = BindValue(syntax.Left, expectedType: null, ValueUsage.Assign);
-        var value = BindValue(syntax.Right, expectedType: target.Type, ValueUsage.Read);
+        var value = BindValue(syntax.Right, expectedType: target.Type, ValueUsage.Own);
 
         if (target is BoundError)
             return new BoundError(ErrorType, syntax);
@@ -1474,18 +1492,18 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindCompoundAssign(BinaryExprSyntax syntax)
     {
-        var target = BindValue(syntax.Left, expectedType: null, ValueUsage.Assign | ValueUsage.Read);
+        var target = BindValue(syntax.Left, expectedType: null, ValueUsage.Assign | ValueUsage.Borrow);
 
         Debug.Assert(syntax.Operator.Text.Length >= 2 && syntax.Operator.Text[^1] is '=');
         var opName = syntax.Operator.Text[..^1].ToString();
         if (FindMethod(target, opName, arity: 1) is not { } op)
         {
             // Bind the right value for good error messages
-            return Error(BindValue(syntax.Right, expectedType: null, ValueUsage.Read));
+            return Error(BindValue(syntax.Right, expectedType: null, ValueUsage.Borrow));
         }
 
         Debug.Assert(op.Arity == 1);
-        var right = BindValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Read);
+        var right = BindValue(syntax.Right, expectedType: op.Parameters[0].Type, ValueUsage.Borrow);
         
         if (!IsAssignableTo(right.Type, op.Parameters[0].Type))
             return Error(right);
@@ -1507,8 +1525,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindRange(BinaryExprSyntax syntax)
     {
-        var left = BindValue(syntax.Left, expectedType: Base.I32, ValueUsage.Read);
-        var right = BindValue(syntax.Right, expectedType: Base.I32, ValueUsage.Read);
+        var left = BindValue(syntax.Left, expectedType: Base.I32, ValueUsage.Own);
+        var right = BindValue(syntax.Right, expectedType: Base.I32, ValueUsage.Own);
         if (!CheckType(left, I32) | !CheckType(right, I32))
             return new BoundError(ErrorType, syntax);
 
@@ -1536,7 +1554,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindCondition(ExprSyntax syntax)
     {
-        var condition = BindValue(syntax, expectedType: Bool, ValueUsage.Read);
+        var condition = BindValue(syntax, expectedType: Bool, ValueUsage.Borrow);
         if (!CheckType(condition, Bool))
             condition = new BoundError(ErrorType, syntax);
 
@@ -1545,12 +1563,15 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindIf(IfExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
-        var branchUsage = usage is ValueUsage.None ? ValueUsage.None : ValueUsage.Read;
+        // Remove assign, because we that leads to cascades, where
+        // many "CannotAssign"s appear. One on the caller of this function
+        // is enough.
+        usage &= ~ValueUsage.Assign;
         
         var condition = BindCondition(syntax.Condition);
-        var body = BindValue(syntax.Body, expectedType, branchUsage);
-        var @else = syntax.ElseBody is not null
-            ? BindValue(syntax.ElseBody, expectedType, branchUsage)
+        var body = BindValue(syntax.Body, expectedType, usage);
+        var @else = syntax.ElseBody is { }
+            ? BindValue(syntax.ElseBody, expectedType, usage)
             : null;
 
         if (usage is ValueUsage.None)
@@ -1579,7 +1600,9 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindSwitch(SwitchExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
-        var subject = BindValue(syntax.Subject, expectedType: null, ValueUsage.Read);
+        //TODO: Really think about if this should want to _own_ the value.
+        // But copy or move is what lowering expects
+        var subject = BindValue(syntax.Subject, expectedType: null, ValueUsage.Own);
         var arms = syntax.Arms
             .Select(arm => BindSwitchArm(arm, subjectType: subject.Type, expectedType: expectedType, usage))
             .ToImmutableArray();
@@ -1710,7 +1733,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         {
             // Still bind the return value, so that everything gets a bound node.
             if (syntax.Expr is not null)
-                BindValue(syntax.Expr, expectedType: null, ValueUsage.Read);
+                BindValue(syntax.Expr, expectedType: null, ValueUsage.Own);
             sideEffects.ReportError(new Diagnostic.ReturnOutsideFun(syntax));
             return new BoundError(ErrorType, syntax);
         }
@@ -1726,7 +1749,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             return new BoundReturn(null, false, NeverType, syntax);
         }
 
-        var value = BindValue(syntax.Expr, expectedType: fun.ReturnType, syntax.MutKw is { } ? ValueUsage.ReturnAsMut : ValueUsage.Read);
+        var value = BindValue(syntax.Expr, expectedType: fun.ReturnType, syntax.MutKw is { } ? ValueUsage.ReturnAsMut : ValueUsage.Own);
         if (!CheckReturnValue(fun, value, syntax.MutKw))
             value = new BoundError(ErrorType, syntax);
         return new BoundReturn(value, syntax.MutKw is not null, NeverType, syntax);
@@ -1885,12 +1908,12 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     }
 
 
-    private BoundNode BindMemberAccess(MemberAccessExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions options)
+    private BoundNode BindMemberAccess(MemberAccessExprSyntax syntax, TypeSymbol? implicitBase, ValueUsage valueUsage, LookupOptions options)
     {
         // Pass the lookup options on so only valid things can come out. Mainly, this
         // is to prevent nasty cycles where values get on the left side of a member
         // access in type position. Like in `const A: A.Something`.
-        var left = BindMemberAccessLeftSide(syntax.Left, implicitBase, options switch
+        var left = BindMemberAccessLeftSide(syntax.Left, implicitBase, valueUsage, options switch
         {
             LookupOptions.Any or LookupOptions.OnlyCallable => LookupOptions.Any,
 
@@ -1937,9 +1960,9 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return BindLookupResult(lookupResult, left, syntax);
     }
 
-    private BoundNode BindMemberAccessLeftSide(ExprSyntax syntax, TypeSymbol? implicitBase, LookupOptions lookupOptions)
+    private BoundNode BindMemberAccessLeftSide(ExprSyntax syntax, TypeSymbol? implicitBase, ValueUsage valueUsage, LookupOptions lookupOptions)
     {
-        var left = BindExprWithImplicitBase(syntax, implicitBase, lookupOptions);
+        var left = BindExprWithImplicitBase(syntax, implicitBase, valueUsage, lookupOptions);
 
         return left switch
         {
@@ -1987,7 +2010,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundNode BindDeref(DerefExprSyntax syntax, TypeSymbol? implicitBase)
     {
-        var left = BindMemberAccessLeftSide(syntax.Left, implicitBase, LookupOptions.Any);
+        var left = BindMemberAccessLeftSide(syntax.Left, implicitBase, ValueUsage.Borrow, LookupOptions.Any);
         if (left is BoundError) 
             return new BoundError(ErrorType, syntax);
         
@@ -2105,9 +2128,9 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             : new BoundVariant(variant, new BoundConstLiteral(UnitConst, Unit), syntax);
     }
 
-    private BoundNode BindSubscript(SubscriptExprSyntax syntax, LookupOptions lookupOptions)
+    private BoundNode BindSubscript(SubscriptExprSyntax syntax, ValueUsage valueUsage, LookupOptions lookupOptions)
     {
-        var left = BindExpr(syntax.Left, lookupOptions, ValueUsage.Read);
+        var left = BindExpr(syntax.Left, lookupOptions, valueUsage);
         var typeArgs = syntax.ArgList.Arguments
             .Select(arg => BindType(arg, TypeUsage.Local))
             .ToImmutableArray();
@@ -2154,7 +2177,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindCall(CallExprSyntax syntax, TypeSymbol? implicitBase)
     {
-        var callee = BindExprWithImplicitBase(syntax.Callee, implicitBase, LookupOptions.OnlyCallable);
+        var callee = BindExprWithImplicitBase(syntax.Callee, implicitBase, ValueUsage.Borrow, LookupOptions.OnlyCallable);
 
         return callee switch
         {
@@ -2272,13 +2295,16 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
     
     private BoundArgument BindArgument(ArgSyntax syntax, ParameterSymbol? parameter)
     {
-        if (syntax.MutKw is not null)
+        var usage = parameter?.Mode switch
         {
-            var value = BindValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), ValueUsage.PassAsMut);
-            return new BoundArgument(value, parameter, true, syntax);
-        }
-
-        return new BoundArgument(BindValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), ValueUsage.Read), parameter, false, syntax);
+            _ when syntax.MutKw is { } => ValueUsage.PassAsMut,
+            ParameterMode.Owned => ValueUsage.Own,
+            ParameterMode.Mut => ValueUsage.PassAsMut,
+            ParameterMode.Borrowed or null => ValueUsage.Borrow,
+        };
+        
+        var value = BindValue(syntax.Expr, expectedType: ArgumentExpectedType(parameter), usage);
+        return new BoundArgument(value, parameter, isMut: syntax.MutKw is { }, syntax);
     }
 
     private static TypeSymbol? ArgumentExpectedType(ParameterSymbol? parameter)
@@ -2591,7 +2617,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             sideEffects.ReportError(new Diagnostic.PayloadCannotBeNamed(variant, payloadSyntax.Name));
 
         Debug.Assert(variant.HasPayload);
-        var payload = BindValue(payloadSyntax.Expr, expectedType: variant.PayloadType, ValueUsage.Read);
+        var payload = BindValue(payloadSyntax.Expr, expectedType: variant.PayloadType, ValueUsage.Own);
         if (!CheckType(payload, variant.PayloadType))
             payload = new BoundError(ErrorType, payloadSyntax.Expr);
 
@@ -2604,7 +2630,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindIsPattern(IsPatternExprSyntax syntax)
     {
-        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Read);
+        //TODO: Same as switch subject. To own or not to own ??
+        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Own);
         var pattern = BindPattern(syntax: syntax.Pattern, inputType: left.Type);
 
         return new BoundIsPattern(left, pattern, Bool, syntax);
@@ -2623,7 +2650,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundPattern BindNamePattern(NamePatternSyntax syntax, TypeSymbol inputType)
     {
-        var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, ValueUsage.Read, expectedType: inputType);
+        var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, ValueUsage.None, expectedType: inputType);
         var variant = bound switch
         {
             BoundVariant boundVariant => boundVariant.Variant,
@@ -2696,7 +2723,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             Debug.Assert(argSyntax.Length == 1, "Arity tested before.");
             
             var firstArg = argSyntax[0].Expr;
-            var bound = BindExpr(firstArg, LookupOptions.Any, ValueUsage.Read, expectedType: null);
+            var bound = BindExpr(firstArg, LookupOptions.Any, ValueUsage.None, expectedType: null);
             var typeName = bound switch
             {
                 BoundValue value => TypeName(value.Type),

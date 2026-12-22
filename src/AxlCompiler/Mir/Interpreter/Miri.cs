@@ -161,9 +161,8 @@ public sealed class Miri
 
     private static object Move(object value)
     {
-        // We could pass the value along as is. But to catch any
-        // bugs, we make a copy (which ... copies VM behavior anyway)
-        // and poison the old value.
+        // Copy and poison the old value as moved. Any
+        // access on the old (now moved) value will throw.
         
         var copy = Copy(value);
         if (value is StructValue oldStruct)
@@ -175,15 +174,14 @@ public sealed class Miri
 
     private static object Borrow(object value)
     {
-        // We could pass the value along as is. But to catch any
-        // bugs, we make a copy (which ... copies VM behavior anyway)
-        // and poison the old value.
+        // Copy and poison the new value as borrowed. Any
+        // write through the new (borrowed) value will throw.
         
         var copy = Copy(value);
-        if (value is StructValue oldStruct)
-            oldStruct.Flag = ValueFlag.Borrowed;
-        if (value is EnumVariantValue oldEnum)
-            oldEnum.Flag = ValueFlag.Borrowed;
+        if (copy is StructValue copiedStruct)
+            copiedStruct.Flag = ValueFlag.Borrowed;
+        if (copy is EnumVariantValue copiedEnum)
+            copiedEnum.Flag = ValueFlag.Borrowed;
         return copy;
     }
 
