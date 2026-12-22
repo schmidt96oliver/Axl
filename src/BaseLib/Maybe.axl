@@ -1,6 +1,6 @@
 namespace Base;
 
-enum Maybe[T] {
+enum Maybe[T: copy] {
     Some(T);
     None;
 

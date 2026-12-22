@@ -22,8 +22,9 @@ public sealed class DefiniteAssignmentSourceCheck : DefiniteAssignmentAnalysis
     }
 
     protected override bool IsTracked(LocalDef local)
-        // We only need to track variables. To prevent drift, write it as a blacklist.
-        => local.Kind is not (LocalKind.Return or LocalKind.Parameter or LocalKind.Temp);
+        // Parameters start initialized but can be moved, so we need to
+        // track them as well as variables.
+        => local.Kind is not (LocalKind.Return or LocalKind.Temp);
 
     protected override void ReportUsedBeforeAssigned(LocalDef local, SyntaxNode? syntax)
     {

@@ -23,9 +23,22 @@ public enum LocalKind
 /// </param>
 public closed record Place(TypeSymbol Type, SyntaxNode? Syntax)
 {
-    public sealed record Local(LocalDef Def, SyntaxNode? Syntax = null) : Place(Def.Type, Syntax);
+    /// <summary>
+    /// The place where this place started.
+    /// </summary>
+    public abstract Place Root { get; }
 
-    public sealed record Field(Place Receiver, FieldSymbol FieldSymbol, SyntaxNode? Syntax = null) : Place(FieldSymbol.Type, Syntax);
+    public sealed record Local(LocalDef Def, SyntaxNode? Syntax = null) : Place(Def.Type, Syntax)
+    {
+        /// <inheritdoc />
+        public override Place Root => this;
+    }
+
+    public sealed record Field(Place Receiver, FieldSymbol FieldSymbol, SyntaxNode? Syntax = null) : Place(FieldSymbol.Type, Syntax)
+    {
+        /// <inheritdoc />
+        public override Place Root => Receiver.Root;
+    }
 
     public sealed record Deref(Place Reference, SyntaxNode? Syntax = null)
         : Place(((RefTypeSymbol)Reference.Type).Inner, Syntax)
@@ -35,15 +48,30 @@ public closed record Place(TypeSymbol Type, SyntaxNode? Syntax)
         {
 
         }
+
+        /// <inheritdoc />
+        public override Place Root => this;
     }
 
     /// <summary>
     /// Represents the payload of an enum variant as its specific variant symbol.
     /// </summary>
     public sealed record Payload(Place Subject, VariantSymbol AsVariant, SyntaxNode? Syntax = null)
-        : Place(AsVariant.PayloadType, Syntax);
+        : Place(AsVariant.PayloadType, Syntax)
+    {
+        /// <inheritdoc />
+        public override Place Root => Subject.Root;
+    }
     
-    public sealed record Discard(TypeSymbol Type) : Place(Type, null);
+    public sealed record Discard(TypeSymbol Type) : Place(Type, null)
+    {
+        /// <inheritdoc />
+        public override Place Root => this;
+    }
 
-    public sealed record Error(TypeSymbol Type) : Place(Type, null);
+    public sealed record Error(TypeSymbol Type) : Place(Type, null)
+    {
+        /// <inheritdoc />
+        public override Place Root => this;
+    }
 }

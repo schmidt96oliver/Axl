@@ -1,6 +1,6 @@
 namespace Base;
 
-struct MutList[T]
+struct MutList[T: copy]
 {
     _buffer: &_UnsafeMutBuffer[T];
     _length: I32;

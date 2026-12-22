@@ -96,6 +96,8 @@ public sealed class DefiniteInitializationCheck : ForwardDataflowAnalysis<BigInt
         return operand switch
         {
             Operand.Copy copy => CheckReferencedField(copy.Place, assignedFields),
+            Operand.Move move => CheckReferencedField(move.Place, assignedFields),
+            Operand.Borrow borrow => CheckReferencedField(borrow.Place, assignedFields),
             Operand.Ref @ref => CheckReferencedField(@ref.Place, assignedFields),
             Operand.Const or Operand.ConstEval or Operand.Error or Operand.Unreachable => new Void(),
         };
@@ -157,6 +159,8 @@ public sealed class DefiniteInitializationCheck : ForwardDataflowAnalysis<BigInt
     private bool IsSelfReference(Operand operand) => operand switch
     {
         Operand.Copy copy => IsSelfReference(copy.Place),
+        Operand.Move move => IsSelfReference(move.Place),
+        Operand.Borrow borrow => IsSelfReference(borrow.Place),
         Operand.Ref @ref => IsSelfReference(@ref.Place),
         Operand.Const or Operand.ConstEval or Operand.Error or Operand.Unreachable => false,
     };

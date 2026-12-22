@@ -44,6 +44,9 @@ public readonly struct BitSet : IEquatable<BitSet>
 
     public BitSet With(int index)
         => new(_bits | Bit(index));
+    
+    public BitSet Without(int index)
+        => new(_bits & ~Bit(index));
 
     public bool IsSupersetOf(BitSet other)
         => (_bits & other._bits) == other._bits;

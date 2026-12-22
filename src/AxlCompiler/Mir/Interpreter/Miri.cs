@@ -3,9 +3,9 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Text;
 using AxlCompiler.Binding;
+using AxlCompiler.Symbols;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
@@ -100,7 +100,7 @@ public sealed class Miri
     {
         var value = new StructValue(constStruct.Struct);
         foreach (var kvp in constStruct.FieldValues)
-            value.Fields.Add(kvp.Key, ToMiriValue(kvp.Value));
+            value.FieldRef(kvp.Key, ValueAccess.Write) = ToMiriValue(kvp.Value);
         return value;
     }
 
@@ -108,7 +108,7 @@ public sealed class Miri
     private ConstValue? ToConstValue(object miriValue) => miriValue switch
     {
         StructValue structValue => ToConstValue(structValue),
-        EnumVariantValue variantValue => ToConstValue(variantValue.Payload) is { } constPayload
+        EnumVariantValue variantValue => ToConstValue(variantValue.PayloadRef(ValueAccess.Read)) is { } constPayload
             ? new ConstVariantValue(variantValue.Variant, constPayload)
             : (ConstValue?)null,
         bool b => b,
@@ -136,7 +136,8 @@ public sealed class Miri
 
     private ConstValue? ToConstValue(StructValue structValue)
     {
-        var dict = structValue.Fields.ToDictionary(kvp => kvp.Key, kvp => ToConstValue(kvp.Value));
+        var dict = structValue.Symbol.DeclaredMembers.OfType<FieldSymbol>()
+            .ToDictionary(field => field, field => ToConstValue(structValue.FieldRef(field, ValueAccess.Read)));
         if (dict.Values.Any(v => v is null)) return null;
         
         return new ConstStructValue(structValue.Symbol, dict.ToFrozenDictionary(kvp => kvp.Key, kvp => kvp.Value!.Value));
@@ -147,15 +148,43 @@ public sealed class Miri
         if (value is StructValue structValue)
         {
             var copy = new StructValue(structValue.Symbol);
-            foreach (var kvp in structValue.Fields)
-                copy.Fields.Add(kvp.Key, Copy(kvp.Value));
+            foreach (var field in structValue.Symbol.DeclaredMembers.OfType<FieldSymbol>())
+                copy.FieldRef(field, ValueAccess.Write) = Copy(structValue.FieldRef(field, ValueAccess.Read));
             return copy;
         }
 
         if (value is EnumVariantValue variantValue)
-            return new EnumVariantValue(variantValue.Variant, Copy(variantValue.Payload));
+            return new EnumVariantValue(variantValue.Variant, Copy(variantValue.PayloadRef(ValueAccess.Read)));
 
         return value;
+    }
+
+    private static object Move(object value)
+    {
+        // We could pass the value along as is. But to catch any
+        // bugs, we make a copy (which ... copies VM behavior anyway)
+        // and poison the old value.
+        
+        var copy = Copy(value);
+        if (value is StructValue oldStruct)
+            oldStruct.Flag = ValueFlag.Moved;
+        if (value is EnumVariantValue oldEnum)
+            oldEnum.Flag = ValueFlag.Moved;
+        return copy;
+    }
+
+    private static object Borrow(object value)
+    {
+        // We could pass the value along as is. But to catch any
+        // bugs, we make a copy (which ... copies VM behavior anyway)
+        // and poison the old value.
+        
+        var copy = Copy(value);
+        if (value is StructValue oldStruct)
+            oldStruct.Flag = ValueFlag.Borrowed;
+        if (value is EnumVariantValue oldEnum)
+            oldEnum.Flag = ValueFlag.Borrowed;
+        return copy;
     }
 
     #endregion
@@ -201,7 +230,7 @@ public sealed class Miri
         
         var current = pointer.Root.Read();
         foreach (var projection in pointer.Path)
-            current = FollowProjection(current, projection);
+            current = FollowProjection(current, projection, ValueAccess.Read);
 
         return current;
     }
@@ -226,42 +255,42 @@ public sealed class Miri
         {
             if (i == pointer.Path.Length - 1)
             {
-                FollowProjection(current, pointer.Path[i]) = value;
+                FollowProjection(current, pointer.Path[i], ValueAccess.Write) = value;
                 return;
             }
 
-            current = FollowProjection(current, pointer.Path[i]);
+            current = FollowProjection(current, pointer.Path[i], ValueAccess.Write);
         }
 
         throw new UnreachableException();
     }
 
-    private static ref object FollowProjection(object value, Projection projection)
+    private static ref object FollowProjection(object value, Projection projection, ValueAccess access)
     {
         if (projection is Projection.Field fieldProj)
-            return ref FollowFieldProjection(value, fieldProj);
+            return ref FollowFieldProjection(value, fieldProj, access);
         if (projection is Projection.Payload payloadProj)
-            return ref FollowPayloadProjection(value, payloadProj);
+            return ref FollowPayloadProjection(value, payloadProj, access);
 
         throw new UnreachableException($"Unknown projection type {projection.GetType().Name}");
     }
     
-    private static ref object FollowFieldProjection(object value, Projection.Field projection)
+    private static ref object FollowFieldProjection(object value, Projection.Field projection, ValueAccess access)
     {
         if (value is not StructValue structValue)
             throw new InvalidOperationException("Field projection on something else than a struct.");
-        
-        return ref CollectionsMarshal.GetValueRefOrAddDefault(structValue.Fields, projection.FieldSymbol, out var _)!;
+
+        return ref structValue.FieldRef(projection.FieldSymbol, access);
     }
 
-    private static ref object FollowPayloadProjection(object value, Projection.Payload projection)
+    private static ref object FollowPayloadProjection(object value, Projection.Payload projection, ValueAccess access)
     {
         if (value is not EnumVariantValue variantValue)
             throw new InvalidOperationException("Payload projection on something else than a variant.");
         if (variantValue.Variant != projection.AsVariant)
             throw new InvalidOperationException("Payload projection casts to inactive variant.");
 
-        return ref variantValue.Payload;
+        return ref variantValue.PayloadRef(access);
     }
     
     private void Store(Place place, Frame frame, object value)
@@ -390,7 +419,7 @@ public sealed class Miri
         if (condition)
         {
             var message = (StructValue)EvaluateOperand(panic.Message, frame);
-            var axlBuffer = ((BufferValue)message.Fields.Values.First()).ReadOnly;
+            var axlBuffer = ((BufferValue)message.FieldValues.Values.First()).ReadOnly;
             var utf8Bytes = CastToByteArray(axlBuffer);
             throw new PanicException(Encoding.UTF8.GetString(utf8Bytes));
         }
@@ -470,6 +499,8 @@ public sealed class Miri
         Operand.Const @const => ToMiriValue(@const.Value),
         Operand.ConstEval constEval => EvaluateConstEval(constEval),
         Operand.Copy copy => Copy(Read(copy.Place, frame)),
+        Operand.Move move => Move(Read(move.Place, frame)),
+        Operand.Borrow borrow => Borrow(Read(borrow.Place, frame)),
         Operand.Ref @ref => PointerTo(@ref.Place, frame),
         Operand.Unreachable or Operand.Error => throw new UnreachableException()
     };

@@ -235,6 +235,8 @@ public class Monomorphizer
             Operand.ConstEval originalConstExpr => InstantiateConstExpr(originalConstExpr, instance.Map),
 
             Operand.Copy originalCopy => new Operand.Copy(InstantiatePlace(originalCopy.Place, instance)),
+            Operand.Move originalMove => new Operand.Move(InstantiatePlace(originalMove.Place, instance)),
+            Operand.Borrow originalBorrow => new Operand.Borrow(InstantiatePlace(originalBorrow.Place, instance)),
 
             Operand.Ref originalRef => new Operand.Ref(InstantiatePlace(originalRef.Place, instance)),
             

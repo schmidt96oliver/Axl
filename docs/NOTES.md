@@ -4,9 +4,49 @@
 
 # Now
 
+* move, borrow, copy
+    * Definite Initialization?
+    * Check definite assignment correctness `F(^list, ^list)`, `F(^list, list)` `list = F(^list); Use(list)` must be ok
+
+* **NoCopy stash**
+    * Add better `CannotUseAfterMove` error instead `VariableUsedBeforeAssignment`
+
+__ operands either look (borrow), duplicate (copy) or hand over (move) __
+
+* Check type parameter restriction `copy` against explicit and _inferred_ type params :)
+* Validator: `copy` must be copyable type; `borrows` never as assign value
+
 * ToString: One deref implicitly?
 
 * Should deref be explicit? (Except for root). To make sharing visible.
+
+**Switches**
+```
+var s = Maybe[I32].Some(0);
+switch (s) {    // s borrows: Only reads the tag
+    .Some(let value) => {   // `let value` wants ownership: Copies or `NotCopyable`. Moving out not possible.
+        s = .Some(2);
+        Print("{value}");   //! 0
+    },
+    .None => { }
+}
+```
+So it can't borrow twice. let pattern wants Own.
+```
+switch (^s) {
+    .Some(let value) => { ... },
+}
+_t = move _s                        // ^s is a temporary like any other → it gets a slot
+switchenum borrow _t [Some: bb1]
+bb1:
+   _value = move (_t as Some).0
+```
+Is the moving out alternative.
+
+subject	      subject place	                 MIR
+bare place s  LowerPlace(s), no temporary	switchenum borrow _s, _v = copy (_s as Some).0
+^s	          temporary	                    _t = move _s, switchenum borrow _t, _v = move (_t as Some).0
+F()	          temporary	                    _t = F(), the rest as above
 
 * **Parameter modes**
     * `borrow` (default), `sink`, `var`

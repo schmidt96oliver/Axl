@@ -12,10 +12,39 @@ namespace AxlCompiler.Mir;
 /// </param>
 public closed record Operand(TypeSymbol Type, SyntaxNode? Syntax)
 {
+    /// <summary>
+    /// Copies a value.
+    /// </summary>
     public sealed record Copy(Place Place)
         : Operand(Place.Type, Place.Syntax)
     {
         public Copy(LocalDef localDef, SyntaxNode? syntax = null)
+            : this(new Place.Local(localDef, syntax))
+        {
+        }
+    }
+    
+    /// <summary>
+    /// Only looks at a value. Provides a read-only view. Must
+    /// not appear in assignments.
+    /// </summary>
+    public sealed record Borrow(Place Place)
+        : Operand(Place.Type, Place.Syntax)
+    {
+        public Borrow(LocalDef localDef, SyntaxNode? syntax = null)
+            : this(new Place.Local(localDef, syntax))
+        {
+        }
+    }
+    
+    /// <summary>
+    /// Hands ownership of <see cref="Place"/> over. <see cref="Place"/> must
+    /// be owned.
+    /// </summary>
+    public sealed record Move(Place Place)
+        : Operand(Place.Type, Place.Syntax)
+    {
+        public Move(LocalDef localDef, SyntaxNode? syntax = null)
             : this(new Place.Local(localDef, syntax))
         {
         }

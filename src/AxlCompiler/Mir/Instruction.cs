@@ -10,6 +10,7 @@ namespace AxlCompiler.Mir;
 /// It is the fallback location for <see cref="Operands"/> and <see cref="Targets"/>
 /// without syntax of their own.
 /// </param>
+/// <param name="Operands">All operands in order from left to right.</param>
 public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<Operand> Operands, SyntaxNode? Syntax)
 {
     public sealed record Operator(

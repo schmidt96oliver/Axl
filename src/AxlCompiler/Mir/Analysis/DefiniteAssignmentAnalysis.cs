@@ -30,6 +30,10 @@ public abstract class DefiniteAssignmentAnalysis : ForwardDataflowAnalysis<BitSe
 
     protected override BitSet TransferInstruction(Instruction instruction, BitSet state)
     {
+        // Intuitively, operands are used before the target is assigned to.
+        foreach (var operand in instruction.Operands)
+            state = TransferOperand(operand, state);
+        
         foreach (var target in instruction.Targets)
         {
             if (target is Place.Local local && IsTracked(local.Def))
@@ -39,13 +43,30 @@ public abstract class DefiniteAssignmentAnalysis : ForwardDataflowAnalysis<BitSe
         return state;
     }
 
-    protected override BitSet TransferTerminator(Terminator terminator, BitSet state) 
-        => state;
+    private BitSet TransferOperand(Operand operand, BitSet state)
+    {
+        // A move unsets the tracked local
+        
+        if (operand is not Operand.Move move) return state;
+        if (move.Place.Root is Place.Local local && IsTracked(local.Def))
+            return _trackedLocals.Without(state, local.Def);
+        return state;
+    }
+
+    protected override BitSet TransferTerminator(Terminator terminator, BitSet state)
+    {
+        foreach (var operand in terminator.Operands)
+            state = TransferOperand(operand, state);
+        return state;
+    }
 
     protected override void CheckInstruction(Instruction instruction, BitSet state)
     {
-        foreach (var operand in instruction.Operands) 
+        foreach (var operand in instruction.Operands)
+        {
             CheckOperand(operand, state);
+            state = TransferOperand(operand, state);
+        }
         foreach (var target in instruction.Targets)
         {
             if (target is Place.Local) continue;
@@ -56,7 +77,10 @@ public abstract class DefiniteAssignmentAnalysis : ForwardDataflowAnalysis<BitSe
     protected override void CheckTerminator(Terminator terminator, BitSet state)
     {
         foreach (var operand in terminator.Operands)
+        {
             CheckOperand(operand, state);
+            state = TransferOperand(operand, state);
+        }
         
         if (terminator is Terminator.Return && IsTracked(Function.Return) && !_trackedLocals.Contains(state, Function.Return))
             ReportUsedBeforeAssigned(Function.Return, terminator.Syntax);
@@ -86,6 +110,8 @@ public abstract class DefiniteAssignmentAnalysis : ForwardDataflowAnalysis<BitSe
     private Void CheckOperand(Operand operand, BitSet set) => operand switch
     {
         Operand.Copy copy => CheckPlace(copy.Place, set),
+        Operand.Move move => CheckPlace(move.Place, set),
+        Operand.Borrow borrow => CheckPlace(borrow.Place, set),
         Operand.Ref @ref => CheckPlace(@ref.Place, set),
         
         Operand.Const or Operand.ConstEval or Operand.Error or Operand.Unreachable 

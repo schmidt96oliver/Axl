@@ -132,6 +132,8 @@ public class MirFormatter
         => operand switch
         {
             Operand.Copy { Place: var place } => $"copy {FormatPlace(place)}",
+            Operand.Move { Place: var place } => $"move {FormatPlace(place)}",
+            Operand.Borrow { Place: var place } => $"borrow {FormatPlace(place)}",
             Operand.Ref { Place: var place } => $"&({FormatPlace(place)})",
             Operand.Const { Value: var constValue } => $"{FormatConstValue(constValue)}",
             Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
