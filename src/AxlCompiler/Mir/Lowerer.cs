@@ -253,8 +253,8 @@ public class Lowerer
             BoundPlaceRef placeRef => new Operand.Ref(LowerPlace(placeRef.PlaceValue)),
             BoundDeref deref => new Operand.Copy(LowerPlace(deref)),
 
-            BoundLocal variable => new Operand.Borrow(LowerPlace(variable)),
-            BoundField field => new Operand.Borrow(LowerPlace(field)),
+            BoundLocal variable => BorrowOrMovePlace(variable),
+            BoundField field => BorrowOrMovePlace(field),
 
             BoundConstLiteral @const => new Operand.Const(@const.Value, @const.Type, @const.Syntax),
             BoundConstAccess constAccess => new Operand.ConstEval(constAccess.ConstSymbol, constAccess.Syntax),
@@ -291,6 +291,14 @@ public class Lowerer
             var temp = MakeTempPlace(val.Type);
             lowerInto(val, temp);
             return new Operand.Move(temp);
+        }
+
+        Operand BorrowOrMovePlace(BoundValue place)
+        {
+            var lowered = LowerPlace(place);
+            return place.PlaceKind is PlaceKind.Value 
+                ? new Operand.Move(lowered) 
+                : new Operand.Borrow(lowered);
         }
     }
 
@@ -407,21 +415,20 @@ public class Lowerer
     
     private Void BranchOn(BoundIsPattern isPattern, MutBasicBlock onMatch, MutBasicBlock onFail)
     {
-        //TODO: Same as switch
-        var input = MakeTempPlace(isPattern.Input.Type);
-        LowerInto(isPattern.Input, input);
-        return BranchOnPattern(isPattern.Pattern, input, onMatch, onFail);
+        var input = LowerPlace(isPattern.Input);
+        var moveInput = isPattern.Input is BoundMove || isPattern.Input.PlaceKind is PlaceKind.Value;
+        return BranchOnPattern(isPattern.Pattern, input, moveInput, onMatch, onFail);
     }
 
-    private Void BranchOnPattern(BoundPattern pattern, Place input, MutBasicBlock onMatch, MutBasicBlock onFail) =>
+    private Void BranchOnPattern(BoundPattern pattern, Place input, bool moveInput, MutBasicBlock onMatch, MutBasicBlock onFail) =>
         pattern switch
         {
-            BoundVariantPattern variantPattern => BranchOnVariantPattern(variantPattern, input, onMatch, onFail),
-            BoundLetPattern letPattern => BranchOnLetPattern(letPattern, input, onMatch),
+            BoundVariantPattern variantPattern => BranchOnVariantPattern(variantPattern, input, moveInput, onMatch, onFail),
+            BoundLetPattern letPattern => BranchOnLetPattern(letPattern, input, moveInput, onMatch),
             BoundErrorPattern => Terminate(new Terminator.Goto(onFail)),
         };
 
-    private Void BranchOnVariantPattern(BoundVariantPattern pattern, Place input, MutBasicBlock onMatch,
+    private Void BranchOnVariantPattern(BoundVariantPattern pattern, Place input, bool moveInput, MutBasicBlock onMatch,
         MutBasicBlock onFail)
     {
         var failJumpPairs = pattern.Variant.Owner.DeclaredMembers
@@ -442,7 +449,7 @@ public class Lowerer
 
             Enter(variantMatched);
             var projection = new Place.Payload(input, pattern.Variant);
-            BranchOnPattern(pattern.PayloadPattern, input: projection, onMatch, onFail);
+            BranchOnPattern(pattern.PayloadPattern, input: projection, moveInput, onMatch, onFail);
         }
         else
         {
@@ -454,14 +461,14 @@ public class Lowerer
         return new Void();
     }
 
-    private Void BranchOnLetPattern(BoundLetPattern letPattern, Place input, MutBasicBlock onMatch)
+    private Void BranchOnLetPattern(BoundLetPattern letPattern, Place input, bool moveInput, MutBasicBlock onMatch)
     {
         var localDef = DeclareLocal(letPattern.Binding, out var isBoxed);
         Debug.Assert(!isBoxed, "Let patterns cannot be referenced.");
         
         Emit(new Instruction.Assign(
             Target: new Place.Local(localDef), 
-            Value: new Operand.Copy(input), 
+            Value: moveInput ? new Operand.Move(input) : new Operand.Copy(input), 
             Syntax:letPattern.Syntax));
         Terminate(new Terminator.Goto(onMatch));
         return new Void();
@@ -660,12 +667,9 @@ public class Lowerer
 
     private void LowerSwitchInto(BoundSwitch switchExpr, Place target)
     {
-        //TODO: When subject is a place, we might only borrow or we even get a move (on).
-
-        var subject = MakeTempPlace(switchExpr.Subject.Type);
-        LowerInto(switchExpr.Subject, subject);
-
-
+        var subject = LowerPlace(switchExpr.Subject);
+        var moveSubject = switchExpr.Subject is BoundMove || switchExpr.Subject.PlaceKind is PlaceKind.Value;
+        
         var start = _currentBlock;
         var join = _mirFun.AddBasicBlock("switch join");
 
@@ -685,7 +689,7 @@ public class Lowerer
 
             var block = _mirFun.AddBasicBlock("variant(s) " + string.Join(", ", variants.Select(v => v.Name)));
             Enter(block, acceptUnterminatedPreviousBlock: true);
-            LowerSwitchEnumArm(arm, subject, target);
+            LowerSwitchEnumArm(arm, subject, moveSubject, target);
             Terminate(new Terminator.Goto(join));
 
             foreach (var variant in variants)
@@ -709,7 +713,7 @@ public class Lowerer
         Enter(join);
     }
 
-    private void LowerSwitchEnumArm(BoundSwitchArm arm, Place subject, Place target)
+    private void LowerSwitchEnumArm(BoundSwitchArm arm, Place subject, bool moveSubject, Place target)
     {
         _ = arm.Label.Pattern switch
         {
@@ -723,6 +727,7 @@ public class Lowerer
         };
         
         LowerInto(arm.Value, target);
+        return;
 
         Void AssignPatternVariable(LocalSymbol variable, Place input)
         {
@@ -734,7 +739,7 @@ public class Lowerer
 
             Emit(new Instruction.Assign(
                 Target: new Place.Local(localDef),
-                Value: new Operand.Copy(input)));
+                Value: moveSubject ? new Operand.Move(input) : new Operand.Copy(input)));
             return new Void();
         }
     }

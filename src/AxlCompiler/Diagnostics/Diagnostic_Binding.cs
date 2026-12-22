@@ -1142,4 +1142,35 @@ public partial record Diagnostic
             _ => null,
         };
     }
+
+    /// <summary>
+    /// A ‘let‘ pattern that would have to copy a value which is not copyable out of a borrowed subject.
+    /// <paramref name="Type" /> is the type of the bound value, which is only a part of 
+    /// <paramref name="Subject" />, if the pattern is nested.
+    /// </summary>
+    public sealed record CannotCopyIntoPattern(TypeSymbol Type, BoundValue Subject, LetPatternSyntax Syntax) : Error
+    {
+        /// <inheritdoc />
+        public override ImmutableArray<SourceLocation> Locations => [Syntax.Location];
+
+        /// <inheritdoc />
+        public override string Message => $"Cannot copy the matched value into ‘{Syntax.Name.Text}‘, because " + Type switch
+        {
+            TypeParameterSymbol typeParameter => $"type parameter ‘{typeParameter.Name}‘ is not ‘copy‘.",
+            var type => $"its type ‘{type.FullName}‘ is ‘nocopy‘.",
+        };
+
+        /// <inheritdoc />
+        public override string? Hint => (Subject, Type) switch
+        {
+            // Only whole local variables can be moved.
+            (BoundLocal { Local: VariableSymbol variable }, _) => $"Move the whole ‘{variable.Name}‘ into the switch with ‘^{variable.Name}‘.",
+            (_, TypeParameterSymbol typeParameter) => $"Declare it as ‘{typeParameter.Name}: copy‘.",
+            _ => null,
+        };
+
+        /// <inheritdoc />
+        public override ImmutableArray<LabeledSourceLocation> Related
+            => [new LabeledSourceLocation(Subject.Syntax!.Location, "Only borrowed by the match.")];
+    }
 }

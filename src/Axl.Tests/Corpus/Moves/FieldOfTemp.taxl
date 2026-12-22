@@ -1,0 +1,10 @@
+//@run
+
+// Fixed: This failed mir validation, because it was lowered to a
+//        borrow instead of a move.
+
+struct S { X: I32; init; }
+
+let x = S(1).X;
+Print("{ x }");
+//= 1

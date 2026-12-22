@@ -1,0 +1,16 @@
+//@check
+
+// Fixed: These failed Mir validation after lowering, because lowering
+//        would emit borrows, because if/switch branches were not lowered with
+//        ValueUsage.Own.
+
+fun Make(): Maybe[I32] = .Some(1);
+let a = 1;
+let b = 2;
+let c = switch (Make()) {
+    .Some => if (true) a else b,
+    .None => if (false) a else b,
+};
+
+fun Show(a: I32) { }
+Show(if (true) a else b);

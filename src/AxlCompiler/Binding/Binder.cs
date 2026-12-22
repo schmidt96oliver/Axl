@@ -1563,10 +1563,8 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindIf(IfExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
-        // Remove assign, because we that leads to cascades, where
-        // many "CannotAssign"s appear. One on the caller of this function
-        // is enough.
-        usage &= ~ValueUsage.Assign;
+        // If evaluates into a temp, so that temp wants to own each branch.
+        usage = usage is ValueUsage.None ? ValueUsage.None : ValueUsage.Own;
         
         var condition = BindCondition(syntax.Condition);
         var body = BindValue(syntax.Body, expectedType, usage);
@@ -1600,11 +1598,12 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindSwitch(SwitchExprSyntax syntax, TypeSymbol? expectedType, ValueUsage usage)
     {
-        //TODO: Really think about if this should want to _own_ the value.
-        // But copy or move is what lowering expects
-        var subject = BindValue(syntax.Subject, expectedType: null, ValueUsage.Own);
+        // Switch evaluates into a temp, so that temp wants to own each branch.
+        usage = usage is ValueUsage.None ? ValueUsage.None : ValueUsage.Own;
+        
+        var subject = BindValue(syntax.Subject, expectedType: null, ValueUsage.Borrow);
         var arms = syntax.Arms
-            .Select(arm => BindSwitchArm(arm, subjectType: subject.Type, expectedType: expectedType, usage))
+            .Select(arm => BindSwitchArm(arm, subject, expectedType: expectedType, usage))
             .ToImmutableArray();
 
         var type = arms.Length > 0
@@ -1628,19 +1627,19 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return new BoundSwitch(subject, arms, type, syntax);
     }
 
-    private BoundSwitchArmLabel BindSwitchArmLabel(SwitchArmLabelSyntax syntax, TypeSymbol subjectType)
+    private BoundSwitchArmLabel BindSwitchArmLabel(SwitchArmLabelSyntax syntax, BoundValue subject)
     {
         var pattern = syntax switch
         {
-            SwitchArmPatternLabelSyntax patternLabel => BindPattern(patternLabel.Pattern, subjectType),
+            SwitchArmPatternLabelSyntax patternLabel => BindPattern(patternLabel.Pattern, subject.Type, subject),
             SwitchArmElseLabelSyntax => null,
         };
         return new BoundSwitchArmLabel(pattern, syntax);
     }
 
-    private BoundSwitchArm  BindSwitchArm(SwitchArmSyntax syntax, TypeSymbol subjectType, TypeSymbol? expectedType, ValueUsage usage)
+    private BoundSwitchArm BindSwitchArm(SwitchArmSyntax syntax, BoundValue subject, TypeSymbol? expectedType, ValueUsage usage)
     {
-        var label = BindSwitchArmLabel(syntax.Label, subjectType);
+        var label = BindSwitchArmLabel(syntax.Label, subject);
         var value = BindValue(syntax.Body, expectedType, usage);
         
         if (usage is ValueUsage.None)
@@ -2630,25 +2629,24 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private BoundValue BindIsPattern(IsPatternExprSyntax syntax)
     {
-        //TODO: Same as switch subject. To own or not to own ??
-        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Own);
-        var pattern = BindPattern(syntax: syntax.Pattern, inputType: left.Type);
+        var left = BindValue(syntax.Left, expectedType: null, ValueUsage.Borrow);
+        var pattern = BindPattern(syntax: syntax.Pattern, left.Type, left);
 
         return new BoundIsPattern(left, pattern, Bool, syntax);
     }
 
-    private BoundPattern BindPattern(PatternSyntax syntax, TypeSymbol inputType)
+    private BoundPattern BindPattern(PatternSyntax syntax, TypeSymbol inputType, BoundValue subject)
     {
         var bound = syntax switch
         {
-            NamePatternSyntax namePattern => BindNamePattern(namePattern, inputType),
-            LetPatternSyntax letPattern => BindLetPattern(letPattern, inputType),
+            NamePatternSyntax namePattern => BindNamePattern(namePattern, inputType, subject),
+            LetPatternSyntax letPattern => BindLetPattern(letPattern, inputType, subject),
         };
         sideEffects.ResolveBoundNode(bound);
         return bound;
     }
 
-    private BoundPattern BindNamePattern(NamePatternSyntax syntax, TypeSymbol inputType)
+    private BoundPattern BindNamePattern(NamePatternSyntax syntax, TypeSymbol inputType, BoundValue subject)
     {
         var bound = BindExpr(syntax.Name, LookupOptions.OnlyVariant, ValueUsage.None, expectedType: inputType);
         var variant = bound switch
@@ -2661,7 +2659,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (variant is null)
         {
             return new BoundErrorPattern(recoveredPatterns:
-                syntax.SubPattern is { } ? [BindPattern(syntax.SubPattern, ErrorType)] : [],
+                syntax.SubPattern is { } ? [BindPattern(syntax.SubPattern, ErrorType, subject)] : [],
                 ErrorType, syntax);
         }
 
@@ -2669,18 +2667,18 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         {
             sideEffects.ReportError(new Diagnostic.PatternTypeMismatch(inputType, variant, syntax));
             return new BoundErrorPattern(recoveredPatterns:
-                syntax.SubPattern is { } ? [BindPattern(syntax.SubPattern, ErrorType)] : [],
+                syntax.SubPattern is { } ? [BindPattern(syntax.SubPattern, ErrorType, subject)] : [],
                 ErrorType, syntax);
         }
         
         var payloadPattern = syntax.SubPattern is { } 
-            ? BindVariantPayloadPattern(syntax.SubPattern, variant) 
+            ? BindVariantPayloadPattern(syntax.SubPattern, variant, subject) 
             : null;
         
         return new BoundVariantPattern(variant, payloadPattern, syntax);
     }
 
-    private BoundPattern BindVariantPayloadPattern(PatternSyntax syntax, VariantSymbol variant)
+    private BoundPattern BindVariantPayloadPattern(PatternSyntax syntax, VariantSymbol variant, BoundValue subject)
     {
         if (!variant.HasPayload)
         {
@@ -2688,11 +2686,11 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
             
             // Bind the payload with an error type to provide good editor support
             // and still suppress cascades.
-            return new BoundErrorPattern([BindPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType)], 
+            return new BoundErrorPattern([BindPattern(syntax, ErrorType, subject)], 
                 ErrorType, syntax);
         }
 
-        var pattern = BindPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType);
+        var pattern = BindPattern(syntax, inputType: variant.HasPayload ? variant.PayloadType : ErrorType, subject);
         if (!pattern.IsIrrefutable)
         {
             if (pattern is not BoundErrorPattern)
@@ -2703,11 +2701,17 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return pattern;
     }
     
-    private BoundPattern BindLetPattern(LetPatternSyntax syntax, TypeSymbol inputType)
+    private BoundPattern BindLetPattern(LetPatternSyntax syntax, TypeSymbol inputType, BoundValue subject)
     {
         var variable = (PatternVariableSymbol)compilation.ScopeFactory.DeclaredLocal(syntax);
-
         variable.Finalize(inputType);
+
+        if (subject.PlaceKind is not PlaceKind.Value && !inputType.IsCopyable)
+        {
+            sideEffects.ReportError(new Diagnostic.CannotCopyIntoPattern(inputType, subject, syntax));
+            return new BoundErrorPattern([], ErrorType, syntax);
+        }
+        
         return new BoundLetPattern(variable, syntax);
     }
     
