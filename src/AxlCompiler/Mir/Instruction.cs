@@ -1,5 +1,4 @@
-﻿using System.Collections.Frozen;
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 
@@ -43,7 +42,7 @@ public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<O
     public sealed record Call(FunSymbol Fun, Place Target, ImmutableArray<Operand> Arguments, SyntaxNode? Syntax = null)
         : Instruction([Target], Arguments, Syntax);
 
-    public sealed record Assign(Place Target, Operand Value, SyntaxNode? Syntax = null)
+    public sealed record Assign(Place Target, Operand.Owned Value, SyntaxNode? Syntax = null)
         : Instruction([Target], [Value], Syntax);
 
     /// <summary>
@@ -57,6 +56,6 @@ public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<O
     public sealed record NewBox(Place Target, TypeSymbol Struct, SyntaxNode? Syntax = null)
         : Instruction([Target], [], Syntax);
 
-    public sealed record Variant(Place Target, VariantSymbol VariantSymbol, Operand Payload, SyntaxNode? Syntax = null)
+    public sealed record Variant(Place Target, VariantSymbol VariantSymbol, Operand.Owned Payload, SyntaxNode? Syntax = null)
         : Instruction([Target], [Payload], Syntax);
 }

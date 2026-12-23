@@ -29,3 +29,6 @@ dotnet_diagnostic.CS8524.severity = silent
 
 # CS8655: The switch expression does not handle some null inputs.
 dotnet_diagnostic.CS8655.severity = error
+
+# CS8846: The switch expression does not handle all possible values of its input type (it is not exhaustive).
+dotnet_diagnostic.CS8846.severity = none

@@ -4,6 +4,9 @@
 
 # Now
 
+* mut return assignment _copies_ out, must be checked (since it cant be used mutably otherwise)
+* Check type parameter restriction `copy` against explicit and _inferred_ type params :)
+
 * With explicity `owned` parameter and move:
     * Maybe, MutList, List and others can drop `T: copy` (probably)
     * Show `mut, owned, borrowed` in MIR
@@ -14,31 +17,24 @@
     * Let binding must be copyable or movable (maybe temp).
 * TEST: <init> generates `owned` parameters
 
-* move, borrow, copy: Definite Initialization?
     
-* CHECK: reference & deref need copy type
-* mut return assignment _copies_ out, must be checked (since it cant be used mutably otherwise)
-
-
 * **NoCopy stash**
+    * move, borrow, copy: Definite Initialization?
     * Add better `CannotUseAfterMove` error instead `VariableUsedBeforeAssignment`
     * Check definite assignment correctness `F(^list, ^list)`, `F(^list, list)` `list = F(^list); Use(list)` must be ok
     * Use `ParameterMode` for `ParameterSymbol`
-    * `Sum(h, Bump(mut h));` for `nocopy h` borrows and has wrong eval order
+    * `Sum(h, Bump(mut h));` for `nocopy h` borrows and has wrong eval order; same in compound assign
     * Remove `IsMut` in favor of `Mode is Mut` test
 
-```
-let l = MutList[I32]();
-l.Add(1);
-let n = 2;
-l.At(0) += n;
-```
-
-
-* Check type parameter restriction `copy` against explicit and _inferred_ type params :)
 
 * ToString: One deref implicitly?
 * Should deref be explicit? (Except for root). To make sharing visible.
+
+* **mut/var and &**
+    * I think mut/var is a mutable borrow and `&` boxing provides similar features just different
+    * Can they be combined? I.e. `&` is a refcounted box, moving out is possible if youre the only
+      owner.
+    * Internally, `F(&v)` could still be a non-boxed parameter (since thats not necessary)
 
 * **`var` returns**
     * Instantly derefed, must be used directrly

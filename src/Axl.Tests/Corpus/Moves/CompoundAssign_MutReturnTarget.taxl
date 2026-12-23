@@ -1,0 +1,11 @@
+//@run
+
+// Fixed: This was one of many lowering crashes where move, borrow and copy
+//        were handled wrong.
+
+var l = MutList[I32]();
+l.Add(1);
+let n = 2;
+l.At(0) += n;
+Print("{l.At(0)}");
+//= 3

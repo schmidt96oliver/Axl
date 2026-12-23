@@ -120,7 +120,6 @@ public sealed class Validator
         CheckReturnAndParametersAreListed();
         CheckUsedLocalsAreListed();
         CheckCopyHasCopyableType();
-        CheckBorrowIsNotAssigned();
         CheckMovePlace();
 
         var errorsAllowed = _stage is MirStage.Lowered or MirStage.ConstEvaluated;
@@ -295,17 +294,6 @@ public sealed class Validator
         {
             if (operand is Operand.Copy { Type.IsCopyable: false })
                 Fail($"{location}: Copy of a type which is not copyable.");
-        }
-    }
-
-    private void CheckBorrowIsNotAssigned()
-    {
-        foreach (var site in Sites())
-        {
-            if (site.Instruction is Instruction.Assign { Value: Operand.Borrow })
-                Fail($"{site.Location}: Borrow is assigned to a place.");
-            if (site.Instruction is Instruction.Variant { Payload: Operand.Borrow })
-                Fail($"{site.Location}: Borrow is assigned to a variant payload.");
         }
     }
 

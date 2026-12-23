@@ -250,19 +250,6 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if (value is BoundError)
             return value;
 
-        // If the values user wants to take ownership, this must
-        // either be a move or a copy. Temporaries move implicitly
-        // during lowering. So places which are not explicitly moved
-        // need to be copied.
-        if ((usage & ValueUsage.Own) != 0 && value is not BoundMove && value.PlaceKind is not PlaceKind.Value)
-        {
-            // We must insert a copy!
-            if (!value.Type.IsCopyable)
-                return BindError(syntax, new Diagnostic.CannotCopy(value));
-
-            return new BoundCopy(value, syntax);
-        }
-        
         if (!CheckValueUsage(value, usage))
             return new BoundError(ErrorType, bound.Syntax!);
 
@@ -274,6 +261,16 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         if ((usage & ValueUsage.Assign) != 0 && value.PlaceKind is not PlaceKind.MutPlace)
         {
             sideEffects.ReportError(new Diagnostic.CannotAssign(value));
+            return false;
+        }
+
+        // If the values user wants to take ownership, this must
+        // either be a move or a copy. Temporaries always move so
+        // a place needs to either move or copy. Since moves are explicit
+        // and BoundMove is a temporary we need a copy if we see a place.
+        if ((usage & ValueUsage.Own) != 0 && value.PlaceKind is not PlaceKind.Value && !value.Type.IsCopyable)
+        {
+            sideEffects.ReportError(new Diagnostic.CannotCopy(value));
             return false;
         }
 

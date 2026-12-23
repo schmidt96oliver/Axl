@@ -3,8 +3,9 @@
 // Fixed: This failed mir validation, because it was lowered to a
 //        borrow instead of a move.
 
-struct S { X: I32; init; }
+nocopy struct Handle { init; fun ToString(): String = "1"; }
+nocopy struct S { X: Handle; init; }
 
-let x = S(1).X;
+let x = S(Handle()).X;
 Print("{ x }");
 //= 1

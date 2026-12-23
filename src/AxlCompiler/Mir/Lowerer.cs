@@ -243,18 +243,22 @@ public class Lowerer
         }
     }
 
-    private Operand LowerOperand(BoundValue value)
+    private Operand.Owned LowerOwnedOperand(BoundValue value)
+        => (Operand.Owned)LowerOperandCore(value, isOwned: true);
+
+    private Operand LowerBorrowedOperand(BoundValue value)
+        => LowerOperandCore(value, isOwned: false);
+    
+    private Operand LowerOperandCore(BoundValue value, bool isOwned)
     {
         return value switch
         {
-            BoundCopy copy => new Operand.Copy(LowerPlace(copy.Place)),
             BoundMove move => new Operand.Move(LowerPlace(move.Place)),
 
             BoundPlaceRef placeRef => new Operand.Ref(LowerPlace(placeRef.PlaceValue)),
-            BoundDeref deref => new Operand.Copy(LowerPlace(deref)),
-
-            BoundLocal variable => BorrowOrMovePlace(variable),
-            BoundField field => BorrowOrMovePlace(field),
+            BoundDeref deref => PlaceOperand(deref),
+            BoundLocal variable => PlaceOperand(variable),
+            BoundField field => PlaceOperand(field),
 
             BoundConstLiteral @const => new Operand.Const(@const.Value, @const.Type, @const.Syntax),
             BoundConstAccess constAccess => new Operand.ConstEval(constAccess.ConstSymbol, constAccess.Syntax),
@@ -293,11 +297,11 @@ public class Lowerer
             return new Operand.Move(temp);
         }
 
-        Operand BorrowOrMovePlace(BoundValue place)
+        Operand PlaceOperand(BoundValue place)
         {
             var lowered = LowerPlace(place);
-            return place.PlaceKind is PlaceKind.Value 
-                ? new Operand.Move(lowered) 
+            return isOwned
+                ? place.PlaceKind is PlaceKind.Value ? new Operand.Move(lowered) : new Operand.Copy(lowered)
                 : new Operand.Borrow(lowered);
         }
     }
@@ -343,7 +347,7 @@ public class Lowerer
 
         // All others need to lower to a temp and explicitly assigned to the target.
 
-        var operand = LowerOperand(value);
+        var operand = LowerOwnedOperand(value);
         if (operand is not Operand.Unreachable && target is not Place.Discard)
             Emit(new Instruction.Assign(target, operand, value.Syntax));
     }
@@ -386,7 +390,7 @@ public class Lowerer
             BoundCall { Fun: var fun } call when TryGetInlinableMagic(fun) is OperatorKind.NotBool
                     => BranchOn(call.ReceiverAndArguments[0].Value, onTrue: onFalse, onFalse: onTrue, syntax),
 
-            _ => Terminate(new Terminator.Branch(LowerOperand(condition), onTrue, onFalse, syntax))
+            _ => Terminate(new Terminator.Branch(LowerBorrowedOperand(condition), onTrue, onFalse, syntax))
         };
 
     private Void BranchOn(BoundLogicAnd logicAnd, MutBasicBlock onTrue, MutBasicBlock onFalse)
@@ -621,7 +625,13 @@ public class Lowerer
 
     private Void LowerCompoundAssign(BoundCompoundAssign compoundAssign)
     {
-        if (compoundAssign.Target is BoundCall)
+        // If the target is call, we must evaluate the right side into
+        // a temp first to make sure the left side does not modify the
+        // targets variable. This is not necessary when the right side
+        // is not a place, since only places could be modified by the call.
+        // For that, we need a copy type. If it isn't copy, we have to lower
+        // normally and accept weirdness. Same procedure for argument lowering.
+        if (compoundAssign is { Target: BoundCall, Right: { PlaceKind: not PlaceKind.Value, Type.IsCopyable: true } })
         {
             var rightTemp = MakeTempPlace(compoundAssign.Right.Type);
             LowerInto(compoundAssign.Right, rightTemp);
@@ -630,16 +640,15 @@ public class Lowerer
 
             LowerCallTo(compoundAssign.OperatorFun,
                 targetPlace,
-                arguments: [new Operand.Copy(targetPlace), new Operand.Copy(rightTemp)], 
+                arguments: [new Operand.Borrow(targetPlace), new Operand.Move(rightTemp)], 
                 syntax: compoundAssign.Syntax);
         }
         else
         {
-            // We don't have to emit the target into a temp, because
-            // it cannot change anyway.
+            var target = LowerPlace(compoundAssign.Target);
             LowerCallTo(compoundAssign.OperatorFun,
-                target: LowerPlace(compoundAssign.Target),
-                arguments: [LowerOperand(compoundAssign.Target), LowerOperand(compoundAssign.Right)],
+                target,
+                arguments: [new Operand.Borrow(target), LowerBorrowedOperand(compoundAssign.Right)],
                 syntax: compoundAssign.Syntax);
         }
 
@@ -855,7 +864,10 @@ public class Lowerer
 
         // If any argument might have a side effect, we need to lower
         // every argument into a temp to respect evaluation order.
-        // Without side effects, this is not necessary.
+        // Without side effects, this is not necessary. Note that this
+        // is only possible for places (temporaries don't mutate) and
+        // for types that allow copies. If they don't, we have to borrow
+        // them normally, accepting weird evaluation order.
 
         // Bound arguments are in the order there were written in source code.
         // Now, we bring them in the order of the given parameters.
@@ -875,26 +887,22 @@ public class Lowerer
                 Debug.Assert(boundArg.IsMut);
                 arguments[paramIndex] = new Operand.Ref(LowerPlace(boundArg.Value));
             }
-            else if (boundArg.Value is BoundConstLiteral or { PlaceKind: PlaceKind.Value } || !mightHaveSideEffect)
+            else if (boundArg.Value.PlaceKind is PlaceKind.Value || !mightHaveSideEffect || !boundArg.Value.Type.IsCopyable)
             {
                 Debug.Assert(!boundArg.IsMut);
-                arguments[paramIndex] = LowerOperand(boundArg.Value);
+                arguments[paramIndex] = param.Mode switch
+                {
+                    ParameterMode.Borrowed => LowerBorrowedOperand(boundArg.Value),
+                    ParameterMode.Owned => LowerOwnedOperand(boundArg.Value),
+                    ParameterMode.Mut => throw new UnreachableException()
+                };
             }
             else
             {
                 Debug.Assert(!boundArg.IsMut);
-                if (boundArg.Type.IsCopyable)
-                {
-                    var temp = MakeTempPlace(boundArg.Type);
-                    LowerInto(new BoundCopy(boundArg.Value), temp);
-                    arguments[paramIndex] = new Operand.Move(temp);
-                }
-                else
-                {
-                    // This is a concession. We would need a copy, but the type will not
-                    // allow a copy. So we borrow and accept wrong evaluation order.
-                    arguments[paramIndex] = LowerOperand(boundArg.Value);
-                }
+                var temp = MakeTempPlace(boundArg.Type);
+                LowerInto(boundArg.Value, temp);
+                arguments[paramIndex] = new Operand.Move(temp);
             }
         }
 
@@ -1005,7 +1013,6 @@ public class Lowerer
         BoundReturn => true,
         
         BoundMove move => MightHaveSideEffects(move.Place),
-        BoundCopy copy => MightHaveSideEffects(copy.Place),
         BoundPlaceRef placeRef => MightHaveSideEffects(placeRef.PlaceValue),
         BoundDeref deref => MightHaveSideEffects(deref.RefPlace),
         BoundVariant or BoundVariantRef => false,
@@ -1065,7 +1072,7 @@ public class Lowerer
         
         Emit(new Instruction.Variant(variantTarget,
             variant.Variant,
-            Payload: LowerOperand(variant.Payload),
+            Payload: LowerOwnedOperand(variant.Payload),
             variant.Syntax));
     }
     

@@ -13,10 +13,18 @@ namespace AxlCompiler.Mir;
 public closed record Operand(TypeSymbol Type, SyntaxNode? Syntax)
 {
     /// <summary>
+    /// Groups all operands that take ownership of a value or
+    /// don't operate on a value. Intuitively, it just excludes
+    /// borrows to provide some type system safety on instructions
+    /// that should never take a borrow.
+    /// </summary>
+    public closed record Owned(TypeSymbol Type, SyntaxNode? Syntax) : Operand(Type, Syntax);
+    
+    /// <summary>
     /// Copies a value.
     /// </summary>
     public sealed record Copy(Place Place)
-        : Operand(Place.Type, Place.Syntax)
+        : Owned(Place.Type, Place.Syntax)
     {
         public Copy(LocalDef localDef, SyntaxNode? syntax = null)
             : this(new Place.Local(localDef, syntax))
@@ -42,7 +50,7 @@ public closed record Operand(TypeSymbol Type, SyntaxNode? Syntax)
     /// be owned.
     /// </summary>
     public sealed record Move(Place Place)
-        : Operand(Place.Type, Place.Syntax)
+        : Owned(Place.Type, Place.Syntax)
     {
         public Move(LocalDef localDef, SyntaxNode? syntax = null)
             : this(new Place.Local(localDef, syntax))
@@ -51,15 +59,15 @@ public closed record Operand(TypeSymbol Type, SyntaxNode? Syntax)
     }
 
     public sealed record Ref(Place Place) :
-        Operand(new RefTypeSymbol(Place.Type), Place.Syntax);
+        Owned(new RefTypeSymbol(Place.Type), Place.Syntax);
 
     public sealed record Const(ConstValue Value, TypeSymbol Type, SyntaxNode? Syntax = null)
-        : Operand(Type, Syntax);
+        : Owned(Type, Syntax);
 
     public sealed record ConstEval(ConstSymbol ConstSymbol, SyntaxNode? Syntax = null)
-        : Operand(ConstSymbol.Type, Syntax);
+        : Owned(ConstSymbol.Type, Syntax);
 
-    public sealed record Unreachable(TypeSymbol Type) : Operand(Type, null);
+    public sealed record Unreachable(TypeSymbol Type) : Owned(Type, null);
 
-    public sealed record Error(TypeSymbol Type) : Operand(Type, null);
+    public sealed record Error(TypeSymbol Type) : Owned(Type, null);
 }

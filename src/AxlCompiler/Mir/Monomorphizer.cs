@@ -132,7 +132,7 @@ public class Monomorphizer
         {
             Instruction.Assign originalAssign => new Instruction.Assign(
                 InstantiatePlace(originalAssign.Target, instance),
-                InstantiateOperand(originalAssign.Value, instance),
+                (Operand.Owned)InstantiateOperand(originalAssign.Value, instance),
                 originalAssign.Syntax),
 
             Instruction.Operator originalOperator => new Instruction.Operator(
@@ -175,7 +175,7 @@ public class Monomorphizer
             Instruction.Variant originalVariant => new Instruction.Variant(
                 InstantiatePlace(originalVariant.Target, instance),
                 originalVariant.VariantSymbol.Substitute(instance.Map),
-                InstantiateOperand(originalVariant.Payload, instance),
+                (Operand.Owned)InstantiateOperand(originalVariant.Payload, instance),
                 originalVariant.Syntax),
         };
 

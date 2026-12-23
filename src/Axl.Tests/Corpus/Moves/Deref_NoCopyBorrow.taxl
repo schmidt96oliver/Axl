@@ -1,0 +1,11 @@
+//@run
+
+// Fixed: This crashed lowering, because it always emitted a copy for
+//        derefs instead of borrows where applicable (like here).
+
+nocopy struct Handle { Value: I32; init; }
+fun Use(h: Handle) { Print("{h.Value}"); }
+
+let r = &Handle(1);
+Use(r.*);
+//= 1
