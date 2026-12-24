@@ -693,7 +693,18 @@ public class Lowerer
                 Emit(new Instruction.Assign(new Place.Local(_mirFun.Return), new Operand.Ref(place), @return.Syntax));
             }
             else
-                LowerInto(@return.Value, new Place.Local(_mirFun.Return));
+            {
+                // This is the guaranteed last use of the value. So if it is an owned place,
+                // we can move it instead of copying.
+                var isValueOwnedPlace = @return.Value.PlaceRoot is BoundLocal
+                {
+                    Type.IsReferenceType: false,
+                    Local: VariableSymbol or ParameterSymbol { Mode: ParameterMode.Owned }
+                };
+
+                LowerInto(isValueOwnedPlace ? new BoundMove(@return.Value) : @return.Value,
+                    new Place.Local(_mirFun.Return));
+            }
         }
         else
             Emit(new Instruction.Assign(new Place.Local(_mirFun.Return), new Operand.Const(UnitValue, Unit), @return.Syntax));
