@@ -7,7 +7,7 @@ namespace AxlCompiler.Binding.BoundTree;
 public sealed class BoundFunGroup(
     ImmutableArray<FunSymbol> candidates,
     BoundNode? receiver,
-    ImmutableArray<BoundTypeRef> typeArguments,
+    ImmutableArray<BoundType> typeArguments,
     SyntaxNode syntax)
     : BoundNode(syntax)
 {
@@ -18,12 +18,12 @@ public sealed class BoundFunGroup(
 
     public ImmutableArray<FunSymbol> Candidates { get; } = candidates;
 
-    public ImmutableArray<BoundTypeRef> TypeArguments { get; } = typeArguments;
+    public ImmutableArray<BoundType> TypeArguments { get; } = typeArguments;
 
     public bool HasTypeArguments => TypeArguments.Length > 0;
 
     public BoundNode? Receiver { get; } = receiver;
 
-    public BoundFunGroup WithTypeArguments(ImmutableArray<BoundTypeRef> typeArguments, SyntaxNode syntax)
+    public BoundFunGroup WithTypeArguments(ImmutableArray<BoundType> typeArguments, SyntaxNode syntax)
         => new(Candidates, Receiver, typeArguments, syntax);
 }

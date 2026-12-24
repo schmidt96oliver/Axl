@@ -6,7 +6,7 @@ using AxlCompiler.Syntax;
 namespace AxlCompiler.Binding.BoundTree;
 
 public sealed class BoundField(BoundValue receiver, FieldSymbol field, SyntaxNode? syntax = null)
-    : BoundValue(syntax), IBoundSymbolRef
+    : BoundValue(syntax), IBoundSymbol
 {
     public BoundValue Receiver { get; } = receiver;
     public FieldSymbol Field { get; } = field;

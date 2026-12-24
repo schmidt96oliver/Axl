@@ -201,7 +201,7 @@ public class Lowerer
 
         BoundError => new Operand.Error(Error),
 
-        BoundValueOrTypeRef => throw new UnreachableException(),
+        BoundValueOrType => throw new UnreachableException(),
     };
 
     private Operand LowerInto(BoundValue value, Place target)
@@ -905,7 +905,7 @@ public class Lowerer
         BoundLogicOr boundLogicOr => MightHaveSideEffects(boundLogicOr.Left) ||
                                      MightHaveSideEffects(boundLogicOr.Right),
 
-        BoundValueOrTypeRef => throw new UnreachableException(),
+        BoundValueOrType => throw new UnreachableException(),
     };
 
     

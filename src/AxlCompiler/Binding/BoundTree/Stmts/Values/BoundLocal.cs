@@ -5,7 +5,7 @@ using AxlCompiler.Syntax;
 namespace AxlCompiler.Binding.BoundTree;
 
 public sealed class BoundLocal(LocalSymbol local, SyntaxNode? syntax = null) 
-    : BoundValue(syntax), IBoundSymbolRef
+    : BoundValue(syntax), IBoundSymbol
 {
     public LocalSymbol Local { get; } = local;
     
