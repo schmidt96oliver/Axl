@@ -1,0 +1,42 @@
+//@run
+
+// Enums add indirection implicitly where needed. Miri doesn't care either way for now.
+// Also, this would beg for tuple enums to get rid of the structs.
+
+let expr: Expr = .Binary(BinaryExpr(
+    .Number(1),
+    .Add,
+    .Unary(UnaryExpr(.Number(2), .Neg))
+));
+PrintLine("{ Evaluate(expr) }");
+//= -1
+
+fun Evaluate(expr: Expr): I32 
+    = switch (expr) {
+        .Number(let number) => number,
+        .Group(let inner) => Evaluate(inner),
+        .Unary(let unary) => switch (unary.Op) {
+            .Neg => -Evaluate(unary.Operand),
+        },
+        .Binary(let binary) => switch (binary.Op) {
+            .Add => Evaluate(binary.Left) + Evaluate(binary.Right),
+            .Sub => Evaluate(binary.Left) - Evaluate(binary.Right),
+            .Mul => Evaluate(binary.Left) * Evaluate(binary.Right),
+        }
+    };
+
+
+
+enum Expr {
+    Binary(BinaryExpr);
+    Unary(UnaryExpr);
+    Group(Expr);
+
+    Number(I32);
+}
+
+enum BinaryOp { Add; Sub; Mul; }
+enum UnaryOp { Neg; }
+
+struct BinaryExpr { Left: Expr; Op: BinaryOp; Right: Expr; init; }
+struct UnaryExpr { Operand: Expr; Op: UnaryOp; init; }

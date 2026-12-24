@@ -1,0 +1,11 @@
+//@run
+
+// Fixed: This crashed on the reference and nocopy spikes. The new struct was
+//        initialized directly in `p`, before the arguments were read from it.
+
+struct Point { X: I32; Y: I32; init; }
+
+var p = Point(1, 2);
+p = Point(p.Y, p.X);
+Print("{p.X} {p.Y}");
+//= 2 1
