@@ -58,4 +58,8 @@ var context = new MiriContext(compilation.BaseLibrary.Unit,
 Miri.Run(result.Program!, context);
 
 Console.WriteLine();
-Console.WriteLine($"[BENCHMARK: {context.Benchmark!.ExecutedInstructions} instructions, {context.Benchmark!.ExecutedCalls} calls, {context.Benchmark!.Allocations} allocations, {context.Benchmark!.UsedFuel} used fuel]");
+Console.WriteLine($"[BENCHMARK: {context.Benchmark!.ExecutedInstructions} instructions, {
+    context.Benchmark!.ExecutedCalls} calls, {
+    context.Benchmark!.Allocations} allocations, {
+    context.Benchmark!.CopiedArrays} array copies, {
+    context.Benchmark!.UsedFuel} used fuel]");

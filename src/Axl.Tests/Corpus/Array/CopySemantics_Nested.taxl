@@ -1,0 +1,20 @@
+//@run
+
+// Fixed: Previously, parameters are always lowered as borrow, so
+//        the value never got copied. Now, @_ArraySetUck take an owned/
+//        sink parameter (name not settled), which triggers a copy.
+
+var grid = Array[Array[I32]].Repeat(Array[I32].Repeat(0, 2), 2); // 0 0 / 0 0
+var row = grid.Get(0); // row: 0 0
+row.Set(0, 1); // row: 1 0
+row.Set(1, 2); // row: 1 2
+grid.Set(0, row); // grid: 1 2 / 0 0
+row.Set(0, 7); // row: 7 2
+PrintLine("{grid.Get(0).Get(0)} {row.Get(0)}");
+//= 1 7
+
+fun PrintArray(array: Array[I32]) {
+    for (i in 0..array.Length()) 
+        Print("{array.Get(i)} ");
+    PrintLine();
+}

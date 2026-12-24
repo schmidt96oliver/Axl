@@ -4,8 +4,14 @@
 
 # Now
 
+* Move on return
+* TEST: Array copies benchmark
+* Benchmark: Add detailed block+instruction for allocations and copies
+
 * Remove `IsMut` in favor of `Mode is Mut` test
 * move, borrow, copy: Definite Initialization?
+
+
 
 **Spike: value lists** (`spike/valuelist`)
 

@@ -1,0 +1,11 @@
+//@run
+
+// Fixed: Before, Miri forgot to copy the value out of @_ArrayGetUck. Now
+//        it does :).
+
+struct P { X: I32; _init(x: I32) { X = x; } }
+var ps = Array[P].Repeat(P(1), 2);
+var p = ps.Get(0);
+p.X = 5;
+PrintLine("{ps.Get(0).X} {p.X}");
+//= 1 5

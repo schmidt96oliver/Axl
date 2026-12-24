@@ -22,7 +22,8 @@ public enum KnownName
     Unit,
     Never,
     UnsafeMutBuffer_T,
-    Range
+    Range,
+    Array_T
 }
 
 /// <summary>
@@ -60,6 +61,7 @@ public sealed class BaseLibrary(Compilation compilation)
         [KnownName.Unit] = "Unit",
         [KnownName.Range] = "Range",
         [KnownName.UnsafeMutBuffer_T] = "_UnsafeMutBuffer",
+        [KnownName.Array_T] = "Array",
     }.ToFrozenDictionary();
 
     
@@ -127,6 +129,12 @@ public sealed class BaseLibrary(Compilation compilation)
                 // --- Files and buffers
                 MakeWriteFile(),
                 MakeReadFile(),
+                
+                MakeNewUnfilledArray(),
+                MakeArrayGetUck(),
+                MakeArraySetUck(),
+                MakeArrayLength(),
+                
                 MakeBufferNew(),
                 MakeBufferAt(),
                 MakeBufferLength(),
@@ -256,6 +264,71 @@ public sealed class BaseLibrary(Compilation compilation)
         return definition.Identity;
     }
     
+    
+    private FunSymbol MakeNewUnfilledArray()
+    {
+        // fun @_NewUnfilledArray[T](length: I32): Array[T];
+        
+        var definition = new MagicFunDefinition(compilation, "@_NewUnfilledArray", VmCallKind.NewUnfilledArray);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        
+        definition.SetTypeParameters([T]);
+        definition.SetSignature(
+            parameters: [new ParameterDefinition("length", definition.Identity, I32).Identity], 
+            returnType: Array(T));
+
+        return definition.Identity;
+    }
+    
+    private FunSymbol MakeArrayGetUck()
+    {
+        // fun @_ArrayGetUck[T](array: Array[T], index: I32);
+        
+        var definition = new MagicFunDefinition(compilation, "@_ArrayGetUck", VmCallKind.ArrayGetUck);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        
+        definition.SetTypeParameters([T]);
+        definition.SetSignature([
+            new ParameterDefinition("array", definition.Identity, Array(T)).Identity,
+            new ParameterDefinition("index", definition.Identity, I32).Identity,
+        ], returnType: T, isMutReturn: false);
+        
+        return definition.Identity;
+    }
+    
+    private FunSymbol MakeArraySetUck()
+    {
+        // fun @_ArraySetUck[T](array: Array[T], index: I32, sink value: T);
+        
+        var definition = new MagicFunDefinition(compilation, "@_ArraySetUck", VmCallKind.ArraySetUck);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+        
+        definition.SetTypeParameters([T]);
+        definition.SetSignature([
+            new ParameterDefinition("array", definition.Identity, Array(T), ParameterMode.Mut).Identity,
+            new ParameterDefinition("index", definition.Identity, I32).Identity,
+            new ParameterDefinition("value", definition.Identity, T, ParameterMode.Owned).Identity,
+        ], returnType: Unit, isMutReturn: false);
+        
+        return definition.Identity;
+    }
+
+    private FunSymbol MakeArrayLength()
+    {
+        // fun @_ArrayLength[T](array: UnsafeMutBuffer[T]): I32;
+
+        var definition = new MagicFunDefinition(compilation, "@_ArrayLength", VmCallKind.ArrayLength);
+        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
+
+        definition.SetTypeParameters([T]);
+        definition.SetSignature([
+            new ParameterDefinition("array", definition.Identity, Array(T)).Identity,
+        ], returnType: I32);
+
+        return definition.Identity;
+    }
+    
+    
     private FunSymbol MakeBufferAt()
     {
         // fun BufferAt[T](buffer: UnsafeMutBuffer[T], index: I32): mut T;
@@ -345,6 +418,18 @@ public sealed class BaseLibrary(Compilation compilation)
         }
 
         return buffer.Specialize([itemType]);
+    }
+
+    public TypeSymbol Array(TypeSymbol itemType)
+    {
+        var array = Get(KnownName.Array_T);
+        if (array.TypeParameters.Length != 1)
+        {
+            _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.Array_T));
+            return Error;
+        }
+
+        return array.Specialize([itemType]);
     }
     
     public RangeTypeInfo? RangeInfo

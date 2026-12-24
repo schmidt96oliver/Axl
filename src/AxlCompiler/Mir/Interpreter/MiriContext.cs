@@ -13,11 +13,14 @@ public sealed class MiriBenchmark
 
     public int UsedFuel { get; private set; }
 
+    public int CopiedArrays { get; private set; }
+
 
     internal void AddInstruction() => ExecutedInstructions++;
     internal void AddCall() => ExecutedCalls++;
     internal void UseFuel() => UsedFuel++;
     internal void AddAllocation() => Allocations++;
+    internal void AddArrayCopy() => CopiedArrays++;
 }
 
 /// <param name="Fuel">

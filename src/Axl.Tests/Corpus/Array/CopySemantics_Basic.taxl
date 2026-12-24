@@ -1,0 +1,26 @@
+//@run
+
+// An array has copy semantics.
+
+var a = Array[I32].Repeat(9, 3);
+let b = a;
+a.Set(0, value = 0);
+let c = a;
+
+PrintArray(a); //= 0 9 9
+PrintArray(b); //= 9 9 9
+PrintArray(c); //= 0 9 9
+
+fun PrintArray(array: Array[I32]) {
+    for (i in 0..array.Length()) 
+        Print("{array.Get(i)} ");
+    PrintLine();
+}
+
+var a = Array[I32].Repeat(value = 9, count = 3);
+var b = a;
+let c = a;
+a.Set(0, value = 1);
+b.Set(0, value = 2);
+PrintLine("{a.Get(0)} {b.Get(0)} {c.Get(0)}");
+//= 1 2 9

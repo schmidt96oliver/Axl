@@ -21,6 +21,11 @@ public enum VmCallKind
     F32ToUtf8,
     F64ToUtf8,
 
+    NewUnfilledArray,
+    ArrayGetUck,
+    ArraySetUck,
+    ArrayLength,
+    
     BufferNew,
     BufferAt,
     BufferLength,

@@ -143,7 +143,7 @@ public sealed class Miri
         return new ConstStructValue(structValue.Symbol, dict.ToFrozenDictionary(kvp => kvp.Key, kvp => kvp.Value!.Value));
     }
 
-    private static object Copy(object value)
+    private object Copy(object value)
     {
         if (value is StructValue structValue)
         {
@@ -156,11 +156,22 @@ public sealed class Miri
         if (value is EnumVariantValue variantValue)
             return new EnumVariantValue(variantValue.Variant, Copy(variantValue.PayloadRef(ValueAccess.Read)));
 
+        if (value is ArrayValue array)
+        {
+            // Just set the flag and return the same value
+            // to mimic copy-on-write.
+            array.IsShared = true;
+            return array;
+        }
+
         return value;
     }
 
-    private static object Move(object value)
+    private object Move(object value)
     {
+        // Let array through, so they don't copy.
+        if (value is ArrayValue) return value;
+        
         // Copy and poison the old value as moved. Any
         // access on the old (now moved) value will throw.
         
@@ -172,8 +183,11 @@ public sealed class Miri
         return copy;
     }
 
-    private static object Borrow(object value)
+    private object Borrow(object value)
     {
+        // Let array through, so they don't copy.
+        if (value is ArrayValue) return value;
+        
         // Copy and poison the new value as borrowed. Any
         // write through the new (borrowed) value will throw.
         
@@ -620,6 +634,48 @@ public sealed class Miri
     {
         switch (vmCallKind)
         {
+            case VmCallKind.NewUnfilledArray:
+                _context.Benchmark?.AddAllocation();
+                return new ArrayValue(new object?[(int)args[0]]);
+
+            case VmCallKind.ArrayGetUck:
+            {
+                var array = (ArrayValue)args[0];
+                var index = (int)args[1];
+                var borrowedValue = array.Values[index] ?? throw new InvalidOperationException("Array value accessed before written.");
+                return Copy(borrowedValue);
+            }
+            
+            case VmCallKind.ArraySetUck:
+            {
+                // Note: Per magic fun definition, we own the value instead of getting a borrow.
+                //       So we don't have to copy it here (this allows the caller to move if they like).
+                
+                var ptr = (Pointer)args[0];
+                var array = (ArrayValue)Read(ptr);
+                var index = (int)args[1];
+                var value = args[2];
+
+                if (array.IsShared)
+                {
+                    _context.Benchmark?.AddArrayCopy();
+                    var copy = array.Copy(Copy);
+                    copy.Values[index] = value;
+                    StoreThrough(ptr, copy);
+                }
+                else
+                {
+                    // We can mutate in place without storing back through the pointer,
+                    // since we hold a C#-reference.
+                    array.Values[index] = value;
+                }
+                
+                return _unitValue;
+            }
+            
+            case VmCallKind.ArrayLength:
+                return ((ArrayValue)args[0]).Values.Length;
+            
             case VmCallKind.BufferNew:
                 _context.Benchmark?.AddAllocation();
                 return new BufferValue(new object[(int)args[0]], isFrozen: false);
