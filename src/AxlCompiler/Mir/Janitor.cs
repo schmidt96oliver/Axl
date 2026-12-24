@@ -267,6 +267,8 @@ public sealed class Janitor
     private IEnumerable<Place.Local> GetUsedLocals(Operand operand) => operand switch
     {
         Operand.Copy copy => GetUsedLocals(copy.Place),
+        Operand.Move move => GetUsedLocals(move.Place),
+        Operand.Borrow borrow => GetUsedLocals(borrow.Place),
         Operand.Ref @ref => GetUsedLocals(@ref.Place),
         Operand.Const or Operand.ConstEval => [],
         Operand.Unreachable or Operand.Error => [],

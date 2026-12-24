@@ -1,5 +1,4 @@
-﻿using System.Collections.Frozen;
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 
@@ -10,6 +9,7 @@ namespace AxlCompiler.Mir;
 /// It is the fallback location for <see cref="Operands"/> and <see cref="Targets"/>
 /// without syntax of their own.
 /// </param>
+/// <param name="Operands">All operands in order from left to right.</param>
 public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<Operand> Operands, SyntaxNode? Syntax)
 {
     public sealed record Operator(
@@ -42,7 +42,7 @@ public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<O
     public sealed record Call(FunSymbol Fun, Place Target, ImmutableArray<Operand> Arguments, SyntaxNode? Syntax = null)
         : Instruction([Target], Arguments, Syntax);
 
-    public sealed record Assign(Place Target, Operand Value, SyntaxNode? Syntax = null)
+    public sealed record Assign(Place Target, Operand.Owned Value, SyntaxNode? Syntax = null)
         : Instruction([Target], [Value], Syntax);
 
     /// <summary>
@@ -56,6 +56,6 @@ public closed record Instruction(ImmutableArray<Place> Targets, ImmutableArray<O
     public sealed record NewClass(Place Target, TypeSymbol Class, SyntaxNode? Syntax = null)
         : Instruction([Target], [], Syntax);
 
-    public sealed record Variant(Place Target, VariantSymbol VariantSymbol, Operand Payload, SyntaxNode? Syntax = null)
+    public sealed record Variant(Place Target, VariantSymbol VariantSymbol, Operand.Owned Payload, SyntaxNode? Syntax = null)
         : Instruction([Target], [Payload], Syntax);
 }

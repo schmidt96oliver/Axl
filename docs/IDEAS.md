@@ -70,14 +70,18 @@ Just like the Axolotl, Axl's animal.
 
 ## The language
 
+When two lines disagree, the upper one wins.
+
+* Simple to read beats exact.
 * Know what's going on, without ceremony.
-* Values by default; shared things look shared.
+* Values by default, and every value can be copied. Shared and mutable? That's a class.
 * No null, no subtyping, no hidden conversions.
 * Explicit beats generated. Generation is something you ask for.
 * Magic is marked
 * The editor is part of the language.
 * Base is just Axl.
 * Fail at compile time if you can, loudly if you must. A panic ends everything.
+* The compiler may copy less, never differently.
 
 ## The project
 

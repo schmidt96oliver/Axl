@@ -8,14 +8,14 @@ public sealed class ParameterDefinition(
     string name,
     FunSymbol owner,
     TypeSymbol type,
-    bool isMut = false,
+    ParameterMode mode = ParameterMode.Borrowed,
     bool isSelf = false,
     ParamSyntax? declarationSyntax = null)
     : Definition<ParameterSymbol>(owner.Compilation, name, owner)
 {
     public TypeSymbol Type { get; } = type;
-
-    public bool IsMut { get; } = isMut;
+    
+    public ParameterMode Mode { get; } = mode;
 
     public bool IsSelf { get; } = isSelf;
 

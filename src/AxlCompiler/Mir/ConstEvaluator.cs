@@ -99,7 +99,7 @@ public sealed class ConstEvaluator
 
     private Instruction ReplaceInstruction(Instruction original) => original switch
     {
-        Instruction.Assign assign => new Instruction.Assign(assign.Target, ReplaceOperand(assign.Value), assign.Syntax),
+        Instruction.Assign assign => new Instruction.Assign(assign.Target, (Operand.Owned)ReplaceOperand(assign.Value), assign.Syntax),
         Instruction.Call call => new Instruction.Call(call.Fun, call.Target, [.. call.Arguments.Select(ReplaceOperand)],
             call.Syntax),
         Instruction.Operator op => new Instruction.Operator(op.Kind, op.Target,
@@ -114,8 +114,8 @@ public sealed class ConstEvaluator
             ReplaceOperand(panic.Message), panic.Syntax),
         
         Instruction.Variant variant => new Instruction.Variant(variant.Target, 
-            variant.VariantSymbol, 
-            ReplaceOperand(variant.Payload),
+            variant.VariantSymbol,
+            (Operand.Owned)ReplaceOperand(variant.Payload),
             variant.Syntax),
     };
 

@@ -119,6 +119,7 @@ public sealed class Validator
         CheckSuccessorsAreListed();
         CheckReturnAndParametersAreListed();
         CheckUsedLocalsAreListed();
+        CheckMovePlace();
 
         var errorsAllowed = _stage is MirStage.Lowered or MirStage.ConstEvaluated;
         if (!errorsAllowed) CheckNoErrors();
@@ -286,6 +287,34 @@ public sealed class Validator
         }
     }
 
+    private void CheckMovePlace()
+    {
+        foreach (var (location, operand) in Operands())
+        {
+            if (operand is not Operand.Move move) continue;
+
+            var fail = move.Place.Root switch
+            {
+                Place.Deref => $"{location}: Move rooted in a deref.",
+                Place.Discard => $"{location}: Move rooted in a discard.",
+                Place.Local local => local.Def.Kind switch
+                {
+                    LocalKind.Return => $"{location}: Move rooted in a return place.",
+                    LocalKind.Parameter => local.Def.ParameterMode is not ParameterMode.Owned
+                        ? $"{location}: Move rooted in a borrowed or mut parameter."
+                        : null,
+                    LocalKind.Variable or LocalKind.Temp => null,
+                },
+                Place.Error => null,
+                Place.Field => $"{location}: Move rooted in a class field.",
+                Place.Payload => throw new UnreachableException("Payload is not a root."),
+            };
+            
+            if (fail is { })
+                Fail(fail);
+        }
+    }
+    
     #endregion
 
 
@@ -380,6 +409,8 @@ public sealed class Validator
     private static IEnumerable<Place> PlacesIn(Operand operand) => operand switch
     {
         Operand.Copy copy => WithNestedPlaces(copy.Place),
+        Operand.Move move => WithNestedPlaces(move.Place),
+        Operand.Borrow borrow => WithNestedPlaces(borrow.Place),
         Operand.Ref @ref => WithNestedPlaces(@ref.Place),
         Operand.Const or Operand.ConstEval or Operand.Unreachable or Operand.Error => [],
     };

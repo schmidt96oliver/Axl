@@ -25,6 +25,9 @@ public sealed class BitSetMap<T> where T : notnull
 
     public BitSet With(BitSet set, T item)
         => set.With(_indexByItem[item]);
+    
+    public BitSet Without(BitSet set, T item)
+        => set.Without(_indexByItem[item]);
 
     /// <summary>Whether every item of this map is in <paramref name="set"/>.</summary>
     public bool IsComplete(BitSet set)
