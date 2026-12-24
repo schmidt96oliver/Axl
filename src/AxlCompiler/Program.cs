@@ -24,9 +24,9 @@ var testFile = extension is ".taxl" ? TaxlFile.From(sourceText) : null;
 var compilation = (testFile is not null ? Compilation.From(testFile) : Compilation.From([sourceText]))
     .WithBaseLibrary();
     
-if (compilation.Scripts.Length != 1)
+if (compilation.Scripts.Length == 0)
 {
-    Console.WriteLine($"Expected 1 script, got {compilation.Scripts.Length}.");
+    Console.WriteLine("File contains no script.");
     return;
 }
 
