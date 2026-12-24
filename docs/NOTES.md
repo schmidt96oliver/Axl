@@ -4,7 +4,24 @@
 
 # Now
 
+* TEST for CannotCopy and CannotCopyLetPattern
+* Adventures :)
+
 * mut return assignment _copies_ out, must be checked (since it cant be used mutably otherwise)
+```
+nocopy struct Handle { Value: I32; init; }
+
+nocopy struct Thing {
+    Handle: Handle; init;
+    mut fun Var(): mut Handle 
+        = mut Handle;
+}
+
+var t = Thing(Handle(1));
+t.Var() // <-- CRASH, copy of nocopy type
+```
+
+
 * Check type parameter restriction `copy` against explicit and _inferred_ type params :)
 
 * With explicity `owned` parameter and move:
@@ -26,22 +43,21 @@
     * `Sum(h, Bump(mut h));` for `nocopy h` borrows and has wrong eval order; same in compound assign
     * Remove `IsMut` in favor of `Mode is Mut` test
 
-
 * ToString: One deref implicitly?
 * Should deref be explicit? (Except for root). To make sharing visible.
 
-* **mut/var and &**
-    * I think mut/var is a mutable borrow and `&` boxing provides similar features just different
-    * Can they be combined? I.e. `&` is a refcounted box, moving out is possible if youre the only
-      owner.
-    * Internally, `F(&v)` could still be a non-boxed parameter (since thats not necessary)
-
-* **`var` returns**
-    * Instantly derefed, must be used directrly
+* **`var` parameters/returns**
+    * ?? Maybe remove RefType, use `var` operand and treat like a normal variable? Is it a mutable borrow after all?
+    * `var/mut` becomes just a _parameter mode_
+    * `mut return` Instantly derefed, must be used directrly
+    * `var/mut` is _different_ from boxes: `var` doesnt take ownership and lends a mutable borrow. `&` moves ownership
+      to the box and the box is co-owned (ie shared) by everyone who stores it
+    * Separating these concepts in MIR makes sense!
 
 * **Struct layout**
     * Drop struct layout check
     * Replace with `Inhabitation check`
+    * Implicit boxing at cycles
 
 * LSP Rename
 * Move `String` to use `List[U8]`
