@@ -50,7 +50,7 @@ fun Swap[T](mut a: T, mut b: T) {
 }
 
 fun Show(board: Board) {
-    let output = MutString(capacity = (board.Width + 3) * (board.Height + 2));
+    var output = MutString(capacity = (board.Width + 3) * (board.Height + 2));
 
     // Top border
     for (i in 0..board.Width + 2)

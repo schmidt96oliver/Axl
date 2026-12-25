@@ -9,44 +9,40 @@ struct File
     _handle: I32;
     _init;
 
-    fun _WriteFrom(buffer: _UnsafeMutBuffer[U8], start: I32, length: I32)
-    {
+    fun _WriteFrom(buffer: Array[U8], start: I32, length: I32) {
         @Require(start >= 0 && length >= 0);
-        @Require(start + length <= @_BufferLength(buffer));
+        @Require(start + length <= buffer.Length());
 
         if (@_WriteFile(_handle, buffer, start, length) < 0)
             Panic("Error during write.");
     }
 
-    fun _ReadInto(buffer: _UnsafeMutBuffer[U8], offset: I32, maxCount: I32): I32
-    {
+    fun _ReadInto(mut buffer: Array[U8], offset: I32, maxCount: I32): I32 {
         @Require(offset >= 0 && maxCount > 0);
-        @Require(offset + maxCount <= @_BufferLength(buffer));
+        @Require(offset + maxCount <= buffer.Length());
 
-        let read =  @_ReadFile(_handle, buffer, offset, maxCount);
+        let read =  @_ReadFile(_handle, mut buffer, offset, maxCount);
         if (read < 0)
             Panic("Read failed.");
         return read;
     }
 
-    fun ReadString(maxLength: I32): String 
-    {
+    fun ReadString(maxLength: I32): String {
         @Require(maxLength > 0);
 
-        let buffer = @_BufferNew[U8](maxLength);
-        let read = _ReadInto(buffer, 0, maxLength);
+        var buffer = @_NewUnfilledArray[U8](maxLength);
+        let read = _ReadInto(mut buffer, 0, maxLength);
 
         if (read == maxLength)
             return String(buffer);
         
-        let utf8 = @_BufferNew[U8](read);
-        @_BufferCopy(buffer, 0, utf8, 0, read);
+        var utf8 = @_NewUnfilledArray[U8](read);
+        @_ArrayCopyUck(buffer, 0, mut utf8, 0, read);
         return String(utf8);
     }
 
-    fun WriteString(string: String)
-    {
-        _WriteFrom(string._utf8, 0, @_BufferLength(string._utf8));
+    fun WriteString(string: String) {
+        _WriteFrom(string.Utf8, 0, string.Utf8.Length());
     }
 }
 

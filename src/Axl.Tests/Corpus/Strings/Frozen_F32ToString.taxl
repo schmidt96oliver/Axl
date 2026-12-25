@@ -1,5 +1,0 @@
-//@run
-//@internals-visible
-//@panic frozen memory
-
-@_BufferAt(1.0f32.ToString()._utf8, 0) = 0xAAu8;

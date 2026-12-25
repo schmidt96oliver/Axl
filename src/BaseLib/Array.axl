@@ -19,6 +19,13 @@ struct Array[T] {
         @_ArraySetUck(mut self, index, value);
     }
 
+    fun Concat(other: Array[T]): Array[T] {
+        var concat = @_NewUnfilledArray[T](Length() + other.Length());
+        @_ArrayCopyUck(self, 0, mut concat, 0, Length());
+        @_ArrayCopyUck(other, 0, mut concat, Length(), other.Length());
+        return concat;
+    }
+
     static fun Repeat(value: T, count: I32): Array[T] {
         @Require(count >= 0);
 

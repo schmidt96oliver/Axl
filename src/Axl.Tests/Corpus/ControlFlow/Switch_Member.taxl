@@ -6,6 +6,6 @@
 enum Color { Red; Green; Blue; }
 let c = Color.Green;
 
-let s = switch (c) { Color.Red => "a", else => "bc" }.Length();
+let s = switch (c) { Color.Red => "a", else => "bc" }.Utf8.Length();
 Print("{s}");
 //= 2

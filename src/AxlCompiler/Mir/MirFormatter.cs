@@ -194,9 +194,9 @@ public class MirFormatter
 
     private static string FormatConstStruct(ConstStructValue structValue, TypeSymbol type)
     {
-        if (type.Name is "String" && structValue.FieldValues.Values is [ConstUnsafeMutBufferU8Value utf8Buffer])
+        if (type.Name is "String" && structValue.FieldValues.Values is [ConstArrayValue utf8Buffer])
         {
-            return '"' + Encoding.UTF8.GetString(utf8Buffer.Array).Replace("\n", "\\n").Replace("\r", "\\r") + '"';
+            return '"' + Encoding.UTF8.GetString(utf8Buffer.Values.Select(v => (byte)v!.Value.Value).ToArray()).Replace("\n", "\\n").Replace("\r", "\\r") + '"';
         }
 
         var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {FormatConstValue(f.Value, f.Key.Type)}");

@@ -1,5 +1,0 @@
-//@run
-//@internals-visible
-//@panic frozen memory
-
-@_BufferAt("Hello"._utf8, 0) = 0xFFu8;

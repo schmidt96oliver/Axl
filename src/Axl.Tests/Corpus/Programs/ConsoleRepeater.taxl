@@ -7,6 +7,6 @@ PrintLine("Please enter anything :).");
 while (true)
 {
     let read = File.StdIn.ReadString(100);
-    if (read.Length() == 0) break;
+    if (read.Utf8.Length() == 0) break;
     Print(read);
 }

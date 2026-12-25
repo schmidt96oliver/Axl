@@ -436,7 +436,7 @@ public sealed class Miri
         if (condition)
         {
             var message = (StructValue)EvaluateOperand(panic.Message, frame);
-            var axlBuffer = ((BufferValue)message.FieldValues.Values.First()).ReadOnly;
+            var axlBuffer = ((ArrayValue)message.FieldValues.Values.First()).Values.AsSpan();
             var utf8Bytes = CastToByteArray(axlBuffer);
             throw new PanicException(Encoding.UTF8.GetString(utf8Bytes));
         }
@@ -742,9 +742,9 @@ public sealed class Miri
 
             case VmCallKind.WriteFile:
             {
-                // fun WriteFile(handle: I32, buffer: UnsafeMutBuffer[U8], start: I32, length: I32): I32;
+                // fun WriteFile(handle: I32, buffer: Array[U8], start: I32, length: I32): I32;
                 var handle = (int)args[0];
-                var axlBuffer = ((BufferValue)args[1]).ReadOnly;
+                var axlBuffer = ((ArrayValue)args[1]).Values.AsSpan();
                 var start = (int)args[2];
                 var length = (int)args[3];
 
@@ -766,12 +766,12 @@ public sealed class Miri
             }
             case VmCallKind.ReadFile:
             {
-                // fun ReadFile(handle: I32, buffer: UnsafeMutBuffer[U8], offset: I32, count: I32): I32;
+                // fun ReadFile(handle: I32, mut buffer: Array[U8], offset: I32, count: I32): I32;
                 var handle = (int)args[0];
                 var offset = (int)args[2];
                 var length = (int)args[3];
 
-                var target = ((BufferValue)args[1]).Mutable;
+                var target = EnsureUniqueArray((Pointer)args[1]).Values;
                 
                 try
                 {
@@ -798,20 +798,20 @@ public sealed class Miri
             case VmCallKind.I64ToUtf8:
             {
                 var buffer = Encoding.UTF8.GetBytes(args[0].ToString()!);
-                return new BufferValue([.. buffer.Cast<object>()], isFrozen: true);
+                return new ArrayValue([.. buffer.Cast<object>()]);
             }
 
             case VmCallKind.F32ToUtf8:
             {
                 var utf16Str = ((float)args[0]).ToString(CultureInfo.InvariantCulture);
                 var buffer = Encoding.UTF8.GetBytes(utf16Str);
-                return new BufferValue([.. buffer.Cast<object>()], isFrozen: true);
+                return new ArrayValue([.. buffer.Cast<object>()]);
             }
             case VmCallKind.F64ToUtf8:
             {
                 var utf16Str = ((double)args[0]).ToString(CultureInfo.InvariantCulture);
                 var buffer = Encoding.UTF8.GetBytes(utf16Str);
-                return new BufferValue([.. buffer.Cast<object>()], isFrozen: true);
+                return new ArrayValue([.. buffer.Cast<object>()]);
             }
 
             default:

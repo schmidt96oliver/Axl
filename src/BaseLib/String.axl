@@ -2,36 +2,20 @@
 
 struct String
 { 
-    _utf8: _UnsafeMutBuffer[U8];
-
-    _init(utf8: _UnsafeMutBuffer[U8])
-    {
-        @_BufferFreeze(utf8);
-        _utf8 = utf8;
-    }
-
-
-    fun Bytes(): List[U8]
-        = List(_utf8);
+    Utf8: Array[U8];
+    init;
 
     fun Concat(right: String): String
-    {
-        let concat = Bytes().Concat(right.Bytes());
-        return String(concat._buffer);
-    }
-
-    fun Length(): I32
-        = @_BufferLength(_utf8);
+        = String(Utf8.Concat(right.Utf8));
 
     fun ==(right: String): Bool
     {
-        let length = @_BufferLength(_utf8);
-        if (length != @_BufferLength(right._utf8))
+        if (Utf8.Length() != right.Utf8.Length())
             return false;
         
-        for (i in 0..length)
+        for (i in Utf8.Indices())
         {
-            if (@_BufferAt(_utf8, i) != @_BufferAt(right._utf8, i))
+            if (Utf8.Get(i) != right.Utf8.Get(i))
                 return false;
         }
         return true;

@@ -39,7 +39,7 @@ public sealed record StringTypeInfo(TypeSymbol Type, FieldSymbol Utf8Field, FunS
         var utf8Bytes = Encoding.UTF8.GetBytes(text);
         return new ConstStructValue(new Dictionary<FieldSymbol, ConstValue>
             {
-                [Utf8Field] = new ConstUnsafeMutBufferU8Value(utf8Bytes),
+                [Utf8Field] = new ConstArrayValue([.. utf8Bytes]),
             }
             .ToFrozenDictionary());
     }
@@ -155,10 +155,10 @@ public sealed class BaseLibrary(Compilation compilation)
                 MagicFunDefinition.SingleParam(compilation, "@_TruncF64ToI64Uck", OperatorKind.TruncF64ToI64Uck, F64, returnType: I64),
                 
                 // --- ToString conversion
-                MagicFunDefinition.SingleParam(compilation, "@_I32ToUtf8", VmCallKind.I32ToUtf8, I32, returnType: UnsafeMutBuffer(U8)),
-                MagicFunDefinition.SingleParam(compilation, "@_I64ToUtf8", VmCallKind.I64ToUtf8, I64, returnType: UnsafeMutBuffer(U8)),
-                MagicFunDefinition.SingleParam(compilation, "@_F32ToUtf8", VmCallKind.F32ToUtf8, F32, returnType: UnsafeMutBuffer(U8)),
-                MagicFunDefinition.SingleParam(compilation, "@_F64ToUtf8", VmCallKind.F64ToUtf8, F64, returnType: UnsafeMutBuffer(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_I32ToUtf8", VmCallKind.I32ToUtf8, I32, returnType: Array(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_I64ToUtf8", VmCallKind.I64ToUtf8, I64, returnType: Array(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_F32ToUtf8", VmCallKind.F32ToUtf8, F32, returnType: Array(U8)),
+                MagicFunDefinition.SingleParam(compilation, "@_F64ToUtf8", VmCallKind.F64ToUtf8, F64, returnType: Array(U8)),
                 
                 // --- Bool operators
                 MagicFunDefinition.Binary(compilation, "@_EqualsBool", OperatorKind.EqualsBool, Bool),
@@ -227,7 +227,7 @@ public sealed class BaseLibrary(Compilation compilation)
         definition.SetTypeParameters([]);
         definition.SetSignature([
             new ParameterDefinition("handle", definition.Identity, I32).Identity,
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(U8)).Identity,
+            new ParameterDefinition("array", definition.Identity, Array(U8)).Identity,
             new ParameterDefinition("start", definition.Identity, I32).Identity,
             new ParameterDefinition("length", definition.Identity, I32).Identity,
         ], returnType: I32);
@@ -241,7 +241,7 @@ public sealed class BaseLibrary(Compilation compilation)
         definition.SetTypeParameters([]);
         definition.SetSignature([
             new ParameterDefinition("handle", definition.Identity, I32).Identity,
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(U8)).Identity,
+            new ParameterDefinition("buffer", definition.Identity, Array(U8), ParameterMode.Mut).Identity,
             new ParameterDefinition("offset", definition.Identity, I32).Identity,
             new ParameterDefinition("count", definition.Identity, I32).Identity,
         ], returnType: I32);
@@ -498,8 +498,8 @@ public sealed class BaseLibrary(Compilation compilation)
                 return null;
             }
 
-            if (String.DeclaredMembers.OfType<FieldSymbol>().ToArray() is not [{ Name: "_utf8" } utf8Field] ||
-                utf8Field.Type != UnsafeMutBuffer(U8))
+            if (String.DeclaredMembers.OfType<FieldSymbol>().ToArray() is not [{ Name: "Utf8" } utf8Field] ||
+                utf8Field.Type != Array(U8))
             {
                 _diagnosticBag.ReportError(new Diagnostic.CannotFindBaseType(KnownName.String));
                 field = null;
