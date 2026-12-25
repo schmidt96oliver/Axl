@@ -21,7 +21,6 @@ public enum KnownName
     String,
     Unit,
     Never,
-    UnsafeMutBuffer_T,
     Range,
     Array_T
 }
@@ -59,7 +58,6 @@ public sealed class BaseLibrary(Compilation compilation)
         [KnownName.Never] = "Never",
         [KnownName.Unit] = "Unit",
         [KnownName.Range] = "Range",
-        [KnownName.UnsafeMutBuffer_T] = "_UnsafeMutBuffer",
         [KnownName.Array_T] = "Array",
     }.ToFrozenDictionary();
 
@@ -134,12 +132,6 @@ public sealed class BaseLibrary(Compilation compilation)
                 MakeArraySetUck(),
                 MakeArrayLength(),
                 MakeArrayCopy(),
-                
-                MakeBufferNew(),
-                MakeBufferAt(),
-                MakeBufferLength(),
-                MakeBufferFreeze(),
-                MakeBufferCopy(),
                 
                 // --- Int/Float conversion
                 MagicFunDefinition.SingleParam(compilation, "@_U8ToI32", OperatorKind.U8ToI32, U8, returnType: I32),
@@ -334,88 +326,6 @@ public sealed class BaseLibrary(Compilation compilation)
         return definition.Identity;
     }
     
-
-    private FunSymbol MakeBufferNew()
-    {
-        // fun BufferNew[T](length: I32): UnsafeMutBuffer[T];
-
-        var definition = new MagicFunDefinition(compilation, "@_BufferNew", VmCallKind.BufferNew);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
-
-        definition.SetTypeParameters([T]);
-        definition.SetSignature([
-            new ParameterDefinition("length", definition.Identity, I32).Identity,
-        ], returnType: UnsafeMutBuffer(T));
-
-        return definition.Identity;
-    }
-    
-    private FunSymbol MakeBufferAt()
-    {
-        // fun BufferAt[T](buffer: UnsafeMutBuffer[T], index: I32): mut T;
-        
-        var definition = new MagicFunDefinition(compilation, "@_BufferAt", VmCallKind.BufferAt);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
-        
-        definition.SetTypeParameters([T]);
-        definition.SetSignature([
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
-            new ParameterDefinition("index", definition.Identity, I32).Identity,
-        ], returnType: T, isMutReturn: true);
-
-        return definition.Identity;
-    }
-    
-    private FunSymbol MakeBufferLength()
-    {
-        // fun BufferLength[T](buffer: UnsafeMutBuffer[T]): I32;
-        
-        var definition = new MagicFunDefinition(compilation, "@_BufferLength", VmCallKind.BufferLength);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
-        
-        definition.SetTypeParameters([T]);
-        definition.SetSignature([
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
-        ], returnType: I32);
-
-        return definition.Identity;
-    }
-    
-    private FunSymbol MakeBufferFreeze()
-    {
-        // fun BufferFreeze[T](buffer: UnsafeMutBuffer[T]);
-        
-        var definition = new MagicFunDefinition(compilation, "@_BufferFreeze", VmCallKind.BufferFreeze);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
-        
-        definition.SetTypeParameters([T]);
-        definition.SetSignature([
-            new ParameterDefinition("buffer", definition.Identity, UnsafeMutBuffer(T)).Identity,
-        ], returnType: Unit);
-
-        return definition.Identity;
-    }
-    
-    private FunSymbol MakeBufferCopy()
-    {
-        // fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
-        
-        var definition = new MagicFunDefinition(compilation, "@_BufferCopy", VmCallKind.BufferCopy);
-        var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
-        
-        definition.SetTypeParameters([T]);
-        definition.SetSignature([
-            new ParameterDefinition("source", definition.Identity, UnsafeMutBuffer(T)).Identity,
-            new ParameterDefinition("sourceStart", definition.Identity, I32).Identity,
-            new ParameterDefinition("target", definition.Identity, UnsafeMutBuffer(T)).Identity,
-            new ParameterDefinition("targetStart", definition.Identity, I32).Identity,
-            new ParameterDefinition("length", definition.Identity, I32).Identity,
-        ], returnType: Unit);
-
-        return definition.Identity;
-    }
-    
-    
     public TypeSymbol U8 => Get(KnownName.U8);
     public TypeSymbol I32 => Get(KnownName.I32);
     public TypeSymbol I64 => Get(KnownName.I64);
@@ -427,19 +337,6 @@ public sealed class BaseLibrary(Compilation compilation)
     public TypeSymbol Never => Get(KnownName.Never);
 
     public TypeSymbol Range => Get(KnownName.Range);
-
-    public TypeSymbol UnsafeMutBuffer(TypeSymbol itemType)
-    {
-        var buffer = Get(KnownName.UnsafeMutBuffer_T);
-        if (buffer.TypeParameters.Length != 1)
-        {
-            _diagnosticBag.ReportError(
-                new Diagnostic.CannotFindBaseType(KnownName.UnsafeMutBuffer_T));
-            return Error;
-        }
-
-        return buffer.Specialize([itemType]);
-    }
 
     public TypeSymbol Array(TypeSymbol itemType)
     {

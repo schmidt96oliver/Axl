@@ -1,6 +1,6 @@
 //@run
 
-var list = ValueList[I32]();
+var list = List[I32]();
 list.Add(4);
 list.Add(1);
 list.Add(8);
@@ -15,7 +15,7 @@ for (i in 0..list.Length())
     Print("{list.Get(i)} ");
 //= 1 1 2 3 4 6 8 754
 
-fun InsertionSort(mut list: ValueList[I32]) {
+fun InsertionSort(mut list: List[I32]) {
     if (list.Length() <= 1) return;
 
     for (cursor in list.Indices()) {

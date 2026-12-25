@@ -10,7 +10,7 @@ for (p in 0..primes.Length())
     Print("{primes.Get(p)} ");
 
 /// Returns all primes < n
-fun Primes(n: I32): ValueList[I32] {
+fun Primes(n: I32): List[I32] {
     @Require(n > 2);
 
     var sieve = Array[Bool].Repeat(true, n);
@@ -35,7 +35,7 @@ fun Primes(n: I32): ValueList[I32] {
         }
     }
 
-    var primes = ValueList[I32]();
+    var primes = List[I32]();
     for (i in 0..n) {
         if (sieve.Get(i)) primes.Add(i);
     }

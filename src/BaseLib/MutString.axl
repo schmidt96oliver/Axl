@@ -1,11 +1,11 @@
 namespace Base;
 
 struct MutString {
-    Utf8: ValueList[U8];
+    Utf8: List[U8];
 
     init(capacity: I32) {
         @Require(capacity > 0);
-        Utf8 = ValueList[U8](capacity);
+        Utf8 = List[U8](capacity);
     }
 
     init() { 

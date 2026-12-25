@@ -1,6 +1,6 @@
 //@run
 
-var list = ValueList[I32]();
+var list = List[I32]();
 for (i in 0..10) 
     list.Add(i * 2);
     

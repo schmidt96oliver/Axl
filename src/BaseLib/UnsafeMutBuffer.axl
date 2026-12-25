@@ -1,3 +1,0 @@
-namespace Base;
-
-class _UnsafeMutBuffer[T];  //! Memory layout is handled by the compiler !

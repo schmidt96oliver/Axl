@@ -2,7 +2,7 @@
 //@internals-visible
 //=
 
-var list = ValueList[I32]();
+var list = List[I32]();
 
 @Assert(Capacity(list) == 2 && list.Length() == 0);
 
@@ -33,5 +33,5 @@ list.Add(8);
 list.Add(9);
 @Assert(Capacity(list) == 16 && list.Length() == 9);
 
-fun Capacity(list: ValueList[I32]): I32
+fun Capacity(list: List[I32]): I32
     = list._array.Length();

@@ -5,7 +5,7 @@
 
 for (capacity in 1..12)
 {
-    var list = ValueList[I32](capacity);
+    var list = List[I32](capacity);
     @Assert(Capacity(list) == capacity && list.Length() == 0);
 
     for (i in 0..capacity)
@@ -14,5 +14,5 @@ for (capacity in 1..12)
 }
 
 
-fun Capacity(list: ValueList[I32]): I32
+fun Capacity(list: List[I32]): I32
     = list._array.Length();
