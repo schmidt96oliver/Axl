@@ -101,7 +101,7 @@ public sealed class Miri
     {
         if (!_arrayConsts.TryGetValue(constArray, out var array))
         {
-            array = new ArrayValue([.. constArray.Values.Select(ToMiriValue)])
+            array = new ArrayValue([.. constArray.Values.Select(item => item is { } constItem ? ToMiriValue(constItem) : null)])
             {
                 IsShared = true,
             };
@@ -152,12 +152,18 @@ public sealed class Miri
 
     private static ConstValue? ToConstValue(ArrayValue arrayValue)
     {
-        var array = ImmutableArray.CreateBuilder<ConstValue>(initialCapacity: arrayValue.Values.Length);
+        var array = ImmutableArray.CreateBuilder<ConstValue?>(initialCapacity: arrayValue.Values.Length);
         foreach (var item in arrayValue.Values)
         {
-            if (item is null) throw new InvalidOperationException("Read of unfilled array element.");
+            if (item is null)
+            {
+                array.Add(null);
+                continue;
+            }
+            
             if (ToConstValue(item) is not { } constItem)
                 return null;
+            
             array.Add(constItem);
         }
 

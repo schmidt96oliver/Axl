@@ -1,0 +1,17 @@
+//@run
+//@internals-visible
+
+// Unfilled (parts) of an array should be supported, so that lists are supported
+// naturally. So this must not crash anything in the pipeline.
+
+fun Make(): Array[I32] 
+{
+    var array = @_NewUnfilledArray[I32](4);
+    array.Set(0, 9);
+    array.Set(2, 8);
+    return array;
+}
+
+const Unfilled: Array[I32] = Make();
+Print("{Unfilled.Get(0)} {Unfilled.Get(2)}");
+//= 9 8

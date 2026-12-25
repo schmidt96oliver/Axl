@@ -210,5 +210,11 @@ public class MirFormatter
         => $"{variant.Variant.FullName}({FormatConstValue(variant.Payload, variant.Variant.PayloadType)})";
 
     private static string FormatConstArray(ConstArrayValue array, TypeSymbol type)
-        => $"[{ string.Join(", ", array.Values.Select(v => FormatConstValue(v, type.TypeArguments[0]))) }]";
+    {
+        return $"[{string.Join(", ", array.Values.Select(FormatItem))}]";
+
+        string FormatItem(ConstValue? item) => item is { } constItem
+            ? FormatConstValue(constItem, type.TypeArguments[0])
+            : "?";
+    }
 }

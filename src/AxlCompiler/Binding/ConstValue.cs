@@ -11,9 +11,13 @@ public class ConstUnsafeMutBufferU8Value(byte[] array)
     public byte[] Array { get; } = array;
 }
 
-public sealed class ConstArrayValue(ImmutableArray<ConstValue> values)
+/// <param name="values">
+/// Items can be <c>null</c>, if they were unfilled at runtime. We keep them as a constant,
+/// so lists can be constants easily.
+/// </param>
+public sealed class ConstArrayValue(ImmutableArray<ConstValue?> values)
 {
-    public ImmutableArray<ConstValue> Values { get; } = values;
+    public ImmutableArray<ConstValue?> Values { get; } = values;
 }
 
 public sealed class ConstStructValue(FrozenDictionary<FieldSymbol, ConstValue> fieldValues)

@@ -4,26 +4,11 @@
 
 # Now
 
-* Const lists with unfilled array elements => const value?
-
 * TEST: Array copies benchmark
 * Benchmark: Add detailed block+instruction for allocations and copies
 
 * Remove `IsMut` in favor of `Mode is Mut` test
 * move, borrow, copy: Definite Initialization?
-
-
-
-**Spike: value lists** (`spike/valuelist`)
-
-* List types behave like values and copy
-* Copy-on-write: A copy marks the `BufferValue` as shared, the first write into a shared buffer copies it
-    * Borrows must not mark it. Otherwise even `l.Length()` makes the next `l.Add(..)` copy everything
-    * Frozen could be "shared forever"
-    * A write into a shared buffer should panic, so that a Base method which forgot to copy fails loudly
-* Start with `Get`/`Set` instead of `At`
-    * Changing a nested list means get, change, set back, which copies the inner list each time
-* Known and ok for now: Borrows leak writes. `F(l, mut l)` sees changes of the second `l` in the first
 
 * **Split `At` by `mut` return**
     * `mut fun At(i: I32): mut T` is picked for assignment, or if there is no non-mut fun
@@ -34,14 +19,12 @@
     * Should run on MIR, now that there are borrows
     * Compound assignment should probably evaluate left-to-right with a borrow/exclusivity check
     * Can't see every overlap through a class: `F(c.List, c)`
+    * currently `F(l, mut l)` sees changes of the second `l` in the first
 * **`mut` as a parameter mode in MIR** instead of a `RefType`
 * **Struct layout**
     * Drop struct layout check
     * Replace with `Inhabitation check`
     * Implicit boxing at cycles
-
-* LSP Rename
-* Move `String` to use `List[U8]`
 
 # Questions / Little ones
 
