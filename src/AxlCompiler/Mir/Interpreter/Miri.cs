@@ -23,6 +23,7 @@ public sealed class Miri
     private readonly MiriContext _context;
 
     private readonly Dictionary<ConstUnsafeMutBufferU8Value, BufferValue> _literals = [];
+    private readonly Dictionary<ConstArrayValue, ArrayValue> _arrayConsts = [];
     private readonly List<Stream> _files = [];
     private readonly StructValue _unitValue;
     private int? _fuel;
@@ -50,7 +51,7 @@ public sealed class Miri
         try
         {
             var miriReturnValue = miri.Call(function, []);
-            var constReturnValue = miri.ToConstValue(miriReturnValue);
+            var constReturnValue = ToConstValue(miriReturnValue);
             if (constReturnValue is null)
                 return new MiriResult.HeapAllocatedConst();
             
@@ -80,6 +81,7 @@ public sealed class Miri
     private object ToMiriValue(ConstValue constValue) => constValue switch
     {
         ConstStructValue constStructValue => ToMiriValue(constStructValue),
+        ConstArrayValue constArray => ToMiriValue(constArray),
         ConstUnsafeMutBufferU8Value u8Buffer => ToMiriValue(u8Buffer),
         ConstVariantValue constVariant => new EnumVariantValue(constVariant.Variant, ToMiriValue(constVariant.Payload)),
         bool or double or float or byte or int or long  => constValue.Value,
@@ -95,6 +97,20 @@ public sealed class Miri
 
         return buffer;
     }
+
+    private ArrayValue ToMiriValue(ConstArrayValue constArray)
+    {
+        if (!_arrayConsts.TryGetValue(constArray, out var array))
+        {
+            array = new ArrayValue([.. constArray.Values.Select(ToMiriValue)])
+            {
+                IsShared = true,
+            };
+            _arrayConsts[constArray] = array;
+        }
+
+        return array;
+    }
  
     private StructValue ToMiriValue(ConstStructValue constStruct)
     {
@@ -105,7 +121,7 @@ public sealed class Miri
     }
 
 
-    private ConstValue? ToConstValue(object miriValue) => miriValue switch
+    private static ConstValue? ToConstValue(object miriValue) => miriValue switch
     {
         StructValue structValue => ToConstValue(structValue),
         EnumVariantValue variantValue => ToConstValue(variantValue.PayloadRef()) is { } constPayload
@@ -118,6 +134,7 @@ public sealed class Miri
         int i => i,
         long l => l,
         BufferValue bufferValue => ToConstValue(bufferValue),
+        ArrayValue arrayValue => ToConstValue(arrayValue),
         ClassValue or Pointer => null,
         _ => throw new UnreachableException($"Unknown miri value type {miriValue.GetType().Name}.")
     };
@@ -134,7 +151,21 @@ public sealed class Miri
         return new ConstUnsafeMutBufferU8Value(array);
     }
 
-    private ConstValue? ToConstValue(StructValue structValue)
+    private static ConstValue? ToConstValue(ArrayValue arrayValue)
+    {
+        var array = ImmutableArray.CreateBuilder<ConstValue>(initialCapacity: arrayValue.Values.Length);
+        foreach (var item in arrayValue.Values)
+        {
+            if (item is null) throw new InvalidOperationException("Read of unfilled array element.");
+            if (ToConstValue(item) is not { } constItem)
+                return null;
+            array.Add(constItem);
+        }
+
+        return new ConstArrayValue(array.DrainToImmutable());
+    }
+
+    private static ConstValue? ToConstValue(StructValue structValue)
     {
         var dict = structValue.Symbol.DeclaredMembers.OfType<FieldSymbol>()
             .ToDictionary(field => field, field => ToConstValue(structValue.FieldRef(field)));

@@ -1,0 +1,10 @@
+//@run
+
+// Assigning this array to a variable must copy on write directly.
+// Otherwise, it would mutate the constant.
+
+const Zeros: Array[I32] = Array[I32].Repeat(0, 3);
+var a = Zeros;
+a.Set(0, 1);
+PrintLine("{Zeros.Get(0)} {a.Get(0)}");
+//= 0 1

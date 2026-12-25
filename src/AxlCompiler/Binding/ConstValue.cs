@@ -1,16 +1,22 @@
 ﻿using System.Collections.Frozen;
+using System.Collections.Immutable;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Binding;
 
-public union ConstValue(byte, int, long, float, double, bool, ConstUnsafeMutBufferU8Value, ConstStructValue, ConstVariantValue);
+public union ConstValue(byte, int, long, float, double, bool, ConstUnsafeMutBufferU8Value, ConstStructValue, ConstVariantValue, ConstArrayValue);
 
 public class ConstUnsafeMutBufferU8Value(byte[] array)
 {
     public byte[] Array { get; } = array;
 }
 
-public class ConstStructValue(TypeSymbol @struct, FrozenDictionary<FieldSymbol, ConstValue> fieldValues)
+public sealed class ConstArrayValue(ImmutableArray<ConstValue> values)
+{
+    public ImmutableArray<ConstValue> Values { get; } = values;
+}
+
+public sealed class ConstStructValue(TypeSymbol @struct, FrozenDictionary<FieldSymbol, ConstValue> fieldValues)
 {
     /// <summary>
     /// <see cref="TypeSymbol"/>, because it might be specialized.

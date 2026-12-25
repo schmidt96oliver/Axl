@@ -181,6 +181,7 @@ public class MirFormatter
     {
         ConstStructValue structValue => FormatConstStruct(structValue),
         ConstUnsafeMutBufferU8Value s => FormatConstBuffer(s),
+        ConstArrayValue array => FormatConstArray(array),
         ConstVariantValue variant => FormatConstVariant(variant),
         
         bool b => b ? "true" : "false",
@@ -208,4 +209,7 @@ public class MirFormatter
 
     private static string FormatConstVariant(ConstVariantValue variant)
         => $"{variant.Variant.FullName}({FormatConstValue(variant.Payload)})";
+
+    private static string FormatConstArray(ConstArrayValue array)
+        => $"[{ string.Join(", ", array.Values.Select(FormatConstValue)) }]";
 }
