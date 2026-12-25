@@ -10,32 +10,21 @@ namespace Axl.Tests.Lsp;
 
 public sealed class CompletionTests
 {
-    private static string Items(string input, CompletionItemKind? onlyKind = null)
+    /// <summary>
+    ///     Prints completion items at `|`, grouped by kind. Items from Base are hidden, so that
+    ///     tests don't depend on its contents. Magic funs belong to Base too and need
+    ///     <paramref name="showBase" />.
+    /// </summary>
+    private static string Items(string input, CompletionItemKind? onlyKind = null, bool showBase = false)
     {
         input = input.RemoveCaret(out var caret);
         var sourceText = SourceText.From(input);
         var compilation = Compilation.From(sourceText).WithBaseLibrary();
 
         var itemTexts = CompletionHandler
-            .GetCompletionItems(SourceLocation.EmptyAt(sourceText, caret), compilation, excludeReferencedCompilations: true)
+            .GetCompletionItems(SourceLocation.EmptyAt(sourceText, caret), compilation, excludeReferencedCompilations: !showBase)
             .GroupBy(item => item.Kind)
             .Where(item => onlyKind is null || item.Key == onlyKind)
-            .Select(grp => string.Join(" ", grp.Select(item => item.Label)))
-            .Order();
-        return string.Join("\n", itemTexts);
-    }
-    
-    private static string ItemsWithBase(string input, bool internalsVisible = false)
-    {
-        input = input.RemoveCaret(out var caret);
-        var sourceText = SourceText.From(input);
-        var compilation = Compilation.From(sourceText).WithBaseLibrary();
-        if (internalsVisible)
-            compilation = compilation.WithVisibleInternals();
-
-        var itemTexts = CompletionHandler
-            .GetCompletionItems(SourceLocation.EmptyAt(sourceText, caret), compilation, excludeReferencedCompilations: false)
-            .GroupBy(item => item.Kind)
             .Select(grp => string.Join(" ", grp.Select(item => item.Label)))
             .Order();
         return string.Join("\n", itemTexts);
@@ -47,107 +36,107 @@ public sealed class CompletionTests
 
     [Fact]
     public void MagicFun_1()
-        => InlineSnapshot.Validate(ItemsWithBase("let b = @|"), "Assert Require TypeNameOf");
+        => InlineSnapshot.Validate(Items("let b = @|", showBase: true), "Assert Require TypeNameOf");
     [Fact]
     public void MagicFun_2()
-        => InlineSnapshot.Validate(ItemsWithBase("let b = @_A|"), "Assert Require TypeNameOf");
+        => InlineSnapshot.Validate(Items("let b = @_A|", showBase: true), "Assert Require TypeNameOf");
     
     [Fact]
     public void Nothing_Comment1()
-        => InlineSnapshot.Validate(ItemsWithBase("// p|"), "");
+        => InlineSnapshot.Validate(Items("// p|"), "");
 
     [Fact]
     public void Nothing_Comment2()
-        => InlineSnapshot.Validate(ItemsWithBase("let a = 1; // ab|"), "");
+        => InlineSnapshot.Validate(Items("let a = 1; // ab|"), "");
 
     [Fact]
     public void Nothing_String1()
-        => InlineSnapshot.Validate(ItemsWithBase("\"te|xt\";"), "");
+        => InlineSnapshot.Validate(Items("\"te|xt\";"), "");
     [Fact]
     public void Nothing_String2()
-        => InlineSnapshot.Validate(ItemsWithBase("\"|text\";"), "");
+        => InlineSnapshot.Validate(Items("\"|text\";"), "");
     
     [Fact]
     public void Nothing_String3()
-        => InlineSnapshot.Validate(ItemsWithBase("\"text|\";"), "");
+        => InlineSnapshot.Validate(Items("\"text|\";"), "");
     
     [Fact]
     public void Nothing_String4()
-        => InlineSnapshot.Validate(ItemsWithBase("\"te|{\";"), "");
+        => InlineSnapshot.Validate(Items("\"te|{\";"), "");
 
     [Fact]
     public void Nothing_AfterExpr()
-        => InlineSnapshot.Validate(ItemsWithBase("1|;"), "div mod is");
+        => InlineSnapshot.Validate(Items("1|;"), "div mod is");
 
     [Fact]
     public void Nothing_LetName()
-        => InlineSnapshot.Validate(ItemsWithBase("let |"), "");
+        => InlineSnapshot.Validate(Items("let |"), "");
 
     [Fact]
     public void Nothing_FunName()
-        => InlineSnapshot.Validate(ItemsWithBase("fun |"), "div mod");
+        => InlineSnapshot.Validate(Items("fun |"), "div mod");
 
     [Fact]
     public void Nothing_StructName()
-        => InlineSnapshot.Validate(ItemsWithBase("struct |"), "");
+        => InlineSnapshot.Validate(Items("struct |"), "");
 
     [Fact]
     public void Nothing_NamespaceName()
-        => InlineSnapshot.Validate(ItemsWithBase("struct |"), "");
+        => InlineSnapshot.Validate(Items("struct |"), "");
 
     [Fact]
     public void Nother_AfterLet()
-        => InlineSnapshot.Validate(ItemsWithBase("let a = 1 |"), "div mod is");
+        => InlineSnapshot.Validate(Items("let a = 1 |"), "div mod is");
 
     [Fact]
     public void InStruct()
-        => InlineSnapshot.Validate(ItemsWithBase("struct S { | }"), "fun static mut const init _init");
+        => InlineSnapshot.Validate(Items("struct S { | }"), "fun static mut const init _init");
 
     [Fact]
     public void Members1()
-        => InlineSnapshot.Validate(ItemsWithBase("""
-                                                 struct Test
-                                                 { 
-                                                    Yes1: I32;
-                                                    fun Yes2() { }
-                                                    static fun Nope() { }
-                                                 }
-                                                 
-                                                 let t: Test;   // Never mind the missing initializer
-                                                 t.|
-                                                 """), """
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test
+                                         { 
+                                            Yes1: I32;
+                                            fun Yes2() { }
+                                            static fun Nope() { }
+                                         }
+                                         
+                                         let t: Test;   // Never mind the missing initializer
+                                         t.|
+                                         """), """
             Yes1
             Yes2
             """);
     [Fact]
     public void Members2()
-        => InlineSnapshot.Validate(ItemsWithBase("""
-                                                 struct Test
-                                                 { 
-                                                    Nope1: I32;
-                                                    fun Nope2() { }
-                                                    static fun Yes() { }
-                                                 }
-                                                 
-                                                 Test.|
-                                                 """), "Yes");
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test
+                                         { 
+                                            Nope1: I32;
+                                            fun Nope2() { }
+                                            static fun Yes() { }
+                                         }
+                                         
+                                         Test.|
+                                         """), "Yes");
     [Fact]
     public void Members_ColorColor()
-        => InlineSnapshot.Validate(ItemsWithBase("""
-                                                 struct Test
-                                                 {
-                                                    Yes1: I32;
-                                                    fun Yes2() { }
-                                                    static fun Yes3() { }
-                                                 }
-                                                 
-                                                 struct Outer 
-                                                 {
-                                                    Test: Test;
-                                                    fun Do()
-                                                    { Test.| }
-                                                 }
-                                                 """), """
+        => InlineSnapshot.Validate(Items("""
+                                         struct Test
+                                         {
+                                            Yes1: I32;
+                                            fun Yes2() { }
+                                            static fun Yes3() { }
+                                         }
+                                         
+                                         struct Outer 
+                                         {
+                                            Test: Test;
+                                            fun Do()
+                                            { Test.| }
+                                         }
+                                         """), """
             Yes1
             Yes2
             Yes3
@@ -267,13 +256,13 @@ public sealed class CompletionTests
     [InlineData("{ | }", false)]
     public void Namespace(string input, bool available)
     {
-        if (available) ItemsWithBase(input).ShouldContain("namespace");
-        else ItemsWithBase(input).ShouldNotContain("namespace");
+        if (available) Items(input).ShouldContain("namespace");
+        else Items(input).ShouldNotContain("namespace");
     }
 
     [Fact]
     public void NamespaceFile()
-        => InlineSnapshot.Validate(ItemsWithBase("namespace Test; |"), "fun using struct const class enum");
+        => InlineSnapshot.Validate(Items("namespace Test; |"), "fun using struct const class enum");
     
     [Theory]
     [InlineData("|", true)]
@@ -284,8 +273,8 @@ public sealed class CompletionTests
     [InlineData("{ | }", false)]
     public void Using(string input, bool available)
     {
-        if (available) ItemsWithBase(input).ShouldContain("using");
-        else ItemsWithBase(input).ShouldNotContain("using");
+        if (available) Items(input).ShouldContain("using");
+        else Items(input).ShouldNotContain("using");
     }
     
     [Theory]
@@ -305,8 +294,8 @@ public sealed class CompletionTests
     [InlineData("fun A(): mut |", false)]
     public void Mut_Declaration(string input, bool available)
     {
-        if (available) ItemsWithBase(input).ShouldContain("mut", Case.Sensitive);
-        else ItemsWithBase(input).ShouldNotContain("mut", Case.Sensitive);
+        if (available) Items(input).ShouldContain("mut", Case.Sensitive);
+        else Items(input).ShouldNotContain("mut", Case.Sensitive);
     }
     
     [Theory]
@@ -331,8 +320,8 @@ public sealed class CompletionTests
     [InlineData("fun A() = mut |", false)]
     public void Mut_Stmt(string input, bool available)
     {
-        if (available) ItemsWithBase(input).ShouldContain("mut", Case.Sensitive);
-        else ItemsWithBase(input).ShouldNotContain("mut", Case.Sensitive);
+        if (available) Items(input).ShouldContain("mut", Case.Sensitive);
+        else Items(input).ShouldNotContain("mut", Case.Sensitive);
     }
     
     [Theory]
@@ -351,8 +340,8 @@ public sealed class CompletionTests
     [InlineData("enum A { fun A(){} | }", true)]
     public void Static(string input, bool available)
     {
-        if (available) ItemsWithBase(input).ShouldContain("static");
-        else ItemsWithBase(input).ShouldNotContain("static");
+        if (available) Items(input).ShouldContain("static");
+        else Items(input).ShouldNotContain("static");
     }
     
     [Theory]
@@ -365,8 +354,8 @@ public sealed class CompletionTests
     [InlineData("struct A { static fun T() { | } }", false)]
     public void Self(string input, bool available)
     {
-        if (available) ItemsWithBase(input).ShouldContain("self");
-        else ItemsWithBase(input).ShouldNotContain("self");
+        if (available) Items(input).ShouldContain("self");
+        else Items(input).ShouldNotContain("self");
     }
     
     [Theory]
@@ -383,12 +372,12 @@ public sealed class CompletionTests
     {
         if (available)
         {
-            ItemsWithBase(input).ShouldSatisfyAllConditions(
+            Items(input).ShouldSatisfyAllConditions(
                 i => i.ShouldContain("break"), i => i.ShouldContain("continue"));
         }
         else
         {
-            ItemsWithBase(input).ShouldSatisfyAllConditions(
+            Items(input).ShouldSatisfyAllConditions(
                 i => i.ShouldNotContain("break"), i => i.ShouldNotContain("continue"));
         }
     }
@@ -402,7 +391,7 @@ public sealed class CompletionTests
     [InlineData("const A: I32 = { | }", false)]
     public void Return(string input, bool available)
     {
-        if (available) ItemsWithBase(input).ShouldContain("return");
-        else ItemsWithBase(input).ShouldNotContain("return");
+        if (available) Items(input).ShouldContain("return");
+        else Items(input).ShouldNotContain("return");
     }
 }
