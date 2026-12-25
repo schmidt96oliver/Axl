@@ -79,16 +79,17 @@ public partial class SemanticModelTests
         [Fact]
         public void MemberOfGenericType()
             => InlineSnapshot.Validate(Info("""
-                                            let list = MutList[I32]();
-                                            |list.|Add(1);          // let list: MutList[I32]
-                                                                    // fun MutList[I32].Add(item: I32)
-                                            fun Wrap[T](b: I32) {
-                                                |b;                 // parameter b: UnsafeMutBuffer[T]
+                                            struct Box[T] { init; fun Put(item: T) { } }
+                                            let box = Box[I32]();
+                                            |box.|Put(1);           // let box: Box[I32]
+                                                                    // fun Box[I32].Put(item: I32): Unit
+                                            fun Wrap[T](b: Box[T]) {
+                                                |b;                 // parameter b: Box[T]
                                             }
                                             """), """
-                'list' let list: MutList[I32]
-                'Add' fun MutList[I32].Add(item: I32): Unit
-                'b' parameter b: I32
+                'box' let box: Box[I32]
+                'Put' fun Box[I32].Put(item: I32): Unit
+                'b' parameter b: Box[T]
                 """);
 
         [Fact]
