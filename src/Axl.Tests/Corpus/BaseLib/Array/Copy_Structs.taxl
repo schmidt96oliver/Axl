@@ -1,0 +1,17 @@
+//@run
+//@internals-visible
+
+// Struct items must be deep-copied and mutate must not change the old array.
+
+var a = @_NewUnfilledArray[P](1);
+a.Set(0, P(1));
+
+var b = @_NewUnfilledArray[P](1);
+@_ArrayCopyUck(a, 0, mut b, 0, 1);
+
+var item = b.Get(0);
+item.X = 99;
+PrintLine("{a.Get(0).X}");
+//= 1
+
+struct P { X: I32; init; }

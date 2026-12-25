@@ -633,6 +633,21 @@ public sealed class Miri
             return (lo, hi != (lo >> 63));
         }
     }
+
+    private ArrayValue EnsureUniqueArray(Pointer ptr)
+    {
+        var array = (ArrayValue)Read(ptr);
+        
+        if (array.IsShared)
+        {
+            _context.Benchmark?.AddArrayCopy();
+            var copy = array.Copy(Copy);
+            StoreThrough(ptr, copy);
+            return copy;
+        }
+
+        return array;
+    }
     
     private object EvaluateVmCall(VmCallKind vmCallKind, ImmutableArray<object> args)
     {
@@ -649,34 +664,42 @@ public sealed class Miri
                 var borrowedValue = array.Values[index] ?? throw new InvalidOperationException("Array value accessed before written.");
                 return Copy(borrowedValue);
             }
-            
+
             case VmCallKind.ArraySetUck:
             {
                 // Note: Per magic fun definition, we own the value instead of getting a borrow.
                 //       So we don't have to copy it here (this allows the caller to move if they like).
-                
+
                 var ptr = (Pointer)args[0];
-                var array = (ArrayValue)Read(ptr);
+                var array = EnsureUniqueArray(ptr);
                 var index = (int)args[1];
                 var value = args[2];
 
-                if (array.IsShared)
-                {
-                    _context.Benchmark?.AddArrayCopy();
-                    var copy = array.Copy(Copy);
-                    copy.Values[index] = value;
-                    StoreThrough(ptr, copy);
-                }
-                else
-                {
-                    // We can mutate in place without storing back through the pointer,
-                    // since we hold a C#-reference.
-                    array.Values[index] = value;
-                }
-                
+                array.Values[index] = value;
                 return _unitValue;
             }
-            
+
+            case VmCallKind.ArrayCopyUck:
+            {
+                // fun @_ArrayCopyUck[T](source: Array[T], sourceStart: I32, mut target: Array[T], targetStart: I32, length: I32);
+
+                var source = ((ArrayValue)args[0]).Values;
+                var sourceStart = (int)args[1];
+
+                var target = EnsureUniqueArray((Pointer)args[2]).Values;
+                var targetStart = (int)args[3];
+                var length = (int)args[4];
+                
+                Array.Copy(source, sourceStart, target, targetStart, length);
+                for (var i = targetStart; i < targetStart + length; i++)
+                {
+                    if (target[i] is not { } item) continue;
+                    target[i] = Copy(item);
+                }
+
+                return _unitValue;
+            }
+
             case VmCallKind.ArrayLength:
                 return ((ArrayValue)args[0]).Values.Length;
             

@@ -1,0 +1,14 @@
+//@run
+//@internals-visible
+
+var grid = Array[Array[I32]].Repeat(Array[I32].Repeat(0, 2), 2);   // 0 0 / 0 0
+
+var copy = @_NewUnfilledArray[Array[I32]](2);
+@_ArrayCopyUck(grid, 0, mut copy, 0, 2);
+
+var item = grid.Get(0);
+item.Set(0, 9);
+grid.Set(0, item);
+
+Print("{ copy.Get(0).Get(0) } { grid.Get(0).Get(0) }");
+//= 0 9

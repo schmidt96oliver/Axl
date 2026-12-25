@@ -25,6 +25,7 @@ public enum VmCallKind
     ArrayGetUck,
     ArraySetUck,
     ArrayLength,
+    ArrayCopyUck,
     
     BufferNew,
     BufferAt,

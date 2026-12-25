@@ -1,0 +1,16 @@
+//@run
+//@internals-visible
+
+// Fill
+var array = @_NewUnfilledArray[I32](3);
+for (i in array.Indices()) array.Set(i, i);
+
+// Double the buffer
+var doubled = @_NewUnfilledArray[I32](array.Length() * 2);
+@_ArrayCopyUck(array, 0, mut doubled, 0, array.Length());
+@_ArrayCopyUck(array, 0, mut doubled, array.Length(), array.Length());
+
+// Print the doubled buffer
+for (i in doubled.Indices())
+    Print("{doubled.Get(i)} ");
+//= 0 1 2 0 1 2
