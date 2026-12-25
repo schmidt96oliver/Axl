@@ -1,0 +1,18 @@
+//@run
+//@internals-visible
+//@fuel 2000
+//=
+
+for (capacity in 1..12)
+{
+    var list = ValueList[I32](capacity);
+    @Assert(Capacity(list) == capacity && list.Length() == 0);
+
+    for (i in 0..capacity)
+        list.Add(i);
+    @Assert(Capacity(list) == capacity && list.Length() == capacity);
+}
+
+
+fun Capacity(list: ValueList[I32]): I32
+    = list._array.Length();

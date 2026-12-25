@@ -6,6 +6,7 @@
 
 * TEST: Array copies benchmark
 * Benchmark: Add detailed block+instruction for allocations and copies
+  * Then, measure List (add has 3 copies??) and InsertionSort (maaany copies ???)
 
 * Remove `IsMut` in favor of `Mode is Mut` test
 * move, borrow, copy: Definite Initialization?

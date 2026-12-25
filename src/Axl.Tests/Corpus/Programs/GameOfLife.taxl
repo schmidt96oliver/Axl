@@ -1,6 +1,6 @@
 //@build 
 
-Run(width = 40, height = 10, limit = .None);
+Run(width = 40, height = 10, limit = .Some(100));
 
 fun Run(width: I32, height: I32, limit: Maybe[I32]) {
     var old = Board(width, height);
@@ -29,13 +29,13 @@ fun Simulate(old: Board, new: Board) {
 
     for (x in 0..old.Width) 
     for (y in 0..old.Height) {
-        let alive = old.At(x, y);
+        let alive = old.Get(x, y);
         let aliveNeighbors = old.AliveNeighbors(x, y);
 
         if (alive && (aliveNeighbors == 2 || aliveNeighbors == 3)) {
-            new.At(x, y) = true;
+            new.Set(x, y, true);
         } else if (!alive && aliveNeighbors == 3) {
-            new.At(x, y) = true;
+            new.Set(x, y, true);
         }
 
         // In all other cases, the cell dies. Since the board
@@ -62,7 +62,7 @@ fun Show(board: Board) {
     {
         output.Append("|");
         for (x in 0..board.Width)
-            output.Append(if (board.At(x, y)) "x" else " ");
+            output.Append(if (board.Get(x, y)) "x" else " ");
         output.AppendLine("|");
     }
 
@@ -75,29 +75,31 @@ fun Show(board: Board) {
 }
 
 class Board {
-    Cells: MutList[Bool];
+    Cells: Array[Bool];
     Width: I32;
     Height: I32;
 
     init(width: I32, height: I32) {
         @Require(width > 1 && height > 1);
-        Cells = MutList[Bool](capacity = width * height);
+        Cells = Array[Bool].Repeat(false, width * height);
         Width = width;
         Height = height;
-        for (i in 0..Width * Height)
-            Cells.Add(false);
     }
 
     fun Clear() {
-        for (x in 0..Width)
-        for (y in 0..Height)
-            At(x, y) = false;
+        Cells = Array[Bool].Repeat(false, Width * Height);
     }
 
-    fun At(x: I32, y: I32): mut Bool {
+    fun Get(x: I32, y: I32): Bool {
         @Require(x >= 0 && x < Width);
         @Require(y >= 0 && y < Height);
-        return mut Cells.At(y * Width + x);
+        return Cells.Get(y * Width + x);
+    }
+
+    fun Set(x: I32, y: I32, value: Bool) {
+        @Require(x >= 0 && x < Width);
+        @Require(y >= 0 && y < Height);
+        Cells.Set(y * Width + x, value);
     }
 
     fun AliveNeighbors(x: I32, y: I32): I32 {
@@ -112,7 +114,7 @@ class Board {
             if (px == x && py == y)
                 continue;
             
-            if (At(px, py))
+            if (Get(px, py))
                 alive += 1;
         }
 
@@ -120,22 +122,22 @@ class Board {
     }
 
     fun AddOscillator(x: I32, y: I32) {
-        At(x + 0, y) = true;
-        At(x + 1, y) = true;
-        At(x + 2, y) = true;
+        Set(x + 0, y, true);
+        Set(x + 1, y, true);
+        Set(x + 2, y, true);
     }
 
     fun AddGlider(x: I32, y: I32) {
-        At(x + 0, y + 0) = false;
-        At(x + 1, y + 0) = true;
-        At(x + 2, y + 0) = false;
+        Set(x + 0, y + 0, false);
+        Set(x + 1, y + 0, true);
+        Set(x + 2, y + 0, false);
 
-        At(x + 0, y + 1) = false;
-        At(x + 1, y + 1) = false;
-        At(x + 2, y + 1) = true;
+        Set(x + 0, y + 1, false);
+        Set(x + 1, y + 1, false);
+        Set(x + 2, y + 1, true);
 
-        At(x + 0, y + 2) = true;
-        At(x + 1, y + 2) = true;
-        At(x + 2, y + 2) = true;
+        Set(x + 0, y + 2, true);
+        Set(x + 1, y + 2, true);
+        Set(x + 2, y + 2, true);
     }
 }

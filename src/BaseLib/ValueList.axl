@@ -1,0 +1,137 @@
+namespace Base;
+
+struct ValueList[T]
+{
+    _array: Array[T];
+    _length: I32;
+
+    init()
+    {
+        self = ValueList(@_NewUnfilledArray[T](length = 2), 0);
+    }
+
+    init(capacity: I32)
+    {
+        @Require(capacity > 0);
+        self = ValueList(@_NewUnfilledArray[T](capacity), 0);
+    }
+
+    _init(array: Array[T], length: I32) {
+        _array = array;
+        _length = length;
+    }
+
+    static fun FromArray(array: Array[T]): ValueList[T] {
+        return ValueList(array, array.Length());
+    }
+
+    fun ToArray(): Array[T] {
+        if (_length == _array.Length())
+            return _array;
+        
+        // Compact the array
+        var array = @_NewUnfilledArray[T](_length);
+        @_ArrayCopyUck(_array, 0, mut array, 0, _length);
+        return array;
+    }
+
+
+    fun Length(): I32 
+        = _length;
+
+    fun IsEmpty(): Bool
+        = _length == 0;
+
+    fun Indices(): Range 
+        = 0.._length;
+
+
+    mut fun _EnsureCapacity(capacity: I32) {
+        let currentCapacity = _array.Length();
+        if (currentCapacity >= capacity) return;
+        
+        var newCapacity = currentCapacity * 2;
+        while (newCapacity < capacity)
+        { newCapacity = newCapacity * 2; }
+
+        var newArray = @_NewUnfilledArray[T](newCapacity);
+        @_ArrayCopyUck(_array, 0, mut newArray, 0, currentCapacity);
+        _array = newArray;
+    }
+
+    fun Get(index: I32): T {
+        @Require(index >= 0 && index < _length);
+        return _array.Get(index);
+    }
+
+    mut fun Set(index: I32, value: T) {
+        @Require(index >= 0 && index < _length);
+        _array.Set(index, value);
+    }
+
+    mut fun Add(item: T)
+        = Insert(item, _length);
+
+    mut fun AddArray(array: Array[T])
+        = AddArray(array, 0, array.Length());
+
+    mut fun AddArray(array: Array[T], start: I32, length: I32) {
+        @Require(start >= 0);
+        @Require(length >= 0 && start + length <= array.Length());
+
+        if (length == 0) return;
+
+        _EnsureCapacity(_length + length);
+        @_ArrayCopyUck(source = array, sourceStart = start, 
+            target = mut _array, targetStart = _length,
+            length = length);
+        _length += length;
+    }
+
+    mut fun AddList(list: ValueList[T])
+        = AddArray(list._array, 0, list._length);
+
+    mut fun Insert(item: T, index: I32) {
+        @Require(index >= 0 && index <= _length);
+
+        _EnsureCapacity(_length + 1);
+
+        let copyLength = _length - index;
+        if (copyLength > 0)
+        {
+            @_ArrayCopyUck(source = _array, sourceStart = index,
+                target = mut _array, targetStart = index + 1,
+                length = copyLength);
+        }
+
+        _array.Set(index, item);
+        _length += 1;
+    }
+
+    mut fun Swap(i: I32, j: I32) {
+        @Require(i >= 0 && i < _length);
+        @Require(j >= 0 && j < _length);
+
+        if (i == j) return;
+
+        let temp = Get(i);
+        Set(i, Get(j));
+        Set(j, temp);
+    }
+
+    mut fun Clear() {
+        _length = 0;
+    }
+
+    mut fun RemoveAt(index: I32) {
+        @Require(index >= 0 && index < _length);
+
+        if (index < _length - 1)
+            @_ArrayCopyUck(_array, index + 1, mut _array, index, _length - index - 1);
+        _length = _length - 1;
+    }
+
+    mut fun RemoveLast() {
+        RemoveAt(_length - 1);
+    }
+}

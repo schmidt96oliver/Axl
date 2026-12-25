@@ -1,0 +1,7 @@
+//@run
+
+var list = ValueList[I32]();
+list.Add(1);
+
+Print("{list.Get(0)}");
+//= 1

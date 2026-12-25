@@ -7,36 +7,37 @@ let n = 100;
 let primes = Primes(n);
 PrintLine("{primes.Length()} primes < {n}: ");
 for (p in 0..primes.Length())
-    Print("{primes.At(p)} ");
+    Print("{primes.Get(p)} ");
 
 /// Returns all primes < n
-fun Primes(n: I32): MutList[I32] {
+fun Primes(n: I32): ValueList[I32] {
     @Require(n > 2);
 
-    let sieve = MutList[Bool](capacity = n);
-    for (i in 0..n) sieve.Add(true);
+    var sieve = Array[Bool].Repeat(true, n);
     
-    sieve.At(0) = false;
-    sieve.At(1) = false;
+    // 0 and 1 are not prime
+    sieve.Set(0, false);
+    sieve.Set(1, false);
+
     var p = 2;
     while (p * p <= n) {
         var multiple = p * 2;
         while (multiple < n) {
-            sieve.At(multiple) = false;
+            sieve.Set(multiple, false);
             multiple += p;
         }
 
         for (i in p + 1..n) {
-            if (sieve.At(i)) {
+            if (sieve.Get(i)) {
                 p = i;
                 break;
             }
         }
     }
 
-    let primes = MutList[I32]();
+    var primes = ValueList[I32]();
     for (i in 0..n) {
-        if (sieve.At(i)) primes.Add(i);
+        if (sieve.Get(i)) primes.Add(i);
     }
     return primes;
 }
