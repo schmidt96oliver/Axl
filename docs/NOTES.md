@@ -4,7 +4,6 @@
 
 # Now
 
-* Remove Constvalue.Type symbols (can be derived from context)
 * Const lists with unfilled array elements => const value?
 
 * TEST: Array copies benchmark

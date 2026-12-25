@@ -37,12 +37,11 @@ public sealed record StringTypeInfo(TypeSymbol Type, FieldSymbol Utf8Field, FunS
     public ConstStructValue MakeConst(string text)
     {
         var utf8Bytes = Encoding.UTF8.GetBytes(text);
-        return new ConstStructValue(Type,
-            new Dictionary<FieldSymbol, ConstValue>
-                {
-                    [Utf8Field] = new ConstUnsafeMutBufferU8Value(utf8Bytes),
-                }
-                .ToFrozenDictionary());
+        return new ConstStructValue(new Dictionary<FieldSymbol, ConstValue>
+            {
+                [Utf8Field] = new ConstUnsafeMutBufferU8Value(utf8Bytes),
+            }
+            .ToFrozenDictionary());
     }
 }
 

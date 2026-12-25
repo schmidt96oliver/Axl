@@ -135,7 +135,7 @@ public class MirFormatter
             Operand.Move { Place: var place } => $"move {FormatPlace(place)}",
             Operand.Borrow { Place: var place } => $"borrow {FormatPlace(place)}",
             Operand.Ref { Place: var place } => $"ref {FormatPlace(place)}",
-            Operand.Const { Value: var constValue } => $"{FormatConstValue(constValue)}",
+            Operand.Const { Value: var constValue } => $"{FormatConstValue(constValue, operand.Type)}",
             Operand.ConstEval { ConstSymbol: var constSymbol } => $"consteval {constSymbol.FullName}",
 
             Operand.Unreachable => "unreachable",
@@ -177,11 +177,11 @@ public class MirFormatter
         : type.FullInternalName;
 
     
-    private static string FormatConstValue(ConstValue value) => value switch
+    private static string FormatConstValue(ConstValue value, TypeSymbol type) => value switch
     {
-        ConstStructValue structValue => FormatConstStruct(structValue),
+        ConstStructValue structValue => FormatConstStruct(structValue, type),
         ConstUnsafeMutBufferU8Value s => FormatConstBuffer(s),
-        ConstArrayValue array => FormatConstArray(array),
+        ConstArrayValue array => FormatConstArray(array, type),
         ConstVariantValue variant => FormatConstVariant(variant),
         
         bool b => b ? "true" : "false",
@@ -192,24 +192,23 @@ public class MirFormatter
         long l => l.ToString(),
     };
 
-    private static string FormatConstStruct(ConstStructValue structValue)
+    private static string FormatConstStruct(ConstStructValue structValue, TypeSymbol type)
     {
-        if (structValue.Struct.Name is "String" &&
-            structValue.FieldValues.Values is [ConstUnsafeMutBufferU8Value utf8Buffer])
+        if (type.Name is "String" && structValue.FieldValues.Values is [ConstUnsafeMutBufferU8Value utf8Buffer])
         {
             return '"' + Encoding.UTF8.GetString(utf8Buffer.Array).Replace("\n", "\\n").Replace("\r", "\\r") + '"';
         }
 
-        var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {FormatConstValue(f.Value)}");
-        return $"const struct {structValue.Struct.FullName}({string.Join(", ", fields)})";
+        var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {FormatConstValue(f.Value, f.Key.Type)}");
+        return $"const struct {type.FullName}({string.Join(", ", fields)})";
     }
 
     private static string FormatConstBuffer(ConstUnsafeMutBufferU8Value buffer)
         => "[" + string.Join(", ", buffer.Array) + "]";
 
     private static string FormatConstVariant(ConstVariantValue variant)
-        => $"{variant.Variant.FullName}({FormatConstValue(variant.Payload)})";
+        => $"{variant.Variant.FullName}({FormatConstValue(variant.Payload, variant.Variant.PayloadType)})";
 
-    private static string FormatConstArray(ConstArrayValue array)
-        => $"[{ string.Join(", ", array.Values.Select(FormatConstValue)) }]";
+    private static string FormatConstArray(ConstArrayValue array, TypeSymbol type)
+        => $"[{ string.Join(", ", array.Values.Select(v => FormatConstValue(v, type.TypeArguments[0]))) }]";
 }

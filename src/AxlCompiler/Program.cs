@@ -48,8 +48,7 @@ if (result.Diagnostics.Length > 0)
 
 Console.InputEncoding = Encoding.UTF8;
 Console.OutputEncoding = Encoding.UTF8;
-var context = new MiriContext(compilation.BaseLibrary.Unit,
-    StdIn: Console.OpenStandardInput(),
+var context = new MiriContext(StdIn: Console.OpenStandardInput(),
     StdOut: Console.OpenStandardOutput(),
     StdErr: Console.OpenStandardError(),
     Fuel: null,

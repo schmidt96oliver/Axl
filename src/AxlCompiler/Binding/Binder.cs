@@ -84,7 +84,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
 
     private TypeSymbol Unit => Base.Unit;
 
-    private ConstValue UnitConst => new ConstStructValue(Unit, []);
+    private ConstValue UnitConst => new ConstStructValue([]);
 
     private ErrorTypeSymbol ErrorType => Base.Error;
 

@@ -125,11 +125,10 @@ public sealed class TaxlEvaluator
         var stdOutStream = new MemoryStream();
         var stdErrStream = new MemoryStream();
         var result = Miri.Run(compilationResult.Program!,
-            new MiriContext(compilation.BaseLibrary.Unit,
-                StdIn: Stream.Null,
+            new MiriContext(StdIn: Stream.Null,
                 StdOut: stdOutStream, 
                 StdErr: stdErrStream,
-                fuel,
+                Fuel: fuel,
                 TryGetConstEvaluation: null));
 
         evaluator.CheckStdOut(stdOutStream.Utf8String());

@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using AxlCompiler.Binding;
-using AxlCompiler.Symbols;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
@@ -32,7 +31,7 @@ public sealed class Miri
     {
         _program = program;
         _context = context;
-        _unitValue = new StructValue(context.UnitType);
+        _unitValue = new StructValue();
         _fuel = context.Fuel;
     }
 
@@ -114,7 +113,7 @@ public sealed class Miri
  
     private StructValue ToMiriValue(ConstStructValue constStruct)
     {
-        var value = new StructValue(constStruct.Struct);
+        var value = new StructValue();
         foreach (var kvp in constStruct.FieldValues)
             value.FieldRef(kvp.Key) = ToMiriValue(kvp.Value);
         return value;
@@ -167,20 +166,20 @@ public sealed class Miri
 
     private static ConstValue? ToConstValue(StructValue structValue)
     {
-        var dict = structValue.Symbol.DeclaredMembers.OfType<FieldSymbol>()
-            .ToDictionary(field => field, field => ToConstValue(structValue.FieldRef(field)));
+        
+        var dict = structValue.FieldValues.ToDictionary(kvp => kvp.Key, kvp => ToConstValue(kvp.Value));
         if (dict.Values.Any(v => v is null)) return null;
         
-        return new ConstStructValue(structValue.Symbol, dict.ToFrozenDictionary(kvp => kvp.Key, kvp => kvp.Value!.Value));
+        return new ConstStructValue(dict.ToFrozenDictionary(kvp => kvp.Key, kvp => kvp.Value!.Value));
     }
 
     private object Copy(object value)
     {
         if (value is StructValue structValue)
         {
-            var copy = new StructValue(structValue.Symbol);
-            foreach (var field in structValue.Symbol.DeclaredMembers.OfType<FieldSymbol>())
-                copy.FieldRef(field) = Copy(structValue.FieldRef(field));
+            var copy = new StructValue();
+            foreach (var fieldAndValue in structValue.FieldValues)
+                copy.FieldRef(fieldAndValue.Key) = Copy(fieldAndValue.Value);
             return copy;
         }
 
@@ -452,7 +451,7 @@ public sealed class Miri
         // A real backend will do nothing here. We can use the chance to put
         // the struct object here, so we don't have to do it on frame preparation.
         
-        Store(newStruct.Target, frame, new StructValue(newStruct.Struct));
+        Store(newStruct.Target, frame, new StructValue());
         return new Void();
     }
 

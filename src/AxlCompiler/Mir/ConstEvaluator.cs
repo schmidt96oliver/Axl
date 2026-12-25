@@ -52,12 +52,11 @@ public sealed class ConstEvaluator
         _inProgress.Push(symbol);
 
         var stderr = new MemoryStream();
-        var miriContext = new MiriContext(_compilation.BaseLibrary.Unit, 
-            StdIn: Stream.Null,
+        var miriContext = new MiriContext(StdIn: Stream.Null,
             StdOut: Stream.Null, 
-            stderr,
+            StdErr: stderr,
             Fuel: 1000, 
-            EvaluateConst);
+            TryGetConstEvaluation: EvaluateConst);
         var result = Miri.Run(_program.GetMirFunction(symbol), _program, miriContext);
         
         // If result is cannot evaluate const, that means we have already reported an 

@@ -16,12 +16,8 @@ public sealed class ConstArrayValue(ImmutableArray<ConstValue> values)
     public ImmutableArray<ConstValue> Values { get; } = values;
 }
 
-public sealed class ConstStructValue(TypeSymbol @struct, FrozenDictionary<FieldSymbol, ConstValue> fieldValues)
+public sealed class ConstStructValue(FrozenDictionary<FieldSymbol, ConstValue> fieldValues)
 {
-    /// <summary>
-    /// <see cref="TypeSymbol"/>, because it might be specialized.
-    /// </summary>
-    public TypeSymbol Struct { get; } = @struct;
     public FrozenDictionary<FieldSymbol, ConstValue> FieldValues { get; } = fieldValues;
 }
 

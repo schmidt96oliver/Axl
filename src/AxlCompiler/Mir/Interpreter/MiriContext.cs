@@ -33,9 +33,7 @@ public sealed class MiriBenchmark
 /// with <see cref="MiriResult.CannotEvaluateConst"/>. If <paramref name="TryGetConstEvaluation"/>
 /// is <c>null</c>, Miri will run constants like a static fun.
 /// </param>
-public sealed record MiriContext(
-    TypeSymbol UnitType,
-    Stream StdIn,
+public sealed record MiriContext(Stream StdIn,
     Stream StdOut,
     Stream StdErr,
     int? Fuel,

@@ -26,7 +26,7 @@ public class Lowerer
     {
         get
         {
-            field ??= new ConstStructValue(Unit, []);
+            field ??= new ConstStructValue([]);
             return field;
         }
     }
