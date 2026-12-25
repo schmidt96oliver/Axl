@@ -4,12 +4,7 @@ using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Binding;
 
-public union ConstValue(byte, int, long, float, double, bool, ConstUnsafeMutBufferU8Value, ConstStructValue, ConstVariantValue, ConstArrayValue);
-
-public class ConstUnsafeMutBufferU8Value(byte[] array)
-{
-    public byte[] Array { get; } = array;
-}
+public union ConstValue(byte, int, long, float, double, bool, ConstStructValue, ConstVariantValue, ConstArrayValue);
 
 /// <param name="values">
 /// Items can be <c>null</c>, if they were unfilled at runtime. We keep them as a constant,

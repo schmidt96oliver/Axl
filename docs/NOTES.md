@@ -4,30 +4,23 @@
 
 # Now
 
-* TEST: Array copies benchmark
-* Benchmark: Add detailed block+instruction for allocations and copies
-  * Then, measure List (add has 3 copies??) and InsertionSort (maaany copies ???)
+* Claude adventures (probably before merge)
+* Reduce copy counts: Argument temps, liveness, owned parameter
+    * Record Miri location of "marked as shared" and "copy" and each allocation
+    * TEST: Array copies benchmark
 
-* Remove `IsMut` in favor of `Mode is Mut` test
-* move, borrow, copy: Definite Initialization?
-
-* **Split `At` by `mut` return**
-    * `mut fun At(i: I32): mut T` is picked for assignment, or if there is no non-mut fun
-    * `fun At(i: I32): T` is picked for normal access
-    * Relaxes "overloads by arity only", but picks by usage and not by type
-    * Tricky: `grid.At(0).Add(1)` needs the `mut` one, but that's only known after `Add` is bound
-* **Exclusivity check**
-    * Should run on MIR, now that there are borrows
+* `mut` as a mode (remove RefType)
+* `mut` exclusivity on Mir
     * Compound assignment should probably evaluate left-to-right with a borrow/exclusivity check
     * Can't see every overlap through a class: `F(c.List, c)`
     * currently `F(l, mut l)` sees changes of the second `l` in the first
-* **`mut` as a parameter mode in MIR** instead of a `RefType`
-* **Struct layout**
-    * Drop struct layout check
-    * Replace with `Inhabitation check`
-    * Implicit boxing at cycles
+* spike subscripts with get, set, modify (experiment how exactly that looks)
 
 # Questions / Little ones
+
+* Remove `IsMut` in favor of `Mode is Mut` test
+* Liveness: Turn last copy into move; gets rid of LowerReturn special case
+* Make all init parameters owned
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 
@@ -36,11 +29,15 @@
 # Loose Ends
 
 * Mut exclusivity check
-* Enums struct layout check
 
 * fix: Completion on lhs after `is`
     * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered
     * Even if lookup options sees them, they would not pass speculative binding
+
+* **Struct layout**
+    * Drop struct layout check
+    * Replace with `Inhabitation check`
+    * Implicit boxing at cycles
 
 # Corpus holes
 
@@ -53,7 +50,7 @@ Operators
 
 Classes
 
-* [ ] Generic class at runtime (only `MutList` uses one)
+* [ ] Generic class at runtime
 * [ ] Custom class `init(...)` body
 * [ ] Definite-initialization checks in class inits
 * [x] Class `self` is read-only (`self = Ref()` inside a class init)
@@ -63,8 +60,7 @@ Classes
 
 `_` visibility
 
-* [ ] Base's `_` names invisible without `//@internals-visible`: `"x"._utf8` gives `UndefinedMember`
-* [ ] Same for `@_BufferNew`: gives `UndefinedName`
+* [ ] Base's `_` names invisible without `//@internals-visible`: `"x".Utf8` gives `UndefinedMember`
 * [ ] Members inherit internal-ness from their owner
 
 Target typing (negative rules)
@@ -96,10 +92,9 @@ BaseLib API with no corpus use
 
 * [ ] `AddWrapped`, `SubWrapped`, `MulWrapped` (I32 and I64)
 * [ ] `Unreachable()`
-* [ ] `MutList.RemoveAt`
-* [x] `MutList(capacity = n)`
-* [ ] `MutList.At` out of bounds
-* [ ] `String.Length()` (bytes vs. characters for `"ä"`)
+* [ ] `List.RemoveAt`
+* [x] `List(capacity = n)`
+* [ ] `List.Get/Set` out of bounds
 * [ ] `String ==` with different lengths and empty strings
 * [ ] `Io.File`: `StdOut.WriteString`
 * [ ] `Io.File`: `ReadString` on the empty test StdIn
@@ -114,7 +109,7 @@ Inits
 
 Programs
 
-* [ ] 3–5 AoC-shaped programs (e.g. parse numbers into a `MutList`, sort with a generic fun; grid simulation with
+* [ ] 3–5 AoC-shaped programs (e.g. parse numbers into a `List`, sort with a generic fun; grid simulation with
   classes)
 
 Smaller gaps

@@ -21,7 +21,6 @@ public sealed class Miri
     private readonly MirProgram _program;
     private readonly MiriContext _context;
 
-    private readonly Dictionary<ConstUnsafeMutBufferU8Value, BufferValue> _literals = [];
     private readonly Dictionary<ConstArrayValue, ArrayValue> _arrayConsts = [];
     private readonly List<Stream> _files = [];
     private readonly StructValue _unitValue;
@@ -81,21 +80,10 @@ public sealed class Miri
     {
         ConstStructValue constStructValue => ToMiriValue(constStructValue),
         ConstArrayValue constArray => ToMiriValue(constArray),
-        ConstUnsafeMutBufferU8Value u8Buffer => ToMiriValue(u8Buffer),
         ConstVariantValue constVariant => new EnumVariantValue(constVariant.Variant, ToMiriValue(constVariant.Payload)),
         bool or double or float or byte or int or long  => constValue.Value,
     };
 
-    private BufferValue ToMiriValue(ConstUnsafeMutBufferU8Value u8Buffer)
-    {
-        if (!_literals.TryGetValue(u8Buffer, out var buffer))
-        {
-            buffer = new BufferValue([.. u8Buffer.Array.Cast<object>()], isFrozen: true);
-            _literals[u8Buffer] = buffer;
-        }
-
-        return buffer;
-    }
 
     private ArrayValue ToMiriValue(ConstArrayValue constArray)
     {
@@ -132,23 +120,10 @@ public sealed class Miri
         float f => f,
         int i => i,
         long l => l,
-        BufferValue bufferValue => ToConstValue(bufferValue),
         ArrayValue arrayValue => ToConstValue(arrayValue),
         ClassValue or Pointer => null,
         _ => throw new UnreachableException($"Unknown miri value type {miriValue.GetType().Name}.")
     };
-
-    private static ConstValue? ToConstValue(BufferValue bufferValue)
-    {
-        var array = new byte[bufferValue.ReadOnly.Length];
-        for (var i = 0; i < array.Length; i++)
-        {
-            if (bufferValue.ReadOnly[i] is not byte b)
-                return null;
-            array[i] = b;
-        }
-        return new ConstUnsafeMutBufferU8Value(array);
-    }
 
     private static ConstValue? ToConstValue(ArrayValue arrayValue)
     {
@@ -256,9 +231,6 @@ public sealed class Miri
     {
         // A pointer follows only struct fields after the root. It resets
         // at every class or buffer value.
-
-        if (pointer.Root.IsFrozen)
-            throw new PanicException("Store in frozen memory.");
 
         if (pointer.Path.Length == 0)
         {
@@ -703,43 +675,6 @@ public sealed class Miri
             case VmCallKind.ArrayLength:
                 return ((ArrayValue)args[0]).Values.Length;
             
-            case VmCallKind.BufferNew:
-                _context.Benchmark?.AddAllocation();
-                return new BufferValue(new object[(int)args[0]], isFrozen: false);
-
-            case VmCallKind.BufferFreeze:
-                ((BufferValue)args[0]).Freeze();
-                return _unitValue;
-            
-            case VmCallKind.BufferAt:
-            {
-                var bufferValue = (BufferValue)args[0];
-                return new Pointer(new PointerRoot.BufferAt(bufferValue, (int)args[1]));
-            }
-            
-            case VmCallKind.BufferLength:
-                return ((BufferValue)args[0]).Length;
-            
-            case VmCallKind.BufferCopy:
-            {
-                // fun BufferCopy[T](source: UnsafeMutBuffer[T], sourceStart: I32, 
-                // target: UnsafeMutBuffer[T], targetStart: I32, length: I32);
-                
-                var source = ((BufferValue)args[0]).ReadOnly;
-                var sourceStart = (int)args[1];
-
-                var target = ((BufferValue)args[2]).Mutable;
-                
-                var targetStart = (int)args[3];
-                var length = (int)args[4];
-
-                source.Slice(sourceStart, length).CopyTo(target.AsSpan(targetStart, length));
-                for (var i = targetStart; i < targetStart + length; i++)
-                    target[i] = Copy(target[i]!);
-                
-                return _unitValue;
-            }
-
             case VmCallKind.WriteFile:
             {
                 // fun WriteFile(handle: I32, buffer: Array[U8], start: I32, length: I32): I32;

@@ -27,11 +27,6 @@ public enum VmCallKind
     ArrayLength,
     ArrayCopyUck,
     
-    BufferNew,
-    BufferAt,
-    BufferLength,
-    BufferCopy,
-    BufferFreeze,
     WriteFile,
     ReadFile,
 }

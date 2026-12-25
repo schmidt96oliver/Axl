@@ -180,7 +180,6 @@ public class MirFormatter
     private static string FormatConstValue(ConstValue value, TypeSymbol type) => value switch
     {
         ConstStructValue structValue => FormatConstStruct(structValue, type),
-        ConstUnsafeMutBufferU8Value s => FormatConstBuffer(s),
         ConstArrayValue array => FormatConstArray(array, type),
         ConstVariantValue variant => FormatConstVariant(variant),
         
@@ -202,9 +201,6 @@ public class MirFormatter
         var fields = structValue.FieldValues.Select(f => $"{f.Key.Name} = {FormatConstValue(f.Value, f.Key.Type)}");
         return $"const struct {type.FullName}({string.Join(", ", fields)})";
     }
-
-    private static string FormatConstBuffer(ConstUnsafeMutBufferU8Value buffer)
-        => "[" + string.Join(", ", buffer.Array) + "]";
 
     private static string FormatConstVariant(ConstVariantValue variant)
         => $"{variant.Variant.FullName}({FormatConstValue(variant.Payload, variant.Variant.PayloadType)})";

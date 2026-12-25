@@ -294,7 +294,7 @@ public sealed class BaseLibrary(Compilation compilation)
 
     private FunSymbol MakeArrayLength()
     {
-        // fun @_ArrayLength[T](array: UnsafeMutBuffer[T]): I32;
+        // fun @_ArrayLength[T](array: Array[T]): I32;
 
         var definition = new MagicFunDefinition(compilation, "@_ArrayLength", VmCallKind.ArrayLength);
         var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);
