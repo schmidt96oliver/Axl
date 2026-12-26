@@ -7,12 +7,12 @@ struct List[T]
 
     init()
     {
-        self = List(@_NewUnfilledArray[T](length = 2), 0);
+        self = List[T](capacity = 2);
     }
 
     init(capacity: I32)
     {
-        @Require(capacity > 0);
+        @Require(capacity >= 0);
         self = List(@_NewUnfilledArray[T](capacity), 0);
     }
 
@@ -50,7 +50,7 @@ struct List[T]
         let currentCapacity = _array.Length();
         if (currentCapacity >= capacity) return;
         
-        var newCapacity = currentCapacity * 2;
+        var newCapacity = if (currentCapacity <= 1) 2 else currentCapacity * 2;
         while (newCapacity < capacity)
         { newCapacity = newCapacity * 2; }
 

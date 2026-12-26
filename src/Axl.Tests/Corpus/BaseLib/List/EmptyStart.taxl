@@ -1,0 +1,7 @@
+//@run
+
+
+var list = List[I32].FromArray(Array[I32].Empty());
+list.Add(1);
+Print("{ list.Get(0) }");
+//= 1

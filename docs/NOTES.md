@@ -16,6 +16,8 @@
     * currently `F(l, mut l)` sees changes of the second `l` in the first
 * spike subscripts with get, set, modify (experiment how exactly that looks)
 
+* Infer type arguments from expected type
+
 # Questions / Little ones
 
 * Remove `IsMut` in favor of `Mode is Mut` test

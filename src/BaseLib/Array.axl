@@ -33,4 +33,7 @@ struct Array[T] {
         for (i in 0..count) array.Set(i, value);
         return array;
     }
+
+    static fun Empty(): Array[T]
+        = @_NewUnfilledArray[T](0);
 }
