@@ -25,6 +25,19 @@ Just like the Axolotl, Axl's animal.
                     ⠀⠀⠀⠀⠀⠈⠉⠉⠛⠛⢷⣤⣀⣠⣦⣄⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣠⣴⣟⣁⣴⠟⠀⠀⠀⠀⠀⠀⠀           
                     ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠀⠀⠉⠉⠛⠛⠓⠶⠶⠶⠶⠖⠛⠛⠉⠁⠀⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀           
 
+# The Zen of Axl
+
+* Simplicity and fun over rigor.
+* Know what's going on, without ceremony.
+* No null, no subtyping, no hidden conversions. No surprises.
+* Values by default. Shared state is a class.
+* The editor is part of the language.
+* Base is just Axl you can look at.
+* Fail at compile time if you can, loudly if you must. A panic ends everything.
+
+* Removing things is progress.
+* Simple now, fast later.
+
 # Adventures to go on
 
 * Panic: Line numbers and stacktraces
@@ -66,35 +79,6 @@ Just like the Axolotl, Axl's animal.
     * Namespaces cannot be added to if in another Compilation
     * LSP automatically opens referenced Compilations
 
-# The Zen of Axl
-
-## The language
-
-When two lines disagree, the upper one wins.
-
-* Simple to read beats exact.
-* Know what's going on, without ceremony.
-* Values by default, and every value can be copied. Shared and mutable? That's a class.
-* No null, no subtyping, no hidden conversions.
-* Explicit beats generated. Generation is something you ask for.
-* Magic is marked
-* The editor is part of the language.
-* Base is just Axl.
-* Fail at compile time if you can, loudly if you must. A panic ends everything.
-* The compiler may copy less, never differently.
-
-## The project
-
-* Fun before rigor.
-* Uncomplicated beats complete.
-* Removing things is progress.
-* Simple now, fast later. Now never promises what later can't remove.
-
-## Conventions
-
-* A struct never writes through its own references.
-  Shared and mutable is a class; everything else is a struct. Immutability is shallow.
-* A `;` where a body would go means the compiler writes it.
 
 # Symbol Guide
 
