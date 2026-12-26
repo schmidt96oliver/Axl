@@ -16,6 +16,9 @@ public closed record PointerRoot
         /// <inheritdoc />
         public override void Store(object value)
             => Frame.Store(Def, value);
+
+        /// <inheritdoc />
+        public override string ToString() => Frame.Formatter.FormatLocalName(Def);
     }
 
     public sealed record ClassField(ClassValue ClassValue, FieldSymbol Field) : PointerRoot
@@ -27,5 +30,8 @@ public closed record PointerRoot
         /// <inheritdoc />
         public override void Store(object value)
             => ClassValue.Fields[Field] = value;
+
+        /// <inheritdoc />
+        public override string ToString() => Field.FullName;
     }
 }

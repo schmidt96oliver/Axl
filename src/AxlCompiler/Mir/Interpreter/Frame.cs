@@ -24,6 +24,9 @@ public sealed class Frame(MutMirFunction function) : IDisposable
     /// </summary>
     public MutBasicBlock CurrentBlock = function.Entry;
 
+    public string LocationText 
+        => $"{Function.DisplayName}: {Formatter.FormatBlockName(CurrentBlock)}, {CurrentInstruction?.ToString() ?? "terminator"}";
+    
     /// <summary>
     /// The instruction this frame is currently at.
     /// <c>null</c> for the terminator.

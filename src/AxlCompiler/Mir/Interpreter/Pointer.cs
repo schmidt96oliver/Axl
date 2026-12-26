@@ -20,6 +20,13 @@ public sealed class Pointer(PointerRoot root)
 
     public Pointer ExtendByPayload(VariantSymbol asVariant)
         => new(Root) { Path = [.. Path, new Projection.Payload(asVariant)] };
+
+    /// <inheritdoc />
+    public override string ToString() => string.Join(".", Path.Select(projection => projection switch
+    {
+        Projection.Field (var symbol) => symbol.Name,
+        Projection.Payload (var variant) => $"as {variant.Name}",
+    }).Prepend(Root.ToString()));
 }
 
 public closed record Projection

@@ -53,12 +53,17 @@ var context = new MiriContext(StdIn: Console.OpenStandardInput(),
     StdErr: Console.OpenStandardError(),
     Fuel: null,
     TryGetConstEvaluation: null,
-    Benchmark: new MiriBenchmark());
+    Benchmark: new MiriRecorder(recordArrayCopies: true));
 Miri.Run(result.Program!, context);
 
 Console.WriteLine();
 Console.WriteLine($"[BENCHMARK: {context.Benchmark!.ExecutedInstructions} instructions, {
-    context.Benchmark!.ExecutedCalls} calls, {
-    context.Benchmark!.Allocations} allocations, {
-    context.Benchmark!.CopiedArrays} array copies, {
-    context.Benchmark!.UsedFuel} used fuel]");
+context.Benchmark!.ExecutedCalls} calls, {
+context.Benchmark!.Allocations} allocations, {
+context.Benchmark!.UsedFuel} used fuel]");
+Console.WriteLine($"{context.Benchmark!.CopiedArrays} array copies at:");
+
+foreach (var copy in context.Benchmark!.ArrayCopies.Take(15))
+{
+    Console.WriteLine($"  {copy.Array} shared at ==> " + string.Join(" | ", copy.ShareLocations));
+}

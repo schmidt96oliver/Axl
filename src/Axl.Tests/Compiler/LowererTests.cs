@@ -7,7 +7,7 @@ namespace Axl.Tests.Compiler;
 
 public sealed class LowererTests
 {
-    private MiriBenchmark Run(string input)
+    private MiriRecorder Run(string input)
     {
         var compilation = Compilation.From(SourceText.From(input))
             .WithBaseLibrary()
@@ -17,7 +17,7 @@ public sealed class LowererTests
         result.Diagnostics.ShouldBeEmpty();
         result.Program.ShouldNotBeNull();
 
-        var benchmark = new MiriBenchmark();
+        var benchmark = new MiriRecorder();
         Miri.Run(result.Program, new MiriContext(Stream.Null, Stream.Null, Stream.Null, Fuel: null, TryGetConstEvaluation: null, Benchmark: benchmark));
         return benchmark;
     }

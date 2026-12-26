@@ -79,27 +79,8 @@ public sealed class Miri
         }
     }
 
-    private string StackTrace()
-    {
-        var builder = new StringBuilder();
-        foreach (var frame in _frames)
-        {
-            builder.Append("at ");
-            builder.Append(frame.Function.DisplayName);
-            builder.Append(": ");
-            builder.Append(frame.Formatter.FormatBlockName(frame.CurrentBlock));
-            builder.Append(", ");
-            if (frame.CurrentInstruction is { } instruction)
-                builder.Append(instruction);
-            else
-                builder.Append("terminator");
-
-            builder.AppendLine();
-        }
-
-        return builder.ToString();
-    }
-
+    private string StackTrace() => string.Join('\n', _frames.Select(frame =>
+        $"at {frame.LocationText}"));
 
     #region Values
 
@@ -199,6 +180,7 @@ public sealed class Miri
             // Just set the flag and return the same value
             // to mimic copy-on-write.
             array.IsShared = true;
+            _context.Benchmark?.ArrayShared(array, Frame);
             return array;
         }
 
@@ -242,7 +224,7 @@ public sealed class Miri
         };
     }
 
-    private static object Read(Pointer pointer)
+    internal static object Read(Pointer pointer)
     {
         // A pointer follows only struct fields after the root. It resets
         // at every class or buffer value.
@@ -354,20 +336,20 @@ public sealed class Miri
         using var frame = PrepareFrame(mirFun, arguments);
         _frames.Push(frame);
         
-        _context.Benchmark?.AddCall();
+        _context.Benchmark?.Call();
         
         while (true)
         {
             while(frame.CurrentInstruction is int i && i < frame.CurrentBlock.Instructions.Count)
             {
-                _context.Benchmark?.AddInstruction();
+                _context.Benchmark?.Instruction();
                 RunInstruction(frame.CurrentBlock.Instructions[i]);
                 frame.CurrentInstruction++;
             }
 
             // Terminator counts as one instruction
             frame.CurrentInstruction = null;
-            _context.Benchmark?.AddInstruction();
+            _context.Benchmark?.Instruction();
 
             if (frame.CurrentBlock.Terminator is Terminator.Return)
             {
@@ -447,7 +429,7 @@ public sealed class Miri
     
     private Void RunNewClass(Instruction.NewClass newClass)
     {
-        _context.Benchmark?.AddAllocation();
+        _context.Benchmark?.Allocation();
         var value = new ClassValue(newClass.Class);
         Store(newClass.Target, value);
         return new Void();
@@ -641,7 +623,7 @@ public sealed class Miri
         
         if (array.IsShared)
         {
-            _context.Benchmark?.AddArrayCopy();
+            _context.Benchmark?.ArrayCopied(ptr, Frame);
             var copy = array.Copy(Copy);
             StoreThrough(ptr, copy);
             return copy;
@@ -655,7 +637,7 @@ public sealed class Miri
         switch (vmCallKind)
         {
             case VmCallKind.NewUnfilledArray:
-                _context.Benchmark?.AddAllocation();
+                _context.Benchmark?.Allocation();
                 return new ArrayValue(new object?[(int)args[0]]);
 
             case VmCallKind.ArrayGetUck:

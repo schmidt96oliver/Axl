@@ -5,7 +5,6 @@
 # Now
 
 * Reduce copy counts: Argument temps, liveness, owned parameter
-    * Record Miri location of "marked as shared" and "copy" and each allocation
     * TEST: Array copies benchmark
 
 * `mut` as a mode (remove RefType)

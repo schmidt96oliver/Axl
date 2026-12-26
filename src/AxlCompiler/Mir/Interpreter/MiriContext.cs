@@ -1,10 +1,17 @@
-﻿using AxlCompiler.Binding;
+﻿using System.Collections.Immutable;
+using AxlCompiler.Binding;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir.Interpreter;
 
-public sealed class MiriBenchmark
+public sealed class MiriRecorder(bool recordArrayCopies = false)
 {
+    public readonly record struct ArrayCopy(string Array, string CopyLocation, ImmutableArray<string> ShareLocations);
+    
+    private readonly Dictionary<ArrayValue, List<string>> _arrayShares = [];
+    private readonly List<ArrayCopy> _arrayCopies = [];
+    
+    
     public int ExecutedInstructions { get; private set; }
 
     public int ExecutedCalls { get; private set; }
@@ -13,14 +20,38 @@ public sealed class MiriBenchmark
 
     public int UsedFuel { get; private set; }
 
-    public int CopiedArrays { get; private set; }
+    public int CopiedArrays => recordArrayCopies 
+        ? _arrayCopies.Count 
+        : throw new InvalidOperationException("Array copies are not recorded.");
+
+    public IEnumerable<ArrayCopy> ArrayCopies => recordArrayCopies
+        ? _arrayCopies
+        : throw new InvalidOperationException("Array copies are not recorded.");
 
 
-    internal void AddInstruction() => ExecutedInstructions++;
-    internal void AddCall() => ExecutedCalls++;
+    internal void Instruction() => ExecutedInstructions++;
+    internal void Call() => ExecutedCalls++;
     internal void UseFuel() => UsedFuel++;
-    internal void AddAllocation() => Allocations++;
-    internal void AddArrayCopy() => CopiedArrays++;
+    internal void Allocation() => Allocations++;
+
+    internal void ArrayShared(ArrayValue array, Frame frame)
+    {
+        if (!recordArrayCopies) return;
+        
+        if (_arrayShares.TryGetValue(array, out var shares))
+            shares.Add(frame.LocationText);
+        else
+            _arrayShares[array] = [frame.LocationText];
+    }
+
+    internal void ArrayCopied(Pointer array, Frame frame)
+    {
+        if (!recordArrayCopies) return;
+        
+        var value = (ArrayValue)Miri.Read(array);
+        var shares = _arrayShares.GetValueOrDefault(value);
+        _arrayCopies.Add(new ArrayCopy(array.ToString(), frame.LocationText, shares is { } ? [.. shares] : []));
+    }
 }
 
 /// <param name="Fuel">
@@ -38,4 +69,4 @@ public sealed record MiriContext(Stream StdIn,
     Stream StdErr,
     int? Fuel,
     Func<ConstSymbol, ConstValue?>? TryGetConstEvaluation,
-    MiriBenchmark? Benchmark = null);
+    MiriRecorder? Benchmark = null);
