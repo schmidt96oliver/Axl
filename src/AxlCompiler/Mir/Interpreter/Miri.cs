@@ -339,37 +339,13 @@ public sealed class Miri
 
             // The jump or return counts as one instruction.
             _context.Benchmark?.AddInstruction();
-            
+
+            if (block.Terminator is Terminator.Return)
+                return frame.Read(mirFun.Return);
+
             var prevBlock = block;
-            switch (block.Terminator)
-            {
-                case Terminator.Goto @goto:
-                {
-                    block = @goto.Block;
-                    break;
-                }
+            block = EvaluateTerminator(block.Terminator, frame);
 
-                case Terminator.Branch branch:
-                {
-                    var condition = EvaluateOperand(branch.Condition, frame);
-                    block = (bool)condition ? branch.True : branch.False;
-                    break;
-                }
-
-                case Terminator.SwitchEnum switchEnum:
-                {
-                    var operand = (EnumVariantValue)EvaluateOperand(switchEnum.Operand, frame);
-                    block = switchEnum.JumpPairs.First(pair => pair.Item1 == operand.Variant).Item2;
-                    break;
-                }
-                
-                case Terminator.Return:
-                    return frame.Read(mirFun.Return);
-
-                default:
-                    throw new UnreachableException($"Unknown terminator {block.Terminator?.GetType().Name ?? "null"}");
-            }
-            
             // This is a rough estimate of backward edges. It overcounts, because it depends
             // on instantiation order rather than a pass. But this still protects infinite
             // cycles, provide some "linear code" freedom and is a quick check without another
@@ -379,6 +355,26 @@ public sealed class Miri
         }
     }
 
+    private MutBasicBlock EvaluateTerminator(Terminator? terminator, Frame frame) => terminator switch
+    {
+        Terminator.Goto @goto => @goto.Block,
+        Terminator.Branch branch => (bool)EvaluateOperand(branch.Condition, frame)
+            ? branch.True
+            : branch.False,
+        Terminator.SwitchEnum switchEnum => EvaluateSwitchEnum(switchEnum, frame),
+
+        Terminator.Return => throw new UnreachableException("Handled above."),
+        Terminator.Unreachable => throw new InvalidOperationException("Ran into unreachable code."),
+        Terminator.MissingReturn => throw new InvalidOperationException("Cannot execute missing return."),
+        null => throw new InvalidOperationException("Missing terminator."),
+    };
+
+    private MutBasicBlock EvaluateSwitchEnum(Terminator.SwitchEnum switchEnum, Frame frame)
+    {
+        var operand = (EnumVariantValue)EvaluateOperand(switchEnum.Operand, frame);
+        return switchEnum.JumpPairs.First(pair => pair.Item1 == operand.Variant).Item2;
+    }
+    
     private Void RunInstruction(Instruction instruction, Frame frame) => instruction switch
     {
         Instruction.Assign assign => RunAssign(frame, assign),

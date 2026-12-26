@@ -4,7 +4,6 @@
 
 # Now
 
-* Claude adventures (probably before merge)
 * Reduce copy counts: Argument temps, liveness, owned parameter
     * Record Miri location of "marked as shared" and "copy" and each allocation
     * TEST: Array copies benchmark
@@ -40,6 +39,39 @@
     * Drop struct layout check
     * Replace with `Inhabitation check`
     * Implicit boxing at cycles
+
+* **Compound Assign awkwardnesses**
+```
+var i = 1;
+
+let w = Wrap(10);
+w.Item(mut i) += i;
+PrintLine("{w.Value}");
+
+var j = 1;
+let v = Wrap(10);
+v.Item(mut j) += j + 0;
+PrintLine("{v.Value}");
+
+class Wrap {
+Value: I32;
+init;
+fun Item(mut n: I32): mut I32 { n = 5; return mut Value; }
+}
+```
+```
+fun Bump(mut n: I32): I32 { n += 1; return n; }
+fun Show(a: I32, b: Maybe[I32]) { if (b is .Some(let v)) PrintLine("{a} {v}"); }
+var i = 1;
+Show(i, .Some(Bump(mut i)));
+```
+```
+struct R { X: I32; init; }
+fun Bump(mut n: I32): R { n += 1; return R(n); }
+fun Show(a: I32, b: I32) { PrintLine("{a} {b}"); }
+var i = 1;
+Show(i, Bump(mut i).X);
+```
 
 # Corpus holes
 
