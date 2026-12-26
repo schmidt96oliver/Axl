@@ -6,7 +6,7 @@ public sealed class MutBasicBlock(MutMirFunction mirFunction, string debugLabel 
     
     public MutMirFunction MirFunction { get; } = mirFunction;
     public string DebugLabel { get; } = debugLabel;
-    public IReadOnlyList<Instruction> Instructions => _instructions.AsReadOnly();
+    public IReadOnlyList<Instruction> Instructions => _instructions;
 
 
     public Terminator? Terminator

@@ -10,8 +10,6 @@ using AxlCompiler.Binding;
 
 namespace AxlCompiler.Mir.Interpreter;
 
-
-
 public sealed class Miri
 {
     private sealed class OutOfFuelException : Exception;
@@ -20,12 +18,15 @@ public sealed class Miri
 
     private readonly MirProgram _program;
     private readonly MiriContext _context;
+    private readonly Stack<Frame> _frames = [];
 
     private readonly Dictionary<ConstArrayValue, ArrayValue> _arrayConsts = [];
     private readonly List<Stream> _files = [];
     private readonly StructValue _unitValue;
     private int? _fuel;
 
+    private Frame Frame => _frames.Peek();
+    
     private Miri(MirProgram program, MiriContext context)
     {
         _program = program;
@@ -45,19 +46,19 @@ public sealed class Miri
         miri._files.Add(context.StdIn);
         miri._files.Add(context.StdOut);
         miri._files.Add(context.StdErr);
-        
+
         try
         {
             var miriReturnValue = miri.Call(function, []);
             var constReturnValue = ToConstValue(miriReturnValue);
             if (constReturnValue is null)
                 return new MiriResult.HeapAllocatedConst();
-            
+
             return new MiriResult.Ok(constReturnValue.Value);
         }
         catch (PanicException panic)
         {
-            var utf8 = Encoding.UTF8.GetBytes(panic.Message);
+            var utf8 = Encoding.UTF8.GetBytes(panic.Message + "\n" + miri.StackTrace());
             context.StdErr.Write("Miri panicked: "u8);
             context.StdErr.Write(utf8, 0, utf8.Length);
             context.StdErr.Write("\n"u8);
@@ -71,6 +72,32 @@ public sealed class Miri
         {
             return new MiriResult.CannotEvaluateConst();
         }
+        catch (Exception e)
+        {
+            var message = e.Message + "\n" + miri.StackTrace();
+            throw new Exception(message, e);
+        }
+    }
+
+    private string StackTrace()
+    {
+        var builder = new StringBuilder();
+        foreach (var frame in _frames)
+        {
+            builder.Append("at ");
+            builder.Append(frame.Function.DisplayName);
+            builder.Append(": ");
+            builder.Append(frame.Formatter.FormatBlockName(frame.CurrentBlock));
+            builder.Append(", ");
+            if (frame.CurrentInstruction is { } instruction)
+                builder.Append(instruction);
+            else
+                builder.Append("terminator");
+
+            builder.AppendLine();
+        }
+
+        return builder.ToString();
     }
 
 
@@ -190,22 +217,22 @@ public sealed class Miri
     }
 
 
-    private Pointer PointerTo(Place place, Frame frame) =>
+    private Pointer PointerTo(Place place) =>
         place switch
         {
-            Place.Local local => new Pointer(new PointerRoot.Local(frame, local.Def)),
-            Place.Field field => PointerToField(field, frame),
+            Place.Local local => new Pointer(new PointerRoot.Local(Frame, local.Def)),
+            Place.Field field => PointerToField(field),
 
-            Place.Payload payload => PointerTo(payload.Subject, frame).ExtendByPayload(payload.AsVariant),
+            Place.Payload payload => PointerTo(payload.Subject).ExtendByPayload(payload.AsVariant),
             
-            Place.Deref { Reference: var ptr } => (Pointer)Read(ptr, frame),
+            Place.Deref { Reference: var ptr } => (Pointer)Read(ptr),
             Place.Discard => throw new InvalidOperationException("Cannot make pointer to discard."),
             Place.Error => throw new UnreachableException(),
         };
 
-    private Pointer PointerToField(Place.Field place, Frame frame)
+    private Pointer PointerToField(Place.Field place)
     {
-        var pointerToReceiver = PointerTo(place.Receiver, frame);
+        var pointerToReceiver = PointerTo(place.Receiver);
         var receiverValue = Read(pointerToReceiver);
         return receiverValue switch
         {
@@ -282,40 +309,40 @@ public sealed class Miri
         return ref variantValue.PayloadRef();
     }
     
-    private void Store(Place place, Frame frame, object value)
+    private void Store(Place place, object value)
     {
         // Going through a pointer tests pointer logic and keeps a single path for read and store.
         // Fast-path for locals increases the performance tremendously.
         
         if (place is Place.Local local)
         {
-            frame.Store(local.Def, value);
+            Frame.Store(local.Def, value);
             return;
         }
         
         if (place is Place.Discard)
             return;
         
-        StoreThrough(PointerTo(place, frame), value);
+        StoreThrough(PointerTo(place), value);
     }
 
-    private object Read(Place place, Frame frame)
+    private object Read(Place place)
     {
         // Going through a pointer tests pointer logic and keeps a single path for read and store.
         // Fast-path for locals increases the performance tremendously.
         
         if (place is Place.Local local)
-            return frame.Read(local.Def);
+            return Frame.Read(local.Def);
         
         if (place is Place.Discard)
             throw new InvalidOperationException("Cannot read from discard.");
-        return Read(PointerTo(place, frame));
+        return Read(PointerTo(place));
     }
 
 
     private Frame PrepareFrame(MutMirFunction mirFun, ImmutableArray<object> arguments)
     {
-        var frame = new Frame();
+        var frame = new Frame(mirFun);
         for (var i = 0; i < mirFun.Parameters.Length; i++)
             frame.Store(mirFun.Parameters[i], arguments[i]);
         
@@ -325,43 +352,49 @@ public sealed class Miri
     private object Call(MutMirFunction mirFun, ImmutableArray<object> arguments)
     {
         using var frame = PrepareFrame(mirFun, arguments);
+        _frames.Push(frame);
         
         _context.Benchmark?.AddCall();
         
-        var block = mirFun.Entry;
         while (true)
         {
-            foreach (var instruction in block.Instructions)
+            while(frame.CurrentInstruction is int i && i < frame.CurrentBlock.Instructions.Count)
             {
                 _context.Benchmark?.AddInstruction();
-                RunInstruction(instruction, frame);
+                RunInstruction(frame.CurrentBlock.Instructions[i]);
+                frame.CurrentInstruction++;
             }
 
-            // The jump or return counts as one instruction.
+            // Terminator counts as one instruction
+            frame.CurrentInstruction = null;
             _context.Benchmark?.AddInstruction();
 
-            if (block.Terminator is Terminator.Return)
+            if (frame.CurrentBlock.Terminator is Terminator.Return)
+            {
+                _frames.Pop();
                 return frame.Read(mirFun.Return);
+            }
 
-            var prevBlock = block;
-            block = EvaluateTerminator(block.Terminator, frame);
+            var prevBlock = frame.CurrentBlock;
+            frame.CurrentBlock = EvaluateTerminator(frame.CurrentBlock.Terminator);
+            frame.CurrentInstruction = 0;
 
             // This is a rough estimate of backward edges. It overcounts, because it depends
             // on instantiation order rather than a pass. But this still protects infinite
             // cycles, provide some "linear code" freedom and is a quick check without another
             // pass on Mir.
-            if (mirFun.BasicBlocks.FindFirstIndex(block) <= mirFun.BasicBlocks.FindFirstIndex(prevBlock))
+            if (mirFun.BasicBlocks.FindFirstIndex(frame.CurrentBlock) <= mirFun.BasicBlocks.FindFirstIndex(prevBlock))
                 UseFuel();
         }
     }
 
-    private MutBasicBlock EvaluateTerminator(Terminator? terminator, Frame frame) => terminator switch
+    private MutBasicBlock EvaluateTerminator(Terminator? terminator) => terminator switch
     {
         Terminator.Goto @goto => @goto.Block,
-        Terminator.Branch branch => (bool)EvaluateOperand(branch.Condition, frame)
+        Terminator.Branch branch => (bool)EvaluateOperand(branch.Condition)
             ? branch.True
             : branch.False,
-        Terminator.SwitchEnum switchEnum => EvaluateSwitchEnum(switchEnum, frame),
+        Terminator.SwitchEnum switchEnum => EvaluateSwitchEnum(switchEnum),
 
         Terminator.Return => throw new UnreachableException("Handled above."),
         Terminator.Unreachable => throw new InvalidOperationException("Ran into unreachable code."),
@@ -369,41 +402,41 @@ public sealed class Miri
         null => throw new InvalidOperationException("Missing terminator."),
     };
 
-    private MutBasicBlock EvaluateSwitchEnum(Terminator.SwitchEnum switchEnum, Frame frame)
+    private MutBasicBlock EvaluateSwitchEnum(Terminator.SwitchEnum switchEnum)
     {
-        var operand = (EnumVariantValue)EvaluateOperand(switchEnum.Operand, frame);
+        var operand = (EnumVariantValue)EvaluateOperand(switchEnum.Operand);
         return switchEnum.JumpPairs.First(pair => pair.Item1 == operand.Variant).Item2;
     }
     
-    private Void RunInstruction(Instruction instruction, Frame frame) => instruction switch
+    private Void RunInstruction(Instruction instruction) => instruction switch
     {
-        Instruction.Assign assign => RunAssign(frame, assign),
-        Instruction.Call call => RunCall(frame, call),
-        Instruction.Operator op => RunOperator(frame, op),
-        Instruction.OperatorWithOverflow op => RunOperatorWithOverflow(frame, op),
-        Instruction.NewClass newClass => RunNewClass(frame, newClass),
-        Instruction.NewStruct newStruct => RunNewStruct(frame, newStruct),
-        Instruction.VmCall vmCall => RunVmCall(frame, vmCall),
-        Instruction.PanicIf panic => RunPanicIf(frame, panic),
-        Instruction.Variant variant => RunVariant(frame, variant),
+        Instruction.Assign assign => RunAssign(assign),
+        Instruction.Call call => RunCall(call),
+        Instruction.Operator op => RunOperator(op),
+        Instruction.OperatorWithOverflow op => RunOperatorWithOverflow(op),
+        Instruction.NewClass newClass => RunNewClass(newClass),
+        Instruction.NewStruct newStruct => RunNewStruct(newStruct),
+        Instruction.VmCall vmCall => RunVmCall(vmCall),
+        Instruction.PanicIf panic => RunPanicIf(panic),
+        Instruction.Variant variant => RunVariant(variant),
     };
 
-    private Void RunVmCall(Frame frame, Instruction.VmCall vmCall)
+    private Void RunVmCall(Instruction.VmCall vmCall)
     {
         var value = EvaluateVmCall(vmCall.Kind,
         [
-            .. vmCall.Arguments.Select(a => EvaluateOperand(a, frame))
+            .. vmCall.Arguments.Select(a => EvaluateOperand(a))
         ]);
-        Store(vmCall.Target, frame, value);
+        Store(vmCall.Target, value);
         return new Void();
     }
 
-    private Void RunPanicIf(Frame frame, Instruction.PanicIf panic)
+    private Void RunPanicIf(Instruction.PanicIf panic)
     {
-        var condition = (bool)EvaluateOperand(panic.Condition, frame);
+        var condition = (bool)EvaluateOperand(panic.Condition);
         if (condition)
         {
-            var message = (StructValue)EvaluateOperand(panic.Message, frame);
+            var message = (StructValue)EvaluateOperand(panic.Message);
             var axlBuffer = ((ArrayValue)message.FieldValues.Values.First()).Values.AsSpan();
             var utf8Bytes = CastToByteArray(axlBuffer);
             throw new PanicException(Encoding.UTF8.GetString(utf8Bytes));
@@ -412,80 +445,80 @@ public sealed class Miri
         return new Void();
     }
     
-    private Void RunNewClass(Frame frame, Instruction.NewClass newClass)
+    private Void RunNewClass(Instruction.NewClass newClass)
     {
         _context.Benchmark?.AddAllocation();
         var value = new ClassValue(newClass.Class);
-        Store(newClass.Target, frame, value);
+        Store(newClass.Target, value);
         return new Void();
     }
 
-    private Void RunNewStruct(Frame frame, Instruction.NewStruct newStruct)
+    private Void RunNewStruct(Instruction.NewStruct newStruct)
     {
         // A real backend will do nothing here. We can use the chance to put
         // the struct object here, so we don't have to do it on frame preparation.
         
-        Store(newStruct.Target, frame, new StructValue());
+        Store(newStruct.Target, new StructValue());
         return new Void();
     }
 
-    private Void RunOperator(Frame frame, Instruction.Operator op)
+    private Void RunOperator(Instruction.Operator op)
     {
-        var arg0 = EvaluateOperand(op.Arguments[0], frame);
-        var arg1 = op.Arguments.Length > 1 ? EvaluateOperand(op.Arguments[1], frame) : null;
+        var arg0 = EvaluateOperand(op.Arguments[0]);
+        var arg1 = op.Arguments.Length > 1 ? EvaluateOperand(op.Arguments[1]) : null;
                 
         var value = EvaluateOperator(op.Kind, arg0, arg1);
-        Store(op.Target, frame, value);
+        Store(op.Target, value);
         return new Void();
     }
 
-    private Void RunOperatorWithOverflow(Frame frame, Instruction.OperatorWithOverflow op)
+    private Void RunOperatorWithOverflow(Instruction.OperatorWithOverflow op)
     {
-        var left = EvaluateOperand(op.Left, frame);
-        var right = EvaluateOperand(op.Right, frame);
+        var left = EvaluateOperand(op.Left);
+        var right = EvaluateOperand(op.Right);
 
         var (result, ovf) = EvaluateOperatorWithOverflow(op.Kind, left, right);
-        Store(op.ResultTarget, frame, result);
-        Store(op.OverflowTarget, frame, ovf);
+        Store(op.ResultTarget, result);
+        Store(op.OverflowTarget, ovf);
         return new Void();
     }
     
-    private Void RunCall(Frame frame, Instruction.Call call)
+    private Void RunCall(Instruction.Call call)
     {
         UseFuel();
                 
         var mirFun = _program.GetMirFunction(call.Fun);
         var value = Call(mirFun,
         [
-            .. call.Arguments.Select(a => EvaluateOperand(a, frame))
+            .. call.Arguments.Select(a => EvaluateOperand(a))
         ]);
-        Store(call.Target, frame, value);
+        Store(call.Target, value);
         return new Void();
     }
 
-    private Void RunAssign(Frame frame, Instruction.Assign assign)
+    private Void RunAssign(Instruction.Assign assign)
     {
-        var value = EvaluateOperand(assign.Value, frame);
-        Store(assign.Target, frame, value);
+        var value = EvaluateOperand(assign.Value);
+        Store(assign.Target, value);
         return new Void();
     }
 
-    private Void RunVariant(Frame frame, Instruction.Variant variant)
+    private Void RunVariant(Instruction.Variant variant)
     {
         var value = new EnumVariantValue(variant.VariantSymbol,
-            payload: EvaluateOperand(variant.Payload, frame));
-        Store(variant.Target, frame, value);
+            payload: EvaluateOperand(variant.Payload));
+        Store(variant.Target, value);
         return new Void();
     }
     
-    private object EvaluateOperand(Operand operand, Frame frame) => operand switch
+    private object EvaluateOperand(Operand operand) => operand switch
     {
         Operand.Const @const => ToMiriValue(@const.Value),
         Operand.ConstEval constEval => EvaluateConstEval(constEval),
-        Operand.Copy copy => Copy(Read(copy.Place, frame)),
-        Operand.Move move => Read(move.Place, frame),
-        Operand.Borrow borrow => Read(borrow.Place, frame),
-        Operand.Ref @ref => PointerTo(@ref.Place, frame),
+        Operand.Copy copy => Copy(Read(copy.Place)),
+        Operand.Move move => Read(move.Place),
+        Operand.Borrow borrow => Read(borrow.Place),
+        Operand.Ref @ref => PointerTo(@ref.Place),
         Operand.Unreachable or Operand.Error => throw new UnreachableException()
     };
     
