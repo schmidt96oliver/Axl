@@ -16,7 +16,7 @@ public sealed class DecisionLog
             _decisions[passName] = [message];
     }
     
-    public void Log<T>(T self, MutMirFunction function, Func<MirFormatter, string> makeMessage)
+    public void Log<TPass>(TPass self, MutMirFunction function, Func<MirFormatter, string> makeMessage)
         => Log(self, $"{function.DisplayName} => " + makeMessage(new MirFormatter(function)));
 
     public string DisplayText()
@@ -33,5 +33,11 @@ public sealed class DecisionLog
         }
 
         return builder.ToString();
+    }
+
+    public IEnumerable<string> DecisionOf<TPass>()
+    {
+        var passName = typeof(TPass).Name;
+        return _decisions.GetValueOrDefault(passName) ?? []; 
     }
 }
