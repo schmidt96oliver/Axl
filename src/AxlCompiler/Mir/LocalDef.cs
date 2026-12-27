@@ -38,6 +38,14 @@ public sealed class LocalDef
         ? field ?? throw new UnreachableException()
         : field;
     
+    /// <summary>
+    /// If the enclosing function has ownership of this local. <c>false</c>, if it
+    /// is borrowed from the outside. Intuitively, parameters can either be borrowed
+    /// or owned. Variables and temps are local to this function, so they are owned.
+    /// The return place is always owned by the caller.
+    /// </summary>
+    public bool IsOwned => Kind is LocalKind.Variable or LocalKind.Temp || ParameterMode is Symbols.ParameterMode.Owned;
+    
     public TypeSymbol Type { get; }
     public SyntaxElement? DeclarationSyntax { get; }
 

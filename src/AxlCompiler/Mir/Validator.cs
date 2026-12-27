@@ -330,6 +330,7 @@ public sealed class Validator
         // Rules for every stage
         CheckEntryHasFunction(program, errors);
         CheckCalledFunsHaveFunctions(program, errors);
+        CheckNoBorrowsIntoOwnedParameters(program, errors);
 
         // No stage specific program rules yet. Add them like in ValidateFunction.
 
@@ -360,6 +361,25 @@ public sealed class Validator
         }
     }
 
+
+
+    private static void CheckNoBorrowsIntoOwnedParameters(MirProgram program, List<string> errors)
+    {
+        // Parameters in mir can either be owned or borrowed.
+        // Calls must never borrow into an owned parameter.
+        foreach (var function in program.MirFunctions)
+        foreach (var site in Sites(function))
+        {
+            if (site.Instruction is not Instruction.Call call) continue;
+            for (var i = 0; i < call.Arguments.Length; i++)
+            {
+                var callee = program.GetMirFunction(call.Fun);
+                if (call.Arguments[i] is Operand.Borrow && callee.Parameters[i].IsOwned)
+                    errors.Add($"{site.Location}: Borrow into owned parameter {call.Fun.Parameters[i].Name}.");
+            }
+        }
+    }
+    
     #endregion
 
 
@@ -378,17 +398,21 @@ public sealed class Validator
     /// <summary>
     /// Every instruction and terminator of every listed block.
     /// </summary>
-    private IEnumerable<Site> Sites()
+    private static IEnumerable<Site> Sites(MutMirFunction function, MirFormatter? formatter = null)
     {
-        foreach (var block in _function.BasicBlocks)
+        formatter ??= new(function);
+        foreach (var block in function.BasicBlocks)
         {
             for (var i = 0; i < block.Instructions.Count; i++)
-                yield return new Site($"{_formatter.FormatBlockName(block)}, instruction {i}", block.Instructions[i], null);
+                yield return new Site($"{formatter.FormatBlockName(block)}, instruction {i}", block.Instructions[i], null);
 
-            if (block.Terminator is not null)
-                yield return new Site($"{_formatter.FormatBlockName(block)}, terminator", null, block.Terminator);
+            if (block.Terminator is { })
+                yield return new Site($"{formatter.FormatBlockName(block)}, terminator", null, block.Terminator);
         }
     }
+
+    private IEnumerable<Site> Sites()
+        => Sites(_function, _formatter);
 
     /// <summary>
     /// Every operand of every instruction and terminator.
