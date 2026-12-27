@@ -4,6 +4,7 @@ using AxlCompiler.Binding;
 using AxlCompiler.Binding.Scopes;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir;
+using AxlCompiler.Optimization;
 using AxlCompiler.Symbols;
 using AxlCompiler.Syntax;
 using AxlCompiler.Taxl;
@@ -19,9 +20,13 @@ public sealed record LoweredBody(MutMirFunction MirFunction, ImmutableArray<Diag
 /// Decides whether mir is cleaned after constant evaluation and after every
 /// optimization pass that wants it.
 /// </param>
-public record BuildOptions(bool RunJanitor)
+public record BuildOptions(bool RunJanitor, bool Optimize)
 {
-    public static readonly BuildOptions Default = new(RunJanitor: true);
+    public static readonly BuildOptions BareBones = new(false, false);
+    public static readonly BuildOptions Cleaned = new(true, false);
+    public static readonly BuildOptions Optimized = new(true, true);
+    
+    public static readonly BuildOptions Default = Optimized;
 }
 
 public class Compilation
@@ -263,7 +268,7 @@ public class Compilation
         return loweredBody;
     }
 
-    public BuildResult Build(ScriptSymbol entryScript, BuildOptions? options = null)
+    public BuildResult Build(ScriptSymbol entryScript, BuildOptions? options = null, DecisionLog? decisionLog = null)
     {
         if (entryScript.Compilation != this || !Scripts.Contains(entryScript))
             throw new ArgumentException("The given script is not part of this compilation.", nameof(entryScript));
@@ -291,6 +296,8 @@ public class Compilation
 
         // From now on, things don't report errors anymore :)
         if (options.RunJanitor) Janitor.Clean(program);
+        if (options.Optimize) new Optimizer(decisionLog).Run(program);
+        
         return new BuildResult(program, globalSideEffects.DiagnosticBag.Drain());
     }
 

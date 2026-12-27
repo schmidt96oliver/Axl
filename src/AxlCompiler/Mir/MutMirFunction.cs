@@ -9,8 +9,11 @@ namespace AxlCompiler.Mir;
 
 public sealed class MutMirFunction
 {
+    private readonly record struct CfgVersioned<T>(T Value, int CfgVersion);
+    
     private readonly List<LocalDef> _locals;
     private readonly List<MutBasicBlock> _basicBlocks = [];
+    private CfgVersioned<Dictionary<MutBasicBlock, HashSet<MutBasicBlock>>> _predecessors = new([], -1);
 
     /// <summary>
     /// Incremented each time the control flow graph changes. Same <see cref="CfgVersion"/>
@@ -87,6 +90,25 @@ public sealed class MutMirFunction
             DefiniteInitializationCheck.Run(initFun, this, diagnosticBag);
 
         DefiniteAssignmentSourceCheck.Run(this, diagnosticBag);
+    }
+
+
+    public IReadOnlySet<MutBasicBlock> PredecessorsOf(MutBasicBlock block)
+    {
+        EnsureCurrentPredecessors();
+        return _predecessors.Value[block];
+    }
+
+    private void EnsureCurrentPredecessors()
+    {
+        if (_predecessors.CfgVersion == CfgVersion) return;
+
+        var predecessors = _basicBlocks.ToDictionary(b => b, _ => new HashSet<MutBasicBlock>());
+        foreach (var block in _basicBlocks)
+        foreach (var successor in block.Successors)
+            predecessors[successor].Add(block);
+
+        _predecessors = new(predecessors, CfgVersion);
     }
 
 

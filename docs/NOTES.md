@@ -7,6 +7,7 @@
 * Array copy in `Array[T].Set` with `@_ArrayIsShared(array)`
 * Liveness: Turn last copy into move; gets rid of LowerReturn special case
 * Remove ParameterMode on ParameterSymbol: Only magic fun has `OwnedParameters` and the rest is ownership pass.
+    * Remove BoundMove, ...
 
 * Reduce copy counts: Argument temps, liveness, owned parameter
     * TEST: Array copies benchmark

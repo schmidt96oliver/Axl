@@ -69,8 +69,12 @@ public class MirFormatter
                 {string.Join("\n\n", _function.BasicBlocks.Select(FormatBlock))}
                 """;
 
-        string FormatLocal(LocalDef def, int padding = 0)
-            => $"{FormatLocalName(def).PadRight(padding)}: {FormatType(def.Type)}";
+        string FormatLocal(LocalDef def, int padding = 0) => def.ParameterMode switch
+            {
+                ParameterMode.Mut => "mut ",
+                ParameterMode.Owned => "owned ",
+                _ => ""
+            } + $"{FormatLocalName(def).PadRight(padding)}: {FormatType(def.Type)}";
     }
     
     private string FormatBlock(MutBasicBlock basicBlock)

@@ -72,6 +72,17 @@ public class CodeActionHandler(ILanguageServerFacade facade) : CodeActionHandler
                 ],
                 Title = "Show Mir 2: Built clean",
             };
+            yield return new Command
+            {
+                Name = "axl.showMir",
+                Arguments =
+                [
+                    lspLocation.Uri.ToString(),
+                    lspLocation.Range.Start.Line, lspLocation.Range.Start.Character,
+                    (int)ShowMirKind.BuiltOptimized
+                ],
+                Title = "Show Mir 3: Built optimized",
+            };
         }
     }
 

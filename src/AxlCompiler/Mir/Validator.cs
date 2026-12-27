@@ -22,7 +22,7 @@ public enum MirStage
     ConstEvaluated,
     
     /// <summary>Same as <see cref="ConstEvaluated"/> but free of errors. Used for optimization passes.</summary>
-    ConstEvaluatedWithoutErrors,
+    BetweenOptimization,
 
     /// <summary>The <see cref="Janitor"/> cleaned up. Free of errors.</summary>
     Cleaned,

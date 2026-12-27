@@ -12,7 +12,7 @@ public sealed class LowererTests
         var compilation = Compilation.From(SourceText.From(input))
             .WithBaseLibrary()
             .WithVisibleInternals();
-        var result = compilation.Build(compilation.Scripts[0], new BuildOptions(RunJanitor: false));
+        var result = compilation.Build(compilation.Scripts[0], BuildOptions.BareBones);
         result.IsSuccessful.ShouldBeTrue();
         result.Diagnostics.ShouldBeEmpty();
         result.Program.ShouldNotBeNull();

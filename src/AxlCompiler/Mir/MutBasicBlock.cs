@@ -1,4 +1,6 @@
-﻿namespace AxlCompiler.Mir;
+﻿using System.Collections.Immutable;
+
+namespace AxlCompiler.Mir;
 
 public sealed class MutBasicBlock(MutMirFunction mirFunction, string debugLabel = "")
 {
@@ -20,6 +22,8 @@ public sealed class MutBasicBlock(MutMirFunction mirFunction, string debugLabel 
             field = value;
         }
     }
+    
+    public ImmutableArray<MutBasicBlock> Successors => Terminator?.Successors ?? [];
 
     public void Add(Instruction instruction)
     {

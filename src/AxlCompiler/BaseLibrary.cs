@@ -338,7 +338,7 @@ public sealed class BaseLibrary(Compilation compilation)
 
     public TypeSymbol Range => Get(KnownName.Range);
 
-    public TypeSymbol Array(TypeSymbol itemType)
+    public TypeSymbol Array(TypeSymbol? itemType = null)
     {
         var array = Get(KnownName.Array_T);
         if (array.TypeParameters.Length != 1)
@@ -347,7 +347,7 @@ public sealed class BaseLibrary(Compilation compilation)
             return Error;
         }
 
-        return array.Specialize([itemType]);
+        return itemType is { } ? array.Specialize([itemType]) : array;
     }
     
     public RangeTypeInfo? RangeInfo

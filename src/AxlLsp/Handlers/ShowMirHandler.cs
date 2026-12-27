@@ -1,6 +1,7 @@
 ﻿using AxlCompiler;
 using AxlCompiler.Diagnostics;
 using AxlCompiler.Mir;
+using AxlCompiler.Optimization;
 using AxlCompiler.Symbols;
 using AxlLsp.Projects;
 using MediatR;
@@ -15,6 +16,7 @@ public enum ShowMirKind
     Lowered,
     BuiltNoCleanup,
     BuiltCleaned,
+    BuiltOptimized,
 }
 
 [Method("axl/mir")]
@@ -34,8 +36,9 @@ public class ShowMirHandler : IShowMirHandler
         return request.Kind switch
         {
             ShowMirKind.Lowered => Task.FromResult(LoweredMirAt(axlLocation)),
-            ShowMirKind.BuiltNoCleanup => Task.FromResult(BuiltMirAt(axlLocation, new BuildOptions(RunJanitor: false))),
-            ShowMirKind.BuiltCleaned => Task.FromResult(BuiltMirAt(axlLocation, new BuildOptions(RunJanitor: true))),
+            ShowMirKind.BuiltNoCleanup => Task.FromResult(BuiltMirAt(axlLocation, BuildOptions.BareBones)),
+            ShowMirKind.BuiltCleaned => Task.FromResult(BuiltMirAt(axlLocation, BuildOptions.Cleaned)),
+            ShowMirKind.BuiltOptimized => Task.FromResult(BuiltMirAt(axlLocation, BuildOptions.Optimized)),
         };
     }
 
@@ -56,7 +59,8 @@ public class ShowMirHandler : IShowMirHandler
 
         try
         {
-            var result = location.Compilation.Build(script, buildOptions);
+            var decisionLog = buildOptions.Optimize ? new DecisionLog() : null;
+            var result = location.Compilation.Build(script, buildOptions, decisionLog);
             if (!result.IsSuccessful || result.Program is null)
             {
                 var testFile = (location.Project as TaxlProject)?.TaxlFile;
@@ -69,7 +73,9 @@ public class ShowMirHandler : IShowMirHandler
                            : l => l);
             }
 
-            return MirFormatter.Format(result.Program);
+            var decisions = decisionLog?.DisplayText() ?? "";
+            var mir = MirFormatter.Format(result.Program);
+            return decisions.Length > 0 ? decisions + "\n\n" + mir : mir;
         }
         catch (Exception e)
         {

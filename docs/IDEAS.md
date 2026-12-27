@@ -43,6 +43,8 @@ Just like the Axolotl, Axl's animal.
 * Panic: Line numbers and stacktraces
 * Panic: `@_Transparent` (from Swift) forces inlining, hides from stacktrace
 
+* Syntax: Replace `;` with newline. Accept `;` for multiple statements in a single line.
+
 * Funs: Default fun arguments (`fun A()` and `fun A(a: I32 = 1)` is an error)
 * Funs: First-Class Functions, Captured Variables & Lambdas
   * Non-local returns; How does `return, break, continue` inside lambdas work?
