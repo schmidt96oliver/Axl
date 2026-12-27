@@ -54,7 +54,6 @@ public sealed class SyntheticInitFunDefinition(
                         f.Name,
                         owner: this.Identity,
                         type: f.Type,
-                        ParameterMode.Owned,
                         isSelf: false
                     ).Identity),
                 ];
@@ -77,7 +76,7 @@ public sealed class SyntheticInitFunDefinition(
                 var self = new BoundLocal(SelfParameter);
                 var assigns = Fields.Zip(Parameters).Select(fieldAndParam => new BoundAssign(
                     target: new BoundField(self, fieldAndParam.First),
-                    value: new BoundMove(new BoundLocal(fieldAndParam.Second)),
+                    value: new BoundLocal(fieldAndParam.Second),
                     type: Compilation.BaseLibrary.Unit));
                 field = BoundBody.Synthesized(new BoundBlock([.. assigns], Compilation.BaseLibrary.Unit));
             }

@@ -28,7 +28,11 @@ public sealed class OwnershipPassTests
 
                                              var t = Two(Array[I32].Empty(), Array[I32].Empty());
                                              t.Put(Array[I32].Empty(), true);
-                                             """), "Two.Put => _2[v] is owned, because its last use is copy in all paths.");
+                                             """), """
+            Two.<init> => _2[A] is owned, because its last use is copy in all paths.
+            Two.<init> => _3[B] is owned, because its last use is copy in all paths.
+            Two.Put => _2[v] is owned, because its last use is copy in all paths.
+            """);
 
     [Fact]
     public void DisjointBranch()
@@ -40,7 +44,10 @@ public sealed class OwnershipPassTests
 
                                              var t = Two(Array[I32].Empty(), Array[I32].Empty());
                                              t.Put(Array[I32].Empty(), true);
-                                             """), "");
+                                             """), """
+            Two.<init> => _2[A] is owned, because its last use is copy in all paths.
+            Two.<init> => _3[B] is owned, because its last use is copy in all paths.
+            """);
 
     [Fact]
     public void SyntheticInit()
@@ -48,7 +55,7 @@ public sealed class OwnershipPassTests
         => InlineSnapshot.Validate(Decisions("""
                                              struct Test { A: Array[I32]; init; }
                                              let t = Test(Array[I32].Empty());
-                                             """), "");
+                                             """), "Test.<init> => _2[A] is owned, because its last use is copy in all paths.");
     [Fact]
     public void ExplicitInit()
         // a should be owned
