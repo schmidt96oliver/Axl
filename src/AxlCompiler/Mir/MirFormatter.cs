@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text;
 using AxlCompiler.Binding;
+using AxlCompiler.Mir.Analysis;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir;
@@ -12,11 +13,14 @@ public class MirFormatter
     private readonly Dictionary<LocalDef, int> _localIds;
     private readonly Dictionary<MutBasicBlock, int> _blockIds;
     private readonly MutMirFunction _function;
+
+    private readonly LivenessAnalysis _livenessAnalysis;
     
     public MirFormatter(MutMirFunction function)
     {
         _function = function;
-
+        _livenessAnalysis = LivenessAnalysis.Of(_function);
+        
         _localIds = function.Locals.Distinct().Index().ToDictionary(pair => pair.Item, pair => pair.Index);
         
         // The entry block might not be the first block, since the
@@ -83,7 +87,7 @@ public class MirFormatter
         return basicBlock.Instructions.Count > 0
             ? $"""
                {Indent}{FormatBlockName(basicBlock)}: {debugLabel}
-               {string.Join('\n', basicBlock.Instructions.Select(i => $"{Indent}{Indent}" + FormatInstruction(i)))}
+               {string.Join('\n', basicBlock.Instructions.Select((_, i) => $"{Indent}{Indent}" + FormatInstruction(basicBlock, i)))}
                {Indent}{Indent}{FormatTerminator(basicBlock.Terminator)}
                """
             : $"""
@@ -92,8 +96,12 @@ public class MirFormatter
                """;
     }
     
-    private string FormatInstruction(Instruction instruction)
-        => instruction switch
+    private string FormatInstruction(MutBasicBlock block, int instruction)
+    {
+        var liveAfter = _function.Locals.Where(l => _livenessAnalysis.IsReadAfter(l, block, instruction));
+        var liveAfterText = "   => live after: " + string.Join(", ", liveAfter.Select(FormatLocalName));
+        
+        return block.Instructions[instruction] switch
         {
             Instruction.Assign assign => $"{FormatPlace(assign.Target)} = {FormatOperand(assign.Value)}",
 
@@ -119,7 +127,8 @@ public class MirFormatter
             Instruction.NewStruct newStruct => $"{FormatPlace(newStruct.Target)} = newstruct {newStruct.Struct.FullName}",
 
             Instruction.PanicIf panic => $"panicif {FormatOperand(panic.Condition)}, {FormatOperand(panic.Message)}",
-        };
+        } + liveAfterText;
+    }
 
     private string FormatPlace(Place place)
         => place switch
