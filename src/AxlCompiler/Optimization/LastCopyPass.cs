@@ -42,7 +42,7 @@ public sealed class LastCopyPass(MirProgram program, DecisionLog? decisionLog)
             if (local.Kind is LocalKind.Return) continue;
             if (!local.IsOwned) continue;
             if (IsBorrowed(local, instruction)) continue;
-            if (liveness.IsReadAfter(local, block, instructionIndex)) continue;
+            if (liveness.IsValueLiveAfter(local, block, instructionIndex)) continue;
 
             var lastUse = operands.FindLastIndex(o => UsedLocals(o).Contains(local));
             if (lastUse < 0) continue;

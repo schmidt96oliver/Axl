@@ -98,7 +98,7 @@ public class MirFormatter
     
     private string FormatInstruction(MutBasicBlock block, int instruction)
     {
-        var liveAfter = _function.Locals.Where(l => _livenessAnalysis.IsReadAfter(l, block, instruction));
+        var liveAfter = _function.Locals.Where(l => _livenessAnalysis.IsValueLiveAfter(l, block, instruction));
         var liveAfterText = "   => live after: " + string.Join(", ", liveAfter.Select(FormatLocalName));
         
         return block.Instructions[instruction] switch

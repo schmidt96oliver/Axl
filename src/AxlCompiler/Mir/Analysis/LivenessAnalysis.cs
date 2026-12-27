@@ -20,24 +20,24 @@ public sealed class LivenessAnalysis
     }
 
     /// <summary>
-    /// If <paramref name="local"/> is read after the given position. For
+    /// If the value that <paramref name="local"/> carries before the given instruction is read after it. For
     /// <c>x = copy x</c> followed by a use of x, returns false. This is the
-    /// only difference to <see cref="IsLiveAfter"/>.
+    /// only difference to <see cref="IsBindingLiveAfter"/>.
     /// </summary>
-    public bool IsReadAfter(LocalDef local, MutBasicBlock block, int instruction)
+    public bool IsValueLiveAfter(LocalDef local, MutBasicBlock block, int instruction)
     {
         Guard.InRange(instruction >= 0 && instruction < block.Instructions.Count);
         
         var isWrittenHere = block.Instructions[instruction].Targets.Any(t => t is Place.Local localPlace && localPlace.Def == local);
-        return !isWrittenHere && IsLiveAfter(local, block, instruction);
+        return !isWrittenHere && IsBindingLiveAfter(local, block, instruction);
     }
 
     /// <summary>
-    /// If <paramref name="local"/> is read live the given position. For
+    /// If <paramref name="local"/> is read after the given position. For
     /// <c>x = copy x</c> followed by a use of x, returns true. This is the
-    /// only difference to <see cref="IsReadAfter"/>.
+    /// only difference to <see cref="IsValueLiveAfter"/>.
     /// </summary>
-    public bool IsLiveAfter(LocalDef local, MutBasicBlock block, int instruction)
+    public bool IsBindingLiveAfter(LocalDef local, MutBasicBlock block, int instruction)
     {
         Guard.InRange(instruction >= 0 && instruction < block.Instructions.Count);
 
