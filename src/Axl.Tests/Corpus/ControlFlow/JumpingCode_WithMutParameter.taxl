@@ -1,0 +1,19 @@
+//@run
+
+// Apparently during a refactor this was a bug Claude found. It would print 1
+// instead of 2. I haven't reproduced it, since it behaves normally now, but
+// its a good test anyway.
+
+fun Bump(mut x: I32): Bool { 
+    x = x + 1; 
+    return true; 
+}
+
+fun Show(a: Bool, x: I32) { 
+    Print("{x}"); 
+}
+
+var x = 1;
+let c = true;
+Show(c && Bump(mut x), x);
+//= 2
