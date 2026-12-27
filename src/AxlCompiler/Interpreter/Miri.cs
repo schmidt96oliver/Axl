@@ -5,10 +5,11 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using AxlCompiler.Binding;
+using AxlCompiler.Mir;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
-namespace AxlCompiler.Mir.Interpreter;
+namespace AxlCompiler.Interpreter;
 
 public sealed class Miri
 {

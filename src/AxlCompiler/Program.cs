@@ -1,7 +1,7 @@
 using System.Text;
 using AxlCompiler;
 using AxlCompiler.Diagnostics;
-using AxlCompiler.Mir.Interpreter;
+using AxlCompiler.Interpreter;
 using AxlCompiler.Taxl;
 using AxlCompiler.Text;
 

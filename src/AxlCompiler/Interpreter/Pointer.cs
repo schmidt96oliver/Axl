@@ -1,7 +1,7 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Symbols;
 
-namespace AxlCompiler.Mir.Interpreter;
+namespace AxlCompiler.Interpreter;
 
 /// <summary>
 /// A pointer is a root plus the struct fields to follow. Conceptually, this

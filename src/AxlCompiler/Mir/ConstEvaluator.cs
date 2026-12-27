@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using AxlCompiler.Binding;
 using AxlCompiler.Diagnostics;
-using AxlCompiler.Mir.Interpreter;
+using AxlCompiler.Interpreter;
 using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir;

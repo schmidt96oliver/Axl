@@ -1,4 +1,4 @@
-﻿namespace AxlCompiler.Mir.Interpreter;
+﻿namespace AxlCompiler.Interpreter;
 
 public sealed class ArrayValue(object?[] values)
 {

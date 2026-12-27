@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using AxlCompiler;
 using AxlCompiler.Diagnostics;
-using AxlCompiler.Mir.Interpreter;
+using AxlCompiler.Interpreter;
 using AxlCompiler.Taxl;
 
 namespace Axl.Tests;

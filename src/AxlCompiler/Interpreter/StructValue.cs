@@ -1,7 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using AxlCompiler.Symbols;
 
-namespace AxlCompiler.Mir.Interpreter;
+namespace AxlCompiler.Interpreter;
 
 public sealed class StructValue
 {

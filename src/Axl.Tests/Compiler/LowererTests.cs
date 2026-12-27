@@ -1,5 +1,5 @@
 ﻿using AxlCompiler;
-using AxlCompiler.Mir.Interpreter;
+using AxlCompiler.Interpreter;
 using AxlCompiler.Text;
 using Shouldly;
 

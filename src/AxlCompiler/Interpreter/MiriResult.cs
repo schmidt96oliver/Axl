@@ -1,6 +1,6 @@
 ﻿using AxlCompiler.Binding;
 
-namespace AxlCompiler.Mir.Interpreter;
+namespace AxlCompiler.Interpreter;
 
 public closed record MiriResult
 {

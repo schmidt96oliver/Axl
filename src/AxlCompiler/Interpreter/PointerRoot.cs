@@ -1,6 +1,7 @@
-﻿using AxlCompiler.Symbols;
+﻿using AxlCompiler.Mir;
+using AxlCompiler.Symbols;
 
-namespace AxlCompiler.Mir.Interpreter;
+namespace AxlCompiler.Interpreter;
 
 public closed record PointerRoot
 {

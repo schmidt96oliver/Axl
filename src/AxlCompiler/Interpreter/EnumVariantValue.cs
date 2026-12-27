@@ -1,6 +1,6 @@
 ﻿using AxlCompiler.Symbols;
 
-namespace AxlCompiler.Mir.Interpreter;
+namespace AxlCompiler.Interpreter;
 
 public sealed class EnumVariantValue(VariantSymbol variant, object payload)
 {

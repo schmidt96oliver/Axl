@@ -1,8 +1,9 @@
 ﻿using System.Collections.Immutable;
 using AxlCompiler.Binding;
+using AxlCompiler.Mir;
 using AxlCompiler.Symbols;
 
-namespace AxlCompiler.Mir.Interpreter;
+namespace AxlCompiler.Interpreter;
 
 public sealed class MiriRecorder(bool recordArrayCopies = false)
 {

@@ -1,4 +1,6 @@
-﻿namespace AxlCompiler.Mir.Interpreter;
+﻿using AxlCompiler.Mir;
+
+namespace AxlCompiler.Interpreter;
 
 public sealed class Frame(MutMirFunction function) : IDisposable
 {
