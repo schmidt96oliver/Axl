@@ -10,5 +10,6 @@ public class Optimizer(DecisionLog? decisionLog = null)
     public void Run(MirProgram program)
     {
         new OwnershipPass(program, decisionLog).Run();
+        new LastCopyPass(program, decisionLog).Run();
     }
 }

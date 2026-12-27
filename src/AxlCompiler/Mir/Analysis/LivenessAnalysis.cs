@@ -3,7 +3,7 @@
 public sealed class LivenessAnalysis
 {
     private readonly MutMirFunction _function;
-    private BitSetMap<LocalDef> _locals;
+    private readonly BitSetMap<LocalDef> _locals;
     private Dictionary<MutBasicBlock, BitSet> _outStates = [];
 
     private LivenessAnalysis(MutMirFunction function)
@@ -21,19 +21,36 @@ public sealed class LivenessAnalysis
 
     /// <summary>
     /// If <paramref name="local"/> is read after the given position. For
-    /// <c>x = copy x</c>, returns false on x.
+    /// <c>x = copy x</c> followed by a use of x, returns false. This is the
+    /// only difference to <see cref="IsLiveAfter"/>.
     /// </summary>
     public bool IsReadAfter(LocalDef local, MutBasicBlock block, int instruction)
     {
         Guard.InRange(instruction >= 0 && instruction < block.Instructions.Count);
-        //TODO: Handle references correctly (local is alive as long as any references or itself)
         
+        var isWrittenHere = block.Instructions[instruction].Targets.Any(t => t is Place.Local localPlace && localPlace.Def == local);
+        return !isWrittenHere && IsLiveAfter(local, block, instruction);
+    }
+
+    /// <summary>
+    /// If <paramref name="local"/> is read live the given position. For
+    /// <c>x = copy x</c> followed by a use of x, returns true. This is the
+    /// only difference to <see cref="IsReadAfter"/>.
+    /// </summary>
+    public bool IsLiveAfter(LocalDef local, MutBasicBlock block, int instruction)
+    {
+        Guard.InRange(instruction >= 0 && instruction < block.Instructions.Count);
+
+        // Note: As long as references are not storable, we don't need to care about them:
+        //       They are either passed through an operand to a call and are immediately
+        //       dead thereafter. Or they are obtained from the outside through a mut returning
+        //       call, in which case the local that holds the reference is tracked.
+
         var live = _outStates[block];
         for (var i = block.Instructions.Count - 1; i > instruction; i--)
             live = TransferInstruction(live, block.Instructions[i]);
 
-        var isWrittenHere = block.Instructions[instruction].Targets.Any(t => t is Place.Local localPlace && localPlace.Def == local);
-        return !isWrittenHere && _locals.Contains(live, local);
+        return _locals.Contains(live, local);
     }
     
     
@@ -82,8 +99,14 @@ public sealed class LivenessAnalysis
     private BitSet TransferInstruction(BitSet live, Instruction instruction)
     {
         // Writes unset the targeted local
-        foreach (var targetLocal in instruction.Targets.OfType<Place.Local>())
-            live = _locals.Without(live, targetLocal.Def);
+        foreach (var target in instruction.Targets)
+        {
+            // Writes to projections - e.g. `a.field = ...` - are keep the variable live.
+            if (target is Place.Local local)
+                live = _locals.Without(live, local.Def);
+            else
+                live = TransferPlaceRead(live, target);
+        }
         
         // Operands can only read, so order doesn't matter.
         foreach (var operand in instruction.Operands)
@@ -94,11 +117,14 @@ public sealed class LivenessAnalysis
 
     private BitSet TransferOperand(BitSet live, Operand operand) => operand switch
     {
-        Operand.Copy { Place.Root: Place.Local localPlace } => _locals.With(live, localPlace.Def),
-        Operand.Move { Place.Root: Place.Local localPlace } => _locals.With(live, localPlace.Def),
-        Operand.Borrow { Place.Root: Place.Local localPlace } => _locals.With(live, localPlace.Def),
-        Operand.Ref { Place.Root: Place.Local localPlace } => _locals.With(live, localPlace.Def),
+        Operand.Copy copy => TransferPlaceRead(live, copy.Place),
+        Operand.Borrow borrow => TransferPlaceRead(live, borrow.Place),
+        Operand.Move move => TransferPlaceRead(live, move.Place),
+        Operand.Ref @ref => TransferPlaceRead(live, @ref.Place),
 
         _ => live,
     };
+
+    private BitSet TransferPlaceRead(BitSet live, Place read)
+        => read.BaseLocal is { } local ? _locals.With(live, local) : live;
 }

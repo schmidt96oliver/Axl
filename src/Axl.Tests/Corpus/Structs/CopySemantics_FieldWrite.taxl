@@ -1,0 +1,11 @@
+//@run
+
+// Fixed: Liveness didn't see `x.A` as a read, thus the last copy pass
+//        turned ` = x` into a move, which crashed validation.
+
+struct P { A: I32; init; }
+var x = P(1);
+let y = x;
+x.A = 2;
+PrintLine("{y.A}");
+//= 1

@@ -1,0 +1,17 @@
+//@run
+
+// Fixed: The last copy optimization stopped at class references and thus
+//        did not see `copy _1[s].N.Data` as a use. Therefore it turned
+//           _ = call Two.<init>(ref _7, copy _1[s], copy _1[s].N.Data)
+//        into
+//           _ = call Two.<init>(ref _7, move _1[s], copy _1[s].N.Data)
+//        Which crashed validation.
+
+class Node { Data: Array[I32]; init; }
+struct S { N: Node; Own: Array[I32]; init; }
+struct Two { A: S; B: Array[I32]; init; }
+
+let s = S(Node(Array[I32].Repeat(1, 3)), Array[I32].Repeat(2, 3));
+let t = Two(s, s.N.Data);
+PrintLine("{t.B.Get(0)}");
+//= 1

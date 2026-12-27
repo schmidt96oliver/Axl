@@ -4,27 +4,28 @@
 
 # Now
 
-* Array copy in `Array[T].Set` with `@_ArrayIsShared(array)`
-* Liveness: Turn last copy into move; gets rid of LowerReturn special case
-* Remove ParameterMode on ParameterSymbol: Only magic fun has `OwnedParameters` and the rest is ownership pass.
+* MightHaveSideEffects for operators (+ovf), iff any side has side effects. Should fix `Insert, RemoveAt` array copies
+* Cleanup
+    * `LowerReturn`: Probably keep special case, but with comment
+    * Remove ParameterMode on ParameterSymbol: Only magic fun has `OwnedParameters` and the rest is ownership pass.
     * Remove BoundMove, ...
 
-* Reduce copy counts: Argument temps, liveness, owned parameter
-    * TEST: Array copies benchmark
+* Collect copy tests
+
+* Array copy in `Array[T].Set` with `@_ArrayIsShared(array)`
 
 * `mut` exclusivity on Mir
     * Compound assignment should probably evaluate left-to-right with a borrow/exclusivity check
     * Can't see every overlap through a class: `F(c.List, c)`
     * currently `F(l, mut l)` sees changes of the second `l` in the first
-
+    * `F(mut c.Value(), c);`
+ 
 
 * spike subscripts with get, set, modify (experiment how exactly that looks)
 
 * Infer type arguments from expected type
 
 # Questions / Little ones
-
-* Remove `IsMut` in favor of `Mode is Mut` test
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 

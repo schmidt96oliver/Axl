@@ -33,6 +33,18 @@ public static class EnumerableExtensions
             return -1;
         }
         
+        public int FindLastIndex(Func<T, bool> predicate)
+        {
+            var array = enumerable.ToArray();
+            for (var i = array.Length - 1; i >= 0; i--)
+            {
+                if (predicate(array[i]))
+                    return i;
+            }
+
+            return -1;
+        }
+        
         public int FindFirstIndex(T item)
         {
             var i = 0;

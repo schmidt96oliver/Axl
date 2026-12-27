@@ -888,7 +888,7 @@ public class Lowerer
                 Debug.Assert(arguments[0].Type == Bool);
                 var notCondition = MakeTempPlace(Bool);
                 Emit(new Instruction.Operator(OperatorKind.NotBool, notCondition, [arguments[0]]));
-                condition = new Operand.Copy(notCondition);
+                condition = new Operand.Move(notCondition);
             }
 
             if (_baseLibrary.StringInfo is {})
@@ -918,7 +918,7 @@ public class Lowerer
         if (_baseLibrary.StringInfo is {})
         {
             Emit(new Instruction.PanicIf(
-                Condition: new Operand.Copy(ovfTarget),
+                Condition: new Operand.Move(ovfTarget),
                 Message: new Operand.Const(_baseLibrary.StringInfo.MakeConst("Integer overflow."),
                     _baseLibrary.String),
                 syntax));

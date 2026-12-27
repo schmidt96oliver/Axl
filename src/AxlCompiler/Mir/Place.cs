@@ -28,6 +28,14 @@ public closed record Place(TypeSymbol Type, SyntaxNode? Syntax)
     /// </summary>
     public abstract Place Root { get; }
 
+    public LocalDef? BaseLocal => this switch
+    {
+        Local local => local.Def,
+        Field fieldPlace => fieldPlace.Receiver.BaseLocal,
+        Payload payload => payload.Subject.BaseLocal,
+        Deref or Discard or Error => null,
+    };
+    
     public sealed record Local(LocalDef Def, SyntaxNode? Syntax = null) : Place(Def.Type, Syntax)
     {
         /// <inheritdoc />
