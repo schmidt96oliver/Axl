@@ -4,32 +4,38 @@
 
 # Now
 
-3. Copy propagation, small version. One block, temps with a single use. Stop if something in between writes the source.
-    * Writing c changes c.N, but writing c.N doesn't change c.
+1. Copy + const propagation
+    * Minimum: temps with one use, in one block, with a copy or a constant as source. Stop if something in between writes the
+    source.
+    * Extended: across blocks, then named variables. It's the most interesting algorithm, but I overrated it: only about 3% of
+    the remaining instructions in Game of Life are copies or moves at all. Do it for fun, not for the numbers.
+    * Think about: writing c changes c.N, but not the other way round. With several uses, replace all or none. And don't
+    expect fewer array copies yet.
 
-4. Borrow pass. copy p becomes borrow p if:
-    * In terminators, always! (branch, switchenum)
-    * Operator(with ovf) always!
-    * type init first non-mut argument (should be call)
-    * the parameter is borrowed, for vmcall respect VmCallKind.IsParameterOwned
-    * no ref in the same call can change p,
-    * and, behind a class, the callee doesn't write behind references.
+2. Borrow pass
+    * Minimum: terminators, operators, and calls where no ref in the same call can change the place. Leave places behind a
+    class as copies. Respect VmCallKind.IsParameterOwned
+    * `@_ArrayCopyUck` needs to be exempted from `no ref` or do something else
+    * Extended: also borrow behind a class if the callee never writes behind references. Without this, a bag.Items loop keeps
+    19 of its 20 copies, so I'd do it right after.
+    * Think about: the order must be copy propagation, borrow, OwnershipPass, LastCopyPass. @_ArrayCopyUck is exempt, and the
+    validator now watches @_ArraySetUck for you.
 
-
-* ?? LastCopy? Moving a field out of a dying local. Make().Items and return b.Items
-
-* Array copy in `Array[T].Set` with `@_ArrayIsShared(array)`
+3. Two operators in Base (not a pass)
+    * !(a < b) does the same with a single comparison.
+    * Not for floats: NaN >= 1 must be false, but !(NaN < 1) is true.
+    * `List.Get/Set` can to `@_ArrayGetSetUck` and do one check less
 
 * `mut` exclusivity on Mir
     * Can't see every overlap through a class: `F(c.List, c)`
     * `F(mut c.Value(), c);`
- 
-
-* spike subscripts with get, set, modify (experiment how exactly that looks)
-
-* Infer type arguments from expected type
 
 # Questions / Little ones
+
+* ?? LastCopy? Moving a field out of a dying local. Make().Items and return b.Items
+* Array copy in `Array[T].Set` with `@_ArrayIsShared(array)`
+* spike subscripts with get, set, modify (experiment how exactly that looks)
+* Infer type arguments from expected type
 
 * LSP weird cycle crash: Exception during binding never resets `_isBinding*` flags and crashes on second access
 
