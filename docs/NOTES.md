@@ -21,7 +21,6 @@
 * Array copy in `Array[T].Set` with `@_ArrayIsShared(array)`
 
 * `mut` exclusivity on Mir
-    * Compound assignment should probably evaluate left-to-right with a borrow/exclusivity check
     * Can't see every overlap through a class: `F(c.List, c)`
     * `F(mut c.Value(), c);`
  
@@ -37,8 +36,6 @@
 # Milestones
 
 # Loose Ends
-
-* Mut exclusivity check
 
 * fix: Completion on lhs after `is`
     * Problem: `let a: |` doesnt show `Base`, `if (a is |)` deosnt show `Color`, because they are filtered

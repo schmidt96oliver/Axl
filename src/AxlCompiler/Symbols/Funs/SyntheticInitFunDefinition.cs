@@ -71,8 +71,6 @@ public sealed class SyntheticInitFunDefinition(
         {
             if (field is null)
             {
-                // We can move all arguments into the struct, because parameters are owned here.
-                
                 var self = new BoundLocal(SelfParameter);
                 var assigns = Fields.Zip(Parameters).Select(fieldAndParam => new BoundAssign(
                     target: new BoundField(self, fieldAndParam.First),
