@@ -1,0 +1,13 @@
+//@run
+
+struct P { X: I32; init; }
+fun Set5(mut i: I32, mut p: P): mut P { 
+    i = 5; 
+    return mut p; 
+}
+
+var i = 0;
+var p = P(0);
+Set5(mut i, mut p).X += i;
+PrintLine("{p.X}");
+//= 0

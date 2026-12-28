@@ -524,31 +524,19 @@ public class Lowerer
 
     private Void LowerCompoundAssign(BoundCompoundAssign compoundAssign)
     {
-        // If the target is call, we must evaluate the right side into
-        // a temp first to make sure the left side does not modify the
-        // targets variable.
-        
-        if (compoundAssign is { Target: BoundCall })
-        {
-            var rightTemp = MakeTempPlace(compoundAssign.Right.Type);
-            LowerInto(compoundAssign.Right, rightTemp);
+        // The left side might have side effects, so we must evaluate the 
+        // right side into a temp first. Where this doesn't actually have
+        // side effects, optimization will get rid of the temp.
 
-            var targetPlace = LowerPlace(compoundAssign.Target);
+        var rightTemp = MakeTempPlace(compoundAssign.Right.Type);
+        LowerInto(compoundAssign.Right, rightTemp);
 
-            LowerCallTo(compoundAssign.OperatorFun,
-                targetPlace,
-                arguments: [new Operand.Copy(targetPlace), new Operand.Move(rightTemp)], 
-                syntax: compoundAssign.Syntax);
-        }
-        else
-        {
-            var target = LowerPlace(compoundAssign.Target);
-            LowerCallTo(compoundAssign.OperatorFun,
-                target,
-                arguments: [new Operand.Copy(target), LowerOperand(compoundAssign.Right)],
-                syntax: compoundAssign.Syntax);
-        }
+        var targetPlace = LowerPlace(compoundAssign.Target);
 
+        LowerCallTo(compoundAssign.OperatorFun,
+            targetPlace,
+            arguments: [new Operand.Copy(targetPlace), new Operand.Move(rightTemp)],
+            syntax: compoundAssign.Syntax);
         return new Void();
     }
 
