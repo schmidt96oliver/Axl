@@ -4,13 +4,19 @@
 
 # Now
 
-* MightHaveSideEffects for operators (+ovf), iff any side has side effects. Should fix `Insert, RemoveAt` array copies
 * Cleanup
-    * `LowerReturn`: Probably keep special case, but with comment
     * Remove ParameterMode on ParameterSymbol: Only magic fun has `OwnedParameters` and the rest is ownership pass.
-    * Remove BoundMove, ...
 
-* Collect copy tests
+3. Copy propagation, small version. One block, temps with a single use. Stop if something in between writes the source.
+    * Writing c changes c.N, but writing c.N doesn't change c.
+
+4. Borrow pass. copy p becomes borrow p if:
+    * In terminators, always! (branch, switchenum)
+    * Operator(with ovf) always!
+    * type init first non-mut argument (should be call)
+    * the parameter is borrowed,
+    * no ref in the same call can change p,
+    * and, behind a class, the callee doesn't write behind references.
 
 * Array copy in `Array[T].Set` with `@_ArrayIsShared(array)`
 

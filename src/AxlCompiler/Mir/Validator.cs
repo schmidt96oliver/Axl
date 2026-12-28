@@ -121,10 +121,16 @@ public sealed class Validator
         CheckUsedLocalsAreListed();
         CheckMovePlace();
 
+        // Errors are a little special
         var errorsAllowed = _stage is MirStage.Lowered or MirStage.ConstEvaluated;
         if (!errorsAllowed) CheckNoErrors();
         
-        // Rules per stage. A stage keeps the rules of all stages before it.
+        // Rules per stage
+        if (_stage <= MirStage.ConstEvaluated)
+        {
+            CheckNoBorrowBeforeOptimization();
+        }
+        
         if (_stage >= MirStage.Monomorphized)
         {
             CheckEverythingIsConcrete();
@@ -314,6 +320,16 @@ public sealed class Validator
                 Fail(fail);
         }
     }
+
+    private void CheckNoBorrowBeforeOptimization()
+    {
+        // Borrows are an optimization, lowering should not emit it.
+        foreach (var (location, operand) in Operands())
+        {
+            if (operand is Operand.Borrow)
+                Fail($"{location}: Borrow operand before optimizer.");
+        }
+    }
     
     #endregion
 
@@ -360,8 +376,6 @@ public sealed class Validator
                 errors.Add($"'{function.DisplayName}' calls '{call.Fun.FullInternalName}', which has no function in the program.");
         }
     }
-
-
 
     private static void CheckNoBorrowsIntoOwnedParameters(MirProgram program, List<string> errors)
     {

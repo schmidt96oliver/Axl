@@ -172,20 +172,12 @@ public class Lowerer
         }
     }
 
-    private Operand.Owned LowerOwnedOperand(BoundValue value)
-        => (Operand.Owned)LowerOperandCore(value, isOwned: true);
-
-    private Operand LowerBorrowedOperand(BoundValue value)
-        => LowerOperandCore(value, isOwned: false);
-    
-    private Operand LowerOperandCore(BoundValue value, bool isOwned)
+    private Operand.Owned LowerOperand(BoundValue value)
     {
         return value switch
         {
-            BoundMove move => new Operand.Move(LowerPlace(move.Place)),
-
-            BoundLocal variable => PlaceOperand(variable),
-            BoundField field => PlaceOperand(field),
+            BoundLocal variable => new Operand.Copy(LowerPlace(variable)),
+            BoundField field => new Operand.Copy(LowerPlace(field)),
 
             BoundConstLiteral @const => new Operand.Const(@const.Value, @const.Type, @const.Syntax),
             BoundConstAccess constAccess => new Operand.ConstEval(constAccess.ConstSymbol, constAccess.Syntax),
@@ -212,20 +204,12 @@ public class Lowerer
             BoundReturn boundReturn => LowerReturn(boundReturn).Return(new Operand.Unreachable(Never)),
         };
 
-        Operand IntoTemp<T>(T val, Action<T, Place> lowerInto)
+        Operand.Owned IntoTemp<T>(T val, Action<T, Place> lowerInto)
             where T : BoundValue
         {
             var temp = MakeTempPlace(val.Type);
             lowerInto(val, temp);
             return new Operand.Move(temp);
-        }
-
-        Operand PlaceOperand(BoundValue place)
-        {
-            var lowered = LowerPlace(place);
-            return isOwned
-                ? place.PlaceKind is PlaceKind.Value ? new Operand.Move(lowered) : new Operand.Copy(lowered)
-                : new Operand.Borrow(lowered);
         }
     }
 
@@ -258,13 +242,11 @@ public class Lowerer
 
         // All others need to lower to a temp and explicitly assigned to the target.
 
-        var operand = LowerOwnedOperand(value);
+        var operand = LowerOperand(value);
         if (operand is not Operand.Unreachable && target is not Place.Discard)
             Emit(new Instruction.Assign(target, operand, value.Syntax));
     }
 
-    
-    
     
     #region Jumping Code
 
@@ -301,7 +283,7 @@ public class Lowerer
             BoundCall { Fun: var fun } call when TryGetInlinableMagic(fun) is OperatorKind.NotBool
                     => BranchOn(call.ReceiverAndArguments[0].Value, onTrue: onFalse, onFalse: onTrue, syntax),
 
-            _ => Terminate(new Terminator.Branch(LowerBorrowedOperand(condition), onTrue, onFalse, syntax))
+            _ => Terminate(new Terminator.Branch(LowerOperand(condition), onTrue, onFalse, syntax))
         };
 
     private Void BranchOn(BoundLogicAnd logicAnd, MutBasicBlock onTrue, MutBasicBlock onFalse)
@@ -358,7 +340,7 @@ public class Lowerer
             
             var variantMatched = _mirFun.AddBasicBlock();
 
-            Terminate(new Terminator.SwitchEnum(new Operand.Borrow(input),
+            Terminate(new Terminator.SwitchEnum(new Operand.Copy(input),
                 JumpPairs: [(pattern.Variant, variantMatched), .. failJumpPairs],
                 pattern.Syntax));
 
@@ -368,7 +350,7 @@ public class Lowerer
         }
         else
         {
-            Terminate(new Terminator.SwitchEnum(new Operand.Borrow(input),
+            Terminate(new Terminator.SwitchEnum(new Operand.Copy(input),
                 JumpPairs: [(pattern.Variant, onMatch), .. failJumpPairs],
                 pattern.Syntax));
         }
@@ -488,14 +470,14 @@ public class Lowerer
         // --- Iterator
         Enter(iteratorBlock);
         Emit(new Instruction.Operator(OperatorKind.AddI32Wrap, Target: new Place.Local(varDef),
-            [new Operand.Borrow(varDef), new Operand.Const(1, _baseLibrary.I32)]));
+            [new Operand.Copy(varDef), new Operand.Const(1, _baseLibrary.I32)]));
         Terminate(new Terminator.Goto(conditionBlock));
 
         // --- Condition
         Enter(conditionBlock);
         var cmp = MakeTempPlace(Bool);
         Emit(new Instruction.Operator(OperatorKind.LessThanI32, Target: cmp,
-            [new Operand.Borrow(varDef), new Operand.Borrow(endTemp)]));
+            [new Operand.Copy(varDef), new Operand.Copy(endTemp)]));
         Terminate(new Terminator.Branch(new Operand.Move(cmp), True: bodyBlock, False: joinBlock));
 
         // --- Body
@@ -546,7 +528,7 @@ public class Lowerer
         // a temp first to make sure the left side does not modify the
         // targets variable. This is not necessary when the right side
         // is not a place, since only places could be modified by the call.
-        // Same procedure for argument lowering.
+        
         if (compoundAssign is { Target: BoundCall, Right.PlaceKind: not PlaceKind.Value })
         {
             var rightTemp = MakeTempPlace(compoundAssign.Right.Type);
@@ -556,7 +538,7 @@ public class Lowerer
 
             LowerCallTo(compoundAssign.OperatorFun,
                 targetPlace,
-                arguments: [new Operand.Borrow(targetPlace), new Operand.Move(rightTemp)], 
+                arguments: [new Operand.Copy(targetPlace), new Operand.Move(rightTemp)], 
                 syntax: compoundAssign.Syntax);
         }
         else
@@ -564,7 +546,7 @@ public class Lowerer
             var target = LowerPlace(compoundAssign.Target);
             LowerCallTo(compoundAssign.OperatorFun,
                 target,
-                arguments: [new Operand.Borrow(target), LowerBorrowedOperand(compoundAssign.Right)],
+                arguments: [new Operand.Copy(target), LowerOperand(compoundAssign.Right)],
                 syntax: compoundAssign.Syntax);
         }
 
@@ -628,7 +610,7 @@ public class Lowerer
 
         Debug.Assert(remainingVariants.Count == 0);
         if (jumpPairs.Count > 0)
-            Terminate(new Terminator.SwitchEnum(new Operand.Borrow(subject), jumpPairs.DrainToImmutable(), switchExpr.Syntax));
+            Terminate(new Terminator.SwitchEnum(new Operand.Copy(subject), jumpPairs.DrainToImmutable(), switchExpr.Syntax));
         else
         {
             // No jump pairs means, the enum was empty. So it must produce an unreachable terminator.
@@ -693,18 +675,7 @@ public class Lowerer
                 Emit(new Instruction.Assign(new Place.Local(_mirFun.Return), new Operand.Ref(place), @return.Syntax));
             }
             else
-            {
-                // This is the guaranteed last use of the value. So if it is an owned place,
-                // we can move it instead of copying.
-                var isValueOwnedPlace = @return.Value.PlaceRoot is BoundLocal
-                {
-                    Type.IsReferenceType: false,
-                    Local: VariableSymbol or ParameterSymbol { Mode: ParameterMode.Owned }
-                };
-
-                LowerInto(isValueOwnedPlace ? new BoundMove(@return.Value) : @return.Value,
-                    new Place.Local(_mirFun.Return));
-            }
+                LowerInto(@return.Value, new Place.Local(_mirFun.Return));
         }
         else
             Emit(new Instruction.Assign(new Place.Local(_mirFun.Return), new Operand.Const(UnitValue, Unit), @return.Syntax));
@@ -815,12 +786,7 @@ public class Lowerer
             {
                 // This will lower into a temp anyway, so we can move it directly into
                 // the argument.
-                arguments[paramIndex] = param.Mode switch
-                {
-                    ParameterMode.Borrowed => LowerBorrowedOperand(boundArg.Value),
-                    ParameterMode.Owned => LowerOwnedOperand(boundArg.Value),
-                    ParameterMode.Mut => throw new UnreachableException()
-                };
+                arguments[paramIndex] = LowerOperand(boundArg.Value);
             }
             else
             {
@@ -938,7 +904,7 @@ public class Lowerer
         if (isClass)
         {
             Emit(new Instruction.NewClass(temp, typeInit.Type));
-            arguments = [new Operand.Borrow(temp), .. arguments];
+            arguments = [new Operand.Copy(temp), .. arguments];
         }
         else
         {
@@ -954,7 +920,7 @@ public class Lowerer
     {
         Emit(new Instruction.Variant(target,
             variant.Variant,
-            Payload: LowerOwnedOperand(variant.Payload),
+            Payload: LowerOperand(variant.Payload),
             variant.Syntax));
     }
     
