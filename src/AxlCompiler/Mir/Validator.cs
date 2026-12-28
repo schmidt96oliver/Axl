@@ -381,16 +381,29 @@ public sealed class Validator
     {
         // Parameters in mir can either be owned or borrowed.
         // Calls must never borrow into an owned parameter.
+        
         foreach (var function in program.MirFunctions)
         foreach (var site in Sites(function))
         {
-            if (site.Instruction is not Instruction.Call call) continue;
-            for (var i = 0; i < call.Arguments.Length; i++)
+            if (site.Instruction is Instruction.Call call)
             {
-                var callee = program.GetMirFunction(call.Fun);
-                if (call.Arguments[i] is Operand.Borrow && callee.Parameters[i].IsOwned)
-                    errors.Add($"{site.Location}: Borrow into owned parameter {call.Fun.Parameters[i].Name}.");
+                for (var i = 0; i < call.Arguments.Length; i++)
+                {
+                    var callee = program.GetMirFunction(call.Fun);
+                    if (call.Arguments[i] is Operand.Borrow && callee.Parameters[i].IsOwned)
+                        errors.Add($"{site.Location}: Borrow into owned fun parameter {call.Fun.Parameters[i].Name}.");
+                }
             }
+            else if (site.Instruction is Instruction.VmCall vmCall)
+            {
+                for (var i = 0; i < vmCall.Arguments.Length; i++)
+                {
+                    if (vmCall.Arguments[i] is Operand.Borrow && vmCall.Kind.IsParameterOwned(i))
+                        errors.Add($"{site.Location}: Borrow into owned parameter {i} of vmcall {vmCall.Kind}.");
+                }
+            }
+            
+            // Operators are always borrowed.
         }
     }
     

@@ -11,9 +11,12 @@
     * In terminators, always! (branch, switchenum)
     * Operator(with ovf) always!
     * type init first non-mut argument (should be call)
-    * the parameter is borrowed,
+    * the parameter is borrowed, for vmcall respect VmCallKind.IsParameterOwned
     * no ref in the same call can change p,
     * and, behind a class, the callee doesn't write behind references.
+
+
+* ?? LastCopy? Moving a field out of a dying local. Make().Items and return b.Items
 
 * Array copy in `Array[T].Set` with `@_ArrayIsShared(array)`
 

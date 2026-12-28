@@ -10,8 +10,8 @@ namespace AxlCompiler.Mir;
 [Flags]
 public enum FormattingOptions
 {
-    None = 1 << 0,
-    PrintLiveness = 1 << 1,
+    None = 0,
+    PrintLiveness = 1 << 0,
 }
 
 public class MirFormatter

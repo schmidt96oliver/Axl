@@ -31,6 +31,19 @@ public enum VmCallKind
     ReadFile,
 }
 
+public static class VmCallKindExtensions
+{
+    extension(VmCallKind kind)
+    {
+        public bool IsParameterOwned(int index) => kind switch
+        {
+            VmCallKind.ArraySetUck => index == 2, // The value is owned
+
+            _ => false,
+        };
+    }
+}
+
 public enum OperatorKind
 {
     U8ToI32,

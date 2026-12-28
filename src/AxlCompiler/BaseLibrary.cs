@@ -277,7 +277,7 @@ public sealed class BaseLibrary(Compilation compilation)
     
     private FunSymbol MakeArraySetUck()
     {
-        // fun @_ArraySetUck[T](array: Array[T], index: I32, owned value: T);
+        // fun @_ArraySetUck[T](array: Array[T], index: I32, value: T);
         
         var definition = new MagicFunDefinition(compilation, "@_ArraySetUck", VmCallKind.ArraySetUck);
         var T = new TypeParameterSymbol("T", definition.Identity, ordinal: 0, null);

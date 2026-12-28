@@ -651,12 +651,12 @@ public sealed class Miri
 
             case VmCallKind.ArraySetUck:
             {
-                // Note: Per magic fun definition, we own the value instead of getting a borrow.
-                //       So we don't have to copy it here (this allows the caller to move if they like).
-
                 var ptr = (Pointer)args[0];
                 var array = EnsureUniqueArray(ptr);
                 var index = (int)args[1];
+                
+                // The value is owned, so we don't have to copy it here.
+                Debug.Assert(VmCallKind.ArraySetUck.IsParameterOwned(2));
                 var value = args[2];
 
                 array.Values[index] = value;
