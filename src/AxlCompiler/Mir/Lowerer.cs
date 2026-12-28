@@ -503,21 +503,16 @@ public class Lowerer
 
     private Void LowerAssign(BoundAssign assign)
     {
-        // If the target is a call returning a mut value,
-        // it may have side effects. These must be evaluated
-        // after the arguments because of
-        //    `buffer.At(0) = buffer.ReallocateAndMutReturn(0)`
-        // The reference must be directly used.
+        // The left side might have side effects, so we must evaluate the 
+        // right side into a temp first. Where this doesn't actually have
+        // side effects, optimization will get rid of the temp.
+        //! Keep in sync with compound assign
 
-        if (assign.Target is BoundCall)
-        {
-            var valueTemp = MakeTempPlace(assign.Value.Type);
-            LowerInto(assign.Value, valueTemp);
-            var place = LowerPlace(assign.Target);
-            Emit(new Instruction.Assign(place, new Operand.Move(valueTemp), assign.Syntax));
-        }
-        else
-            LowerInto(assign.Value, LowerPlace(assign.Target));
+        var valueTemp = MakeTempPlace(assign.Value.Type);
+        LowerInto(assign.Value, valueTemp);
+        
+        var place = LowerPlace(assign.Target);
+        Emit(new Instruction.Assign(place, new Operand.Move(valueTemp), assign.Syntax));
 
         return new Void();
     }
@@ -527,16 +522,17 @@ public class Lowerer
         // The left side might have side effects, so we must evaluate the 
         // right side into a temp first. Where this doesn't actually have
         // side effects, optimization will get rid of the temp.
+        //! Keep in sync with assign
 
         var rightTemp = MakeTempPlace(compoundAssign.Right.Type);
         LowerInto(compoundAssign.Right, rightTemp);
 
         var targetPlace = LowerPlace(compoundAssign.Target);
-
         LowerCallTo(compoundAssign.OperatorFun,
             targetPlace,
             arguments: [new Operand.Copy(targetPlace), new Operand.Move(rightTemp)],
             syntax: compoundAssign.Syntax);
+        
         return new Void();
     }
 
