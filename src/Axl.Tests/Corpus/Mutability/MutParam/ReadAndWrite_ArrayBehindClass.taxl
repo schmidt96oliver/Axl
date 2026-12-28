@@ -1,0 +1,15 @@
+//@run
+
+let w = Wrap();
+ChangeAndShow(w.List, w);
+//= 0
+
+fun ChangeAndShow(list: Array[I32], w: Wrap) {
+    w.List.Set(0, 99);
+    PrintLine("{ list.Get(0) }");
+}
+
+class Wrap {
+    List: Array[I32];
+    init() { List = Array[I32].Repeat(0, 2); }
+}

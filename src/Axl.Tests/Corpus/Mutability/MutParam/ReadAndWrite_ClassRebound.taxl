@@ -1,0 +1,20 @@
+//@run
+
+var a = Wrap(0);
+let b = Wrap(99);
+PrintLine("{ Pass(a.Item, (a = b)) }");
+//= 0
+
+var a = Wrap(0);
+let b = Wrap(99);
+PrintLine("{ PassLast((a = b), a.Item) }");
+//= 99
+
+fun Pass(item: I32, unit: Unit): I32
+    = item;
+fun PassLast(unit: Unit, item: I32): I32
+    = item;
+
+class Wrap {
+    Item: I32; init;
+}
