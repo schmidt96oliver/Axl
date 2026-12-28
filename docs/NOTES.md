@@ -4,8 +4,8 @@
 
 # Now
 
-* Cleanup
-    * Remove ParameterMode on ParameterSymbol: Only magic fun has `OwnedParameters` and the rest is ownership pass.
+* Ownerhsip: Don't own `self` and own certain magic funs
+* Liveness MIR printing (value live, binding live, padding)
 
 3. Copy propagation, small version. One block, temps with a single use. Stop if something in between writes the source.
     * Writing c changes c.N, but writing c.N doesn't change c.

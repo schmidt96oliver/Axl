@@ -703,7 +703,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         }
 
         return type is not null
-            ? new ParameterDefinition(Names.Self, fun.Identity, type, isMut ? ParameterMode.Mut : ParameterMode.Borrowed, true).Identity
+            ? new ParameterDefinition(Names.Self, fun.Identity, type, isMut, true).Identity
             : null;
     }
 
@@ -906,7 +906,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         return new ParameterDefinition(syntax.Name.Text.ToString(),
             fun,
             type,
-            syntax.MutKw is not null ? ParameterMode.Mut : ParameterMode.Borrowed,
+            isMut: syntax.MutKw is not null,
             false,
             syntax).Identity;
     }

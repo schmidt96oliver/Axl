@@ -148,7 +148,7 @@ public class Lowerer
                 }
                 
                 // Anything that came in as a mut parameter needs to be dereferenced.
-                if (localDef.ParameterMode is ParameterMode.Mut)
+                if (localDef.ParameterMode is ParameterLocalMode.Mut)
                     return new Place.Deref(localDef, value.Syntax);
                 return new Place.Local(localDef, value.Syntax);
             }

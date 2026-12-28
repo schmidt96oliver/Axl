@@ -306,7 +306,7 @@ public sealed class Validator
                 Place.Local local => local.Def.Kind switch
                 {
                     LocalKind.Return => $"{location}: Move rooted in a return place.",
-                    LocalKind.Parameter => local.Def.ParameterMode is not ParameterMode.Owned
+                    LocalKind.Parameter => local.Def.ParameterMode is not ParameterLocalMode.Owned
                         ? $"{location}: Move rooted in a borrowed or mut parameter."
                         : null,
                     LocalKind.Variable or LocalKind.Temp => null,

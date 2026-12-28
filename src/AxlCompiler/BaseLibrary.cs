@@ -233,7 +233,7 @@ public sealed class BaseLibrary(Compilation compilation)
         definition.SetTypeParameters([]);
         definition.SetSignature([
             new ParameterDefinition("handle", definition.Identity, I32).Identity,
-            new ParameterDefinition("buffer", definition.Identity, Array(U8), ParameterMode.Mut).Identity,
+            new ParameterDefinition("buffer", definition.Identity, Array(U8), isMut: true).Identity,
             new ParameterDefinition("offset", definition.Identity, I32).Identity,
             new ParameterDefinition("count", definition.Identity, I32).Identity,
         ], returnType: I32);
@@ -284,9 +284,9 @@ public sealed class BaseLibrary(Compilation compilation)
         
         definition.SetTypeParameters([T]);
         definition.SetSignature([
-            new ParameterDefinition("array", definition.Identity, Array(T), ParameterMode.Mut).Identity,
+            new ParameterDefinition("array", definition.Identity, Array(T), isMut: true).Identity,
             new ParameterDefinition("index", definition.Identity, I32).Identity,
-            new ParameterDefinition("value", definition.Identity, T, ParameterMode.Owned).Identity,
+            new ParameterDefinition("value", definition.Identity, T).Identity,
         ], returnType: Unit, isMutReturn: false);
         
         return definition.Identity;
@@ -318,7 +318,7 @@ public sealed class BaseLibrary(Compilation compilation)
         definition.SetSignature([
             new ParameterDefinition("source", definition.Identity, Array(T)).Identity,
             new ParameterDefinition("sourceStart", definition.Identity, I32).Identity,
-            new ParameterDefinition("target", definition.Identity, Array(T), ParameterMode.Mut).Identity,
+            new ParameterDefinition("target", definition.Identity, Array(T), isMut: true).Identity,
             new ParameterDefinition("targetStart", definition.Identity, I32).Identity,
             new ParameterDefinition("length", definition.Identity, I32).Identity,
         ], returnType: Unit);

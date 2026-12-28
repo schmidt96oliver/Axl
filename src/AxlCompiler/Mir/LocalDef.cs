@@ -4,6 +4,31 @@ using AxlCompiler.Syntax;
 
 namespace AxlCompiler.Mir;
 
+/// <summary>
+/// The way a parameter expects values to be passed. This is a concept for MIR,
+/// since binding always expects parameters to be borrowed or mut. Owned parameters
+/// are a mir optimization.
+/// </summary>
+public enum ParameterLocalMode
+{
+    /// <summary>
+    /// The parameter place can only be looked at and
+    /// is not owned by the callee.
+    /// </summary>
+    Borrowed,
+
+    /// <summary>
+    /// The caller passes it's variable as a reference
+    /// but is not owned by the callee.
+    /// </summary>
+    Mut,
+
+    /// <summary>
+    /// The callee owns this place.
+    /// </summary>
+    Owned,
+}
+
 //! A class to allow mapping by reference
 /// <summary>
 /// The definition of a local.
@@ -21,7 +46,7 @@ public sealed class LocalDef
     /// <summary>
     /// The definition of a local.
     /// </summary>
-    public LocalDef(string? name, LocalKind kind, ParameterMode? parameterMode, TypeSymbol type, SyntaxElement? declarationSyntax = null)
+    public LocalDef(string? name, LocalKind kind, ParameterLocalMode? parameterMode, TypeSymbol type, SyntaxElement? declarationSyntax = null)
     {
         Guard.MustBe(kind is not LocalKind.Parameter || parameterMode is { });
         Name = name;
@@ -34,7 +59,7 @@ public sealed class LocalDef
     public string? Name { get; }
     public LocalKind Kind { get; }
 
-    public ParameterMode? ParameterMode
+    public ParameterLocalMode? ParameterMode
     {
         get => Kind is LocalKind.Parameter
             ? field ?? throw new UnreachableException()
@@ -48,7 +73,7 @@ public sealed class LocalDef
     /// or owned. Variables and temps are local to this function, so they are owned.
     /// The return place is always owned by the caller.
     /// </summary>
-    public bool IsOwned => Kind is LocalKind.Variable or LocalKind.Temp || ParameterMode is Symbols.ParameterMode.Owned;
+    public bool IsOwned => Kind is LocalKind.Variable or LocalKind.Temp || ParameterMode is ParameterLocalMode.Owned;
     
     public TypeSymbol Type { get; }
     public SyntaxElement? DeclarationSyntax { get; }
@@ -60,7 +85,8 @@ public sealed class LocalDef
                 iterationVariable.ForStmtSyntax.IterationVariableName),
         ParameterSymbol parameter
             => new LocalDef(parameter.Name, LocalKind.Parameter,
-                parameterMode: parameter.Mode,
+                // Parameters start borrowed. Optimizations turn it owned.
+                parameterMode: parameter.IsMut ? ParameterLocalMode.Mut : ParameterLocalMode.Borrowed,    
                 type: parameter.IsMut ? new RefTypeSymbol(parameter.Type) : parameter.Type,
                 parameter.DeclarationSyntax),
         VariableSymbol variable => new(variable.Name, LocalKind.Variable, variable.Type, variable.DeclarationSyntax),
@@ -74,7 +100,7 @@ public sealed class LocalDef
     public void MakeOwned()
     {
         Guard.IsState(Kind is LocalKind.Parameter);
-        ParameterMode = Symbols.ParameterMode.Owned;
+        ParameterMode = ParameterLocalMode.Owned;
     }
     
     public LocalDef WithType(TypeSymbol type)

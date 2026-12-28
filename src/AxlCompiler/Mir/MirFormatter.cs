@@ -75,8 +75,8 @@ public class MirFormatter
 
         string FormatLocal(LocalDef def, int padding = 0) => def.ParameterMode switch
             {
-                ParameterMode.Mut => "mut ",
-                ParameterMode.Owned => "owned ",
+                ParameterLocalMode.Mut => "mut ",
+                ParameterLocalMode.Owned => "owned ",
                 _ => ""
             } + $"{FormatLocalName(def).PadRight(padding)}: {FormatType(def.Type)}";
     }

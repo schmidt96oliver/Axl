@@ -155,7 +155,7 @@ public sealed class OwnershipPass(MirProgram program, DecisionLog? decisionLog)
         foreach (var parameter in function.Parameters)
         {
             // Only borrowed parameters that contain arrays make sense to analyze.
-            if (parameter.ParameterMode is not ParameterMode.Borrowed) continue;
+            if (parameter.ParameterMode is not ParameterLocalMode.Borrowed) continue;
             if (!ContainsArray(parameter.Type, [])) continue;
             if (!LastUseAnalysis.IsCopy(parameter, function)) continue;
             

@@ -41,7 +41,7 @@ public closed class InitFunDefinition(
                     throw new InvalidOperationException("Init is only valid on struct and class.");
                 var definition = new ParameterDefinition(Names.Self, owner: Identity,
                     type,
-                    type.Definition is StructDefinition ? ParameterMode.Mut : ParameterMode.Borrowed,
+                    isMut: type.Definition is StructDefinition,
                     isSelf: true);
                 field = definition.Identity;
             }
