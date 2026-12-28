@@ -7,6 +7,7 @@ using AxlLsp.Projects;
 using MediatR;
 using OmniSharp.Extensions.JsonRpc;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
+using FormattingOptions = AxlCompiler.Mir.FormattingOptions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace AxlLsp.Handlers;
@@ -46,7 +47,7 @@ public class ShowMirHandler : IShowMirHandler
     {
         if (location.Compilation.SemanticModel.BodyOwnerAt(location.Location) is { } body)
         {
-            return MirFormatter.Format(location.Compilation.LoweredBodyFor(body).MirFunction);
+            return MirFormatter.Format(location.Compilation.LoweredBodyFor(body).MirFunction, FormattingOptions.PrintLiveness);
         }
         
         return null;
@@ -74,7 +75,7 @@ public class ShowMirHandler : IShowMirHandler
             }
 
             var decisions = decisionLog?.DisplayText() ?? "";
-            var mir = MirFormatter.Format(result.Program);
+            var mir = MirFormatter.Format(result.Program, FormattingOptions.PrintLiveness);
             return decisions.Length > 0 ? decisions + "\n\n" + mir : mir;
         }
         catch (Exception e)

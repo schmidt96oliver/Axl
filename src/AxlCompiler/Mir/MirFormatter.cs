@@ -7,20 +7,28 @@ using AxlCompiler.Symbols;
 
 namespace AxlCompiler.Mir;
 
+[Flags]
+public enum FormattingOptions
+{
+    None = 1 << 0,
+    PrintLiveness = 1 << 1,
+}
+
 public class MirFormatter
 {
     private const string Indent = "  ";
+    
+    private readonly MutMirFunction _function;
+    private readonly FormattingOptions _options;
     private readonly Dictionary<LocalDef, int> _localIds;
     private readonly Dictionary<MutBasicBlock, int> _blockIds;
-    private readonly MutMirFunction _function;
 
-    private readonly LivenessAnalysis _livenessAnalysis;
+    private LivenessAnalysis? _livenessAnalysis;
     
-    public MirFormatter(MutMirFunction function)
+    public MirFormatter(MutMirFunction function, FormattingOptions options = FormattingOptions.None)
     {
         _function = function;
-        _livenessAnalysis = LivenessAnalysis.Of(_function);
-        
+        _options = options;
         _localIds = function.Locals.Distinct().Index().ToDictionary(pair => pair.Item, pair => pair.Index);
         
         // The entry block might not be the first block, since the
@@ -50,14 +58,14 @@ public class MirFormatter
     private int BlockId(MutBasicBlock block)
         => _blockIds.GetValueOrDefault(block, -1);
 
-    public static string Format(MirProgram program) =>
+    public static string Format(MirProgram program, FormattingOptions options = FormattingOptions.None) =>
         string.Join("\n\n", program.MirFunctions
             .OrderBy(f => f.DisplayName.StartsWith("Base"))
             .ThenBy(f => f.DisplayName, StringComparer.InvariantCulture)
-            .Select(Format));
+            .Select(f => Format(f, options)));
 
-    public static string Format(MutMirFunction function)
-        => new MirFormatter(function).FormatFunction();
+    public static string Format(MutMirFunction function, FormattingOptions options = FormattingOptions.None)
+        => new MirFormatter(function, options).FormatFunction();
 
     public string FormatFunction()
     {
@@ -84,10 +92,35 @@ public class MirFormatter
     private string FormatBlock(MutBasicBlock basicBlock)
     {
         var debugLabel = basicBlock.DebugLabel.Length > 0 ? $"// {basicBlock.DebugLabel}" : "";
-        return basicBlock.Instructions.Count > 0
+        var instructions = basicBlock.Instructions
+            .Select(i => $"{Indent}{Indent}" + FormatInstruction(i))
+            .ToArray();
+        if ((_options & FormattingOptions.PrintLiveness) != 0 && instructions.Length > 0)
+        {
+            _livenessAnalysis ??= LivenessAnalysis.Of(_function);
+            var maxLength = instructions.Max(i => i.Length);
+
+            for (var i = 0; i < instructions.Length; i++)
+            {
+                var valueLiveAfter = string.Join(", ", _function.Locals
+                    // ReSharper disable once AccessToModifiedClosure
+                    .Where(l => _livenessAnalysis.IsValueLiveAfter(l, basicBlock, i))
+                    .Select(FormatLocalName));
+                var extraBindings = string.Join(", ", _function.Locals
+                    // ReSharper disable once AccessToModifiedClosure
+                    .Where(l => _livenessAnalysis.IsBindingLiveAfter(l, basicBlock, i) && !_livenessAnalysis.IsValueLiveAfter(l, basicBlock, i))
+                    .Select(FormatLocalName));
+                var livenessText = $"// values live after: {valueLiveAfter}";
+                if (extraBindings.Length > 0)
+                    livenessText += $" + as bindings {extraBindings}";
+                instructions[i] = instructions[i].PadRight(maxLength + 2) + livenessText;
+            }
+        }
+        
+        return instructions.Length > 0
             ? $"""
                {Indent}{FormatBlockName(basicBlock)}: {debugLabel}
-               {string.Join('\n', basicBlock.Instructions.Select((_, i) => $"{Indent}{Indent}" + FormatInstruction(basicBlock, i)))}
+               {string.Join('\n', instructions)}
                {Indent}{Indent}{FormatTerminator(basicBlock.Terminator)}
                """
             : $"""
@@ -96,39 +129,33 @@ public class MirFormatter
                """;
     }
     
-    private string FormatInstruction(MutBasicBlock block, int instruction)
+    private string FormatInstruction(Instruction instruction) => instruction switch
     {
-        var liveAfter = _function.Locals.Where(l => _livenessAnalysis.IsValueLiveAfter(l, block, instruction));
-        var liveAfterText = "   => live after: " + string.Join(", ", liveAfter.Select(FormatLocalName));
-        
-        return block.Instructions[instruction] switch
-        {
-            Instruction.Assign assign => $"{FormatPlace(assign.Target)} = {FormatOperand(assign.Value)}",
+        Instruction.Assign assign => $"{FormatPlace(assign.Target)} = {FormatOperand(assign.Value)}",
 
-            Instruction.Call call => $"{FormatPlace(call.Target)} = call {
-                call.Fun.FullInternalName}({string.Join(", ", call.Arguments.Select(FormatOperand))})",
+        Instruction.Call call => $"{FormatPlace(call.Target)} = call {
+            call.Fun.FullInternalName}({string.Join(", ", call.Arguments.Select(FormatOperand))})",
 
-            Instruction.Variant variant =>
-                $"{FormatPlace(variant.Target)} = variant {variant.VariantSymbol.FullName}({
-                    FormatOperand(variant.Payload)
-                })",
+        Instruction.Variant variant =>
+            $"{FormatPlace(variant.Target)} = variant {variant.VariantSymbol.FullName}({
+                FormatOperand(variant.Payload)
+            })",
 
-            Instruction.Operator op => $"{FormatPlace(op.Target)} = op {
-                op.Kind}({string.Join(", ", op.Arguments.Select(FormatOperand))})",
+        Instruction.Operator op => $"{FormatPlace(op.Target)} = op {
+            op.Kind}({string.Join(", ", op.Arguments.Select(FormatOperand))})",
 
-            Instruction.OperatorWithOverflow op =>
-                $"{FormatPlace(op.ResultTarget)}, {FormatPlace(op.OverflowTarget)} = op {
-                    op.Kind}({FormatOperand(op.Left)}, {FormatOperand(op.Right)})",
+        Instruction.OperatorWithOverflow op =>
+            $"{FormatPlace(op.ResultTarget)}, {FormatPlace(op.OverflowTarget)} = op {
+                op.Kind}({FormatOperand(op.Left)}, {FormatOperand(op.Right)})",
 
-            Instruction.VmCall vmCall => $"{FormatPlace(vmCall.Target)} = vmcall {
-                vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(FormatOperand))})",
+        Instruction.VmCall vmCall => $"{FormatPlace(vmCall.Target)} = vmcall {
+            vmCall.Kind}({string.Join(", ", vmCall.Arguments.Select(FormatOperand))})",
 
-            Instruction.NewClass newClass => $"{FormatPlace(newClass.Target)} = newclass {newClass.Class.FullName}",
-            Instruction.NewStruct newStruct => $"{FormatPlace(newStruct.Target)} = newstruct {newStruct.Struct.FullName}",
+        Instruction.NewClass newClass => $"{FormatPlace(newClass.Target)} = newclass {newClass.Class.FullName}",
+        Instruction.NewStruct newStruct => $"{FormatPlace(newStruct.Target)} = newstruct {newStruct.Struct.FullName}",
 
-            Instruction.PanicIf panic => $"panicif {FormatOperand(panic.Condition)}, {FormatOperand(panic.Message)}",
-        } + liveAfterText;
-    }
+        Instruction.PanicIf panic => $"panicif {FormatOperand(panic.Condition)}, {FormatOperand(panic.Message)}",
+    };
 
     private string FormatPlace(Place place)
         => place switch

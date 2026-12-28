@@ -5,6 +5,9 @@
       "include": "#header"
     },
     {
+      "include": "#comment"
+    },
+    {
       "include": "#blockLabel"
     },
     {
@@ -56,6 +59,14 @@
           "name": "entity.name.label.mir"
         },
         "2": {
+          "name": "comment.line.mir"
+        }
+      }
+    },
+    "comment": {
+        "match": "(//.*)",
+        "captures": {
+        "1": {
           "name": "comment.line.mir"
         }
       }
