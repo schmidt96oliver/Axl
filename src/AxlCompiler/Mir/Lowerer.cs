@@ -526,10 +526,9 @@ public class Lowerer
     {
         // If the target is call, we must evaluate the right side into
         // a temp first to make sure the left side does not modify the
-        // targets variable. This is not necessary when the right side
-        // is not a place, since only places could be modified by the call.
+        // targets variable.
         
-        if (compoundAssign is { Target: BoundCall, Right.PlaceKind: not PlaceKind.Value })
+        if (compoundAssign is { Target: BoundCall })
         {
             var rightTemp = MakeTempPlace(compoundAssign.Right.Type);
             LowerInto(compoundAssign.Right, rightTemp);

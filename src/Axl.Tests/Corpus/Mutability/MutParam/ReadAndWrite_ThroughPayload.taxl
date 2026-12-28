@@ -1,0 +1,13 @@
+//@run
+
+fun Bump(mut n: I32): I32 { 
+    n += 1; 
+    return n; 
+}
+fun Show(a: I32, b: Maybe[I32]) { 
+    if (b is .Some(let v)) 
+        PrintLine("{a} {v}"); 
+}
+var i = 1;
+Show(i, .Some(Bump(mut i)));
+//= 1 2

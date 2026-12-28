@@ -1,0 +1,13 @@
+//@run
+
+struct R { X: I32; init; }
+fun Bump(mut n: I32): R { 
+    n += 1; 
+    return R(n); 
+}
+fun Show(a: I32, b: I32) { 
+    PrintLine("{a} {b}"); 
+}
+var i = 1;
+Show(i, Bump(mut i).X);
+//= 1 2
