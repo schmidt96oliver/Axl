@@ -18,7 +18,7 @@ public sealed class LowererTests
         result.Program.ShouldNotBeNull();
 
         var benchmark = new MiriRecorder();
-        Miri.Run(result.Program, new MiriContext(Stream.Null, Stream.Null, Stream.Null, Fuel: null, TryGetConstEvaluation: null, Benchmark: benchmark));
+        Miri.Run(result.Program, new MiriContext(Stream.Null, Stream.Null, Stream.Null, Fuel: null, TryGetConstEvaluation: null, Recorder: benchmark));
         return benchmark;
     }
 

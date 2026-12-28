@@ -21,9 +21,7 @@ public sealed class MiriRecorder(bool recordArrayCopies = false)
 
     public int UsedFuel { get; private set; }
 
-    public int CopiedArrays => recordArrayCopies 
-        ? _arrayCopies.Count 
-        : throw new InvalidOperationException("Array copies are not recorded.");
+    public int CopiedArrays { get; private set; }
 
     public IEnumerable<ArrayCopy> ArrayCopies => recordArrayCopies
         ? _arrayCopies
@@ -47,6 +45,8 @@ public sealed class MiriRecorder(bool recordArrayCopies = false)
 
     internal void ArrayCopied(Pointer array, Frame frame)
     {
+        CopiedArrays++;
+        
         if (!recordArrayCopies) return;
         
         var value = (ArrayValue)Miri.Read(array);
@@ -68,6 +68,6 @@ public sealed class MiriRecorder(bool recordArrayCopies = false)
 public sealed record MiriContext(Stream StdIn,
     Stream StdOut,
     Stream StdErr,
-    int? Fuel,
-    Func<ConstSymbol, ConstValue?>? TryGetConstEvaluation,
-    MiriRecorder? Benchmark = null);
+    int? Fuel = null,
+    Func<ConstSymbol, ConstValue?>? TryGetConstEvaluation = null,
+    MiriRecorder? Recorder = null);

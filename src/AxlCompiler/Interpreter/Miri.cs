@@ -181,7 +181,7 @@ public sealed class Miri
             // Just set the flag and return the same value
             // to mimic copy-on-write.
             array.IsShared = true;
-            _context.Benchmark?.ArrayShared(array, Frame);
+            _context.Recorder?.ArrayShared(array, Frame);
             return array;
         }
 
@@ -192,7 +192,7 @@ public sealed class Miri
 
     private void UseFuel()
     {
-        _context.Benchmark?.UseFuel();
+        _context.Recorder?.UseFuel();
         
         _fuel--;
         if (_fuel is <= 0)
@@ -337,20 +337,20 @@ public sealed class Miri
         using var frame = PrepareFrame(mirFun, arguments);
         _frames.Push(frame);
         
-        _context.Benchmark?.Call();
+        _context.Recorder?.Call();
         
         while (true)
         {
             while(frame.CurrentInstruction is int i && i < frame.CurrentBlock.Instructions.Count)
             {
-                _context.Benchmark?.Instruction();
+                _context.Recorder?.Instruction();
                 RunInstruction(frame.CurrentBlock.Instructions[i]);
                 frame.CurrentInstruction++;
             }
 
             // Terminator counts as one instruction
             frame.CurrentInstruction = null;
-            _context.Benchmark?.Instruction();
+            _context.Recorder?.Instruction();
 
             if (frame.CurrentBlock.Terminator is Terminator.Return)
             {
@@ -430,7 +430,7 @@ public sealed class Miri
     
     private Void RunNewClass(Instruction.NewClass newClass)
     {
-        _context.Benchmark?.Allocation();
+        _context.Recorder?.Allocation();
         var value = new ClassValue(newClass.Class);
         Store(newClass.Target, value);
         return new Void();
@@ -624,7 +624,7 @@ public sealed class Miri
         
         if (array.IsShared)
         {
-            _context.Benchmark?.ArrayCopied(ptr, Frame);
+            _context.Recorder?.ArrayCopied(ptr, Frame);
             var copy = array.Copy(Copy);
             StoreThrough(ptr, copy);
             return copy;
@@ -638,7 +638,7 @@ public sealed class Miri
         switch (vmCallKind)
         {
             case VmCallKind.NewUnfilledArray:
-                _context.Benchmark?.Allocation();
+                _context.Recorder?.Allocation();
                 return new ArrayValue(new object?[(int)args[0]]);
 
             case VmCallKind.ArrayGetUck:
