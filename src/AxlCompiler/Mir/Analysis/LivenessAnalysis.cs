@@ -52,6 +52,12 @@ public sealed class LivenessAnalysis
 
         return _locals.Contains(live, local);
     }
+
+    public bool IsLiveAfterTerminator(LocalDef local, MutBasicBlock block)
+    {
+        var live = _outStates[block];
+        return _locals.Contains(live, local);
+    }
     
     
     
