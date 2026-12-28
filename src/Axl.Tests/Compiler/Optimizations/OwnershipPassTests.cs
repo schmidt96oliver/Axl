@@ -15,7 +15,8 @@ public sealed class OwnershipPassTests
         var result = compilation.Build(compilation.Scripts[0], BuildOptions.Optimized, log);
         result.IsSuccessful.ShouldBeTrue();
 
-        return string.Join('\n', log.DecisionOf<OwnershipPass>());
+        // Order decisions, because ordering might depend on the specific lowering.
+        return string.Join('\n', log.DecisionOf<OwnershipPass>().Order());
     }
 
     [Fact]

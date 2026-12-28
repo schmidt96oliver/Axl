@@ -146,7 +146,7 @@ public class Lowerer
                     // declared in an expression that became a bound error.
                     return new Place.Error(Error);
                 }
-
+                
                 // Anything that came in as a mut parameter needs to be dereferenced.
                 if (localDef.ParameterMode is ParameterMode.Mut)
                     return new Place.Deref(localDef, value.Syntax);
@@ -789,19 +789,18 @@ public class Lowerer
     {
         Debug.Assert(boundArguments.Length == parameters.Length);
 
-        // If any argument might have a side effect, we need to lower
-        // every argument into a temp to respect evaluation order.
-        // Without side effects, this is not necessary. Note that this
-        // is only necessary for places, since temporaries don't mutate.
+        // Calls might have side effects on the arguments, e.g.
+        //     Call(a, mut a)
+        // or
+        //     Call(a, OtherCall(mut a))
+        // Some would be illegal and rejected by exclusivity check.
+        // Here, we defensively always evaluate arguments copied into
+        // temps and rely on optimization to get rid of those where
+        // it's possible.
 
-        // Bound arguments are in the order there were written in source code.
-        // Now, we bring them in the order of the given parameters.
-
-        var mightHaveSideEffect = boundArguments.Any(arg => MightHaveSideEffects(arg.Value));
         var arguments = new Operand?[boundArguments.Length];
         foreach (var boundArg in boundArguments)
         {
-
             Debug.Assert(boundArg.Parameter is not null, "Error arguments should not reach lowering.");
 
             var param = boundArg.Parameter;
@@ -812,9 +811,10 @@ public class Lowerer
                 Debug.Assert(boundArg.IsMut);
                 arguments[paramIndex] = new Operand.Ref(LowerPlace(boundArg.Value));
             }
-            else if (boundArg.Value.PlaceKind is PlaceKind.Value || !mightHaveSideEffect)
+            else if (boundArg.Value.PlaceKind is PlaceKind.Value)
             {
-                Debug.Assert(!boundArg.IsMut);
+                // This will lower into a temp anyway, so we can move it directly into
+                // the argument.
                 arguments[paramIndex] = param.Mode switch
                 {
                     ParameterMode.Borrowed => LowerBorrowedOperand(boundArg.Value),
@@ -925,37 +925,6 @@ public class Lowerer
         }
         return new Void();
     }
-
-    
-    private static bool MightHaveSideEffects(BoundValue value) => value switch
-    {
-        BoundAssign => true,
-        BoundCompoundAssign => true,
-        BoundBlock => true,
-        BoundBreak => true,
-        BoundCall => true,
-        BoundContinue => true,
-        BoundReturn => true,
-        
-        BoundMove move => MightHaveSideEffects(move.Place),
-        BoundVariant => false,
-
-        BoundIf or BoundSwitch => true, // Lowers to temp anyway
-        BoundTypeInit => true, // Lowers to temp anyway
-        BoundIsPattern isPattern => MightHaveSideEffects(isPattern.Input), 
-
-        BoundConstLiteral => false,
-        BoundLocal => false,
-        BoundError => false,
-        BoundConstAccess => false,
-        BoundField => false,
-        BoundLogicAnd boundLogicAnd => MightHaveSideEffects(boundLogicAnd.Left) ||
-                                       MightHaveSideEffects(boundLogicAnd.Right),
-        BoundLogicOr boundLogicOr => MightHaveSideEffects(boundLogicOr.Left) ||
-                                     MightHaveSideEffects(boundLogicOr.Right),
-
-        BoundValueOrType => throw new UnreachableException(),
-    };
 
     
     private Operand.Move LowerTypeInit(BoundTypeInit typeInit)

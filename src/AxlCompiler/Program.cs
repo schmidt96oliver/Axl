@@ -5,6 +5,8 @@ using AxlCompiler.Interpreter;
 using AxlCompiler.Optimization;
 using AxlCompiler.Taxl;
 using AxlCompiler.Text;
+// ReSharper disable VariableHidesOuterVariable
+#pragma warning disable CS8321 // Local function is declared but never used
 
 if (args is not ["run", var path])
 {
@@ -71,8 +73,7 @@ if (stdIn.Bytes.Length > 0 || stdErr.Bytes.Length > 0)
 }
 
 // --- Run each optimization!
-var benchmarks = new List<(string, string)>();
-benchmarks.Add(("Baseline", FormatBenchmarks(recorder, baseline: null)));
+var benchmarks = new List<(string, string)> { ("Baseline", FormatBenchmarks(recorder, baseline: null)) };
 
 var optimizer = new Optimizer();
 optimizer.AfterPass += d =>

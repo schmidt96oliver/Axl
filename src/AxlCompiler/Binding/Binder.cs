@@ -1989,7 +1989,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
                 return asTypeRef;
             }
 
-            receiver = new BoundLocal(self);
+            receiver = new BoundLocal(self, syntax); // Implicit self gets the entire expression as syntax.
         }
 
         if (receiver is not BoundValue valueReceiver)
@@ -2330,7 +2330,7 @@ public sealed class Binder(Compilation compilation, BinderSideEffects sideEffect
         var scope = Scope(calleeSyntax);
         var valueReceiver = !fun.IsStatic && receiverNode is null &&
                             scope.OwnerAsFun?.SelfParameter is { } self
-            ? new BoundLocal(self)
+            ? new BoundLocal(self, calleeSyntax)    // Implicit self gets the callee as syntax.
             : receiverNode as BoundValue;
 
         if (valueReceiver is null != fun.IsStatic)
